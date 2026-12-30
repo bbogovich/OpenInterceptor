@@ -1062,6 +1062,46 @@ mod tests {
         assert!((58.0..=63.0).contains(&wait), "{wait} s");
     }
 
+    /// A reactor feeds the guns of stations and big ships: a shot of theirs strikes harder, and
+    /// reaches farther, than one of any gun a playable craft can mount - at every level.
+    #[test]
+    fn emplacements_outgun_every_fighter() {
+        for level in ["cadet", "captain"] {
+            let c = content(level);
+            let beam = |id: &str| c.rules.beams.iter().find(|b| b.id == id).unwrap_or_else(|| panic!("no beam {id}"));
+            let fighters =
+                ["blaster", "heat_ray", "ion_ray", "magnet_ray", "disintegrator", "death_ray", "plasma_lance"];
+            let damage = fighters.iter().map(|b| beam(b).damage).fold(0.0, f32::max);
+            let range = fighters.iter().map(|b| beam(b).range).fold(0.0, f32::max);
+            for id in ["guard_turret", "base_battery", "naval_turret", "dominion_turret_pod", "carrier_battery"] {
+                let class = c.rules.ships.iter().find(|s| s.id == id).unwrap_or_else(|| panic!("no class {id}"));
+                let gun = c.rules.beam(class.beams[0]);
+                assert!(gun.damage > damage && gun.range > range, "{id} at {level}: {} at {} m", gun.damage, gun.range);
+            }
+        }
+    }
+
+    /// A carrier's siege guns are for the station alone; its batteries for fighters alone.
+    #[test]
+    fn a_carriers_guns_share_the_work() {
+        let c = content("cadet");
+        let (mut w, mut run) = battle(&c, "empty_chairs");
+        let mut aims = std::collections::BTreeSet::new();
+        for _ in 0..(60.0 / TICK) as usize {
+            w.step();
+            run.update(&mut w);
+            for s in w.ships.iter().filter(|s| s.alive) {
+                let id = &w.rules.ship(s.class).id;
+                if let (true, Some(t)) = (id.starts_with("carrier_"), s.target.and_then(|t| w.get(t))) {
+                    aims.insert((id.clone(), w.rules.ship(t.class).kind == crate::content::rules::ShipKind::Fighter));
+                }
+            }
+        }
+        let has = |gun: &str, fighter: bool| aims.contains(&(gun.to_string(), fighter));
+        assert!(has("carrier_gun", false) && has("carrier_battery", true), "{aims:?}");
+        assert!(!has("carrier_gun", true), "{aims:?}");
+    }
+
     /// The carrier's guns cover it all round, and several targets at once.
     #[test]
     fn a_carrier_shoots_at_several_targets_at_once() {
@@ -1071,7 +1111,7 @@ mod tests {
         for _ in 0..(60.0 / TICK) as usize {
             w.step();
             run.update(&mut w);
-            let gun = |s: &&crate::sim::Ship| s.alive && w.rules.ship(s.class).id == "carrier_gun";
+            let gun = |s: &&crate::sim::Ship| s.alive && w.rules.ship(s.class).id.starts_with("carrier_");
             let mut aims: Vec<_> = w.ships.iter().filter(gun).filter_map(|s| s.target).map(|t| t.index).collect();
             aims.sort();
             aims.dedup();

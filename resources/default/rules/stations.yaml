@@ -1,6 +1,32 @@
 # yaml-language-server: $schema=../../../schemas/rules.schema.json
-# Stations and bodies. Turrets, modules and construction states arrive later in Stage 2.
+# Stations and bodies, their modules, and the guns of their turrets.
 #
+
+# The guns of stations, ground batteries and big ships. A reactor feeds them, not a rocket's
+# batteries: a shot strikes harder than any gun a fighter can mount, and reaches farther.
+beams:
+  heavy_heat_ray:
+    inherit: heat_ray
+    name: "@beam.heavy_heat_ray.name"
+    damage: 80
+    knock: 2
+    energy_cost: 14
+    rate_of_fire: 1.5
+    speed: 2600
+    range: 3.8km
+    look:
+      width: [1.4, 3.2]
+  heavy_death_ray:
+    inherit: death_ray
+    name: "@beam.heavy_death_ray.name"
+    damage: {per_level: [76, 84, 92, 100]}
+    knock: 2
+    energy_cost: 18
+    rate_of_fire: 1
+    speed: 2500
+    range: 3.8km
+    look:
+      width: [1.4, 3.2]
 
 objects:
   guard_station:
@@ -78,7 +104,7 @@ objects:
     faction: guard
     hit_points: 900
     armor: 300
-    beams: [heat_ray, heat_ray]
+    beams: [heavy_heat_ray, heavy_heat_ray]
     turret_arc: 180
     behaviour: station_turret
   guard_shield_generator:
@@ -94,7 +120,7 @@ objects:
     faction: dominion
     hit_points: 840
     armor: 240
-    beams: [death_ray]
+    beams: [heavy_death_ray]
     turret_arc: 180
     behaviour: station_turret
     shielded_by_hub: true
@@ -120,7 +146,7 @@ objects:
   base_mind_scanner: {name: "@object.base_mind_scanner.name", model_set: base_mind_scanner, faction: guard, hit_points: 1400, armor: 500}
   base_brig: {name: "@object.base_brig.name", model_set: base_brig, faction: guard, hit_points: 2000, armor: 700}
   base_depot: {name: "@object.base_depot.name", model_set: base_depot, faction: guard, hit_points: 1800, armor: 500}
-  base_battery: {name: "@object.base_battery.name", model_set: base_battery, faction: guard, hit_points: 1400, armor: 500, beams: [heat_ray, heat_ray], turret_arc: 180, behaviour: station_turret}
+  base_battery: {name: "@object.base_battery.name", model_set: base_battery, faction: guard, hit_points: 1400, armor: 500, beams: [heavy_heat_ray, heavy_heat_ray], turret_arc: 180, behaviour: station_turret}
 
   # The one gun of a shuttle.
   guard_shuttle_gun:

@@ -7,11 +7,12 @@
 # Docs: Modding > Capital ships.
 
 beams:
-  # A naval gun: slow, but it outranges anything a fighter carries.
+  # A naval gun: slow, but it outranges and outguns anything a fighter carries.
   naval_ray:
     name: "@beam.naval_ray.name"
-    damage: 40
-    energy_cost: 10
+    damage: 95
+    knock: 2
+    energy_cost: 14
     rate_of_fire: 1.5
     speed: 3000
     range: 4.5km

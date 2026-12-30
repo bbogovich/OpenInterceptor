@@ -207,7 +207,6 @@ missions:
         class: dominion_carrier
         ai: enemy
         priority: true
-        aim: 30%
         behaviour: carrier_cruise
         at: {distance: 5km, bearing: [0, 0]}
       raiders:

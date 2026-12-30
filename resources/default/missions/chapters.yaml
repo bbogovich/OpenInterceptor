@@ -91,7 +91,6 @@ missions:
       carrier:
         class: dominion_carrier
         ai: enemy
-        aim: 100%
         goal: {attack: station}
         at: {distance: 2.5km, from: station, bearing: [-20, 10]}
         change: {when: members(shuttles) >= 6 and gone(shuttles), behaviour: carrier_leaves}

@@ -367,7 +367,7 @@ behaviours:
     states:
       guns:
         do: turret
-        range: 2.4km
+        range: 3.4km
         burst: {per_level: [0.8s, 1s, 1.3s, 1.6s]}
         pause: {per_level: [2.2s, 1.8s, 1.4s, 1s]}
     skill:

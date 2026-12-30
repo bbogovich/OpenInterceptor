@@ -8,8 +8,8 @@ longer ones. With two stingers they are - all written to resources/default/music
 * threat   - the same chords darkened, a pulsing bass and a theremin glide (the pulp
              serial's warning sound)
 * battle   - faster, a driving bass ostinato, snare and brassy square stabs
-* strategy - slow pads and a glockenspiel figure for the star map: the theme. Tracks 3 to 8
-             play the same theme at other speeds on other instruments, two of them led by a
+* strategy - slow pads and a glockenspiel figure for the star map: the theme. Tracks 3 to 7
+             play the same theme as slowly or slower on other instruments, two of them led by a
              theremin (THEME, below)
 * strategy_contacts - the theme in its darkened chords, over a bass that never moves: the
              star map with an enemy on the radar
@@ -59,9 +59,6 @@ EXTRA = {
     "organ": lambda p, t: (math.sin(TAU * p) + 0.5 * math.sin(TAU * 2 * p) + 0.3 * math.sin(TAU * 3 * p)
                            + 0.15 * math.sin(TAU * 4 * p)) * 0.5 * (1 + 0.15 * math.sin(TAU * 5.5 * t))
     * min(1.0, t / 0.08),
-    # Wooden bars: a hard knock three times as high, gone at once.
-    "xylo": lambda p, t: (math.sin(TAU * p) + 0.5 * math.sin(TAU * 3 * p) * math.exp(-t / 0.03))
-    * math.exp(-t / 0.13) * min(1.0, t / 0.002),
     # Steel plates over wooden boxes: rounder than the glockenspiel.
     "celesta": lambda p, t: (math.sin(TAU * p) + 0.2 * math.sin(TAU * 4 * p) * math.exp(-t / 0.1))
     * math.exp(-t / 0.6) * min(1.0, t / 0.003),
@@ -255,6 +252,8 @@ def strategy(variant):
 
 
 # The other tracks of the star map. `bar` is the length of one bar (three beats) in seconds.
+# None is quicker than the theme's own 3.33 s: the player thinks here, and quick music hurries.
+# None is much longer than half a minute either, as the music changes only when a track ends.
 TURNED = [CHORDS[2], CHORDS[3], CHORDS[0], CHORDS[1]]  # as strategy2 has them
 
 
@@ -276,32 +275,10 @@ def strategy_organ():
     return echo(sing(buf, line, 0.3), 0.41, 0.35)
 
 
-def strategy_xylophone():
-    """Track 4, a brisk waltz: xylophone, plucked bass and brushes. The second half breaks the
-    theme up into running notes."""
-    bar = 1.32
-    beat = bar / 3
-    notes = []
-    for b, ch in enumerate((CHORDS + TURNED) * 2):
-        notes.append((b * bar, 0.8, midi(ch[0] - 12), "pizz", 0.42))
-        for i in (1, 2):
-            for k in ch[1:]:
-                notes.append((b * bar + i * beat, 0.4, midi(k), "pizz", 0.13))
-            notes.append((b * bar + i * beat, 0.3, 0, "brush", 0.09))
-        if b % 4 == 3:
-            notes.append((b * bar + 2.5 * beat, 0.3, 0, "brush", 0.07))
-        for i, c in enumerate(THEME):
-            m = ch[c] + 24
-            notes.append((b * bar + i * beat, 0.6, midi(m), "xylo", 0.3))
-            if b >= 8:  # the next note of the chord in between
-                notes.append((b * bar + (i + 0.5) * beat, 0.5, midi(ch[(c + 1) % 3] + 24), "xylo", 0.16))
-    return echo(render(16 * bar, notes), 0.17, 0.2)
-
-
 def strategy_brass():
     """Track 5, a slow march of low brass: the theme deep in the trombones, drums under it,
     and horns an octave above the second time."""
-    bar = 3.2
+    bar = 3.6
     notes = []
     for b, ch in enumerate(CHORDS + TURNED):
         for k in ch:
@@ -318,7 +295,7 @@ def strategy_brass():
 
 def strategy_celesta():
     """Track 6, a music box: celesta over a running harp."""
-    bar = 2.55
+    bar = 3.6
     notes = []
     for b, ch in enumerate(TURNED + CHORDS):
         for k in ch[1:]:
@@ -336,9 +313,9 @@ def strategy_celesta():
 def strategy_lounge():
     """Track 7, easy going: vibraphone, walking bass and brushes. The vibraphone has the theme
     first, then a theremin takes it over, high up."""
-    bar = 2.1
+    bar = 3.5
     beat = bar / 3
-    chords = CHORDS + CHORDS + TURNED
+    chords = CHORDS + TURNED
     notes = []
     for b, ch in enumerate(chords):
         after = chords[(b + 1) % len(chords)][0]
@@ -359,9 +336,9 @@ def strategy_lounge():
 
 
 def strategy_clarinet():
-    """Track 8, at a walk: a low clarinet has the theme over plucked strings, and the
+    """Track 4, at a walk: a low clarinet has the theme over plucked strings, and the
     glockenspiel of the first tracks joins in the second time."""
-    bar = 2.85
+    bar = 3.7
     notes = []
     for b, ch in enumerate(CHORDS + TURNED):
         for k in ch:
@@ -382,7 +359,7 @@ PEDAL = 38
 
 def contacts_clock():
     """A clock, a low D that throbs, and bits of the theme on the celesta, never the whole."""
-    bar = 2.4
+    bar = 3.6
     notes = []
     for b, ch in enumerate(DARK + DARK):
         for i in range(6):
@@ -401,7 +378,7 @@ def contacts_clock():
 def contacts_theremin():
     """A heartbeat, and the theme on a theremin that cannot find its key: it slides to each
     note from the one before, and falls away from the last."""
-    bar = 2.9
+    bar = 3.8
     notes = []
     for b, ch in enumerate(DARK + DARK[2:]):
         for at in (0, 0.3, 1.5, 1.8):
@@ -423,7 +400,7 @@ def contacts_theremin():
 def contacts_stalker():
     """Something creeps: plucked basses on tiptoe round one note, muted brass with the first
     notes of the theme, brushes, and a swell towards the end."""
-    bar = 2.0
+    bar = 3.4
     notes = []
     for b, ch in enumerate(DARK + DARK):
         for i, off in enumerate([0, 0, 1, 0, 6, 1]):  # a semitone and a tritone from home
@@ -435,7 +412,7 @@ def contacts_stalker():
     for b, i, m in theme(DARK + DARK, 0):
         if b % 2 == 1 or b >= 6:
             notes.append(((b + i / 3) * bar, bar / 3 * (1.4 if i == 2 else 0.8), midi(m), "brass", 0.22))
-    for i in range(6):  # the drum hurries through the last bar
+    for i in range(6):  # the drum swells through the last bar
         notes.append((7 * bar + i * bar / 6, 0.5, midi(PEDAL), "drum", 0.12 + 0.05 * i))
     return echo(render(8 * bar, notes), 0.25, 0.3)
 
@@ -558,9 +535,9 @@ def build_all():
     # The star map's further tracks: none louder than the quieter of its first two.
     own = [strategy(v) for v in (0, 1)]
     like = min(0.8 * loudness(b) / max(abs(x) for x in b) for b in own)
-    for name, fn in (("strategy3", strategy_organ), ("strategy4", strategy_xylophone),
+    for name, fn in (("strategy3", strategy_organ), ("strategy4", strategy_clarinet),
                      ("strategy5", strategy_brass), ("strategy6", strategy_celesta),
-                     ("strategy7", strategy_lounge), ("strategy8", strategy_clarinet),
+                     ("strategy7", strategy_lounge),
                      ("strategy_contacts1", contacts_clock), ("strategy_contacts2", contacts_theremin),
                      ("strategy_contacts3", contacts_stalker)):
         out.append((name, write(name, edges(fn()), like=like)))

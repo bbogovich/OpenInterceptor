@@ -118,7 +118,7 @@ ships:
     lock_speed: 600
     energy: 3000
     energy_recharge: 200
-    beams: [disintegrator, disintegrator, disintegrator, disintegrator, heat_ray, heat_ray]
+    beams: [naval_ray, naval_ray, naval_ray, naval_ray, heavy_heat_ray, heavy_heat_ray]
     systems+: [ecm, damage_control]
     behaviour: gun_platform
     turret_arc: 150
@@ -213,7 +213,7 @@ ships:
     lock_speed: 600
     energy: 2000
     energy_recharge: 150
-    beams: [death_ray, death_ray, death_ray, death_ray]
+    beams: [heavy_death_ray, heavy_death_ray, heavy_death_ray, heavy_death_ray]
     systems+: [ecm]
     behaviour: gun_platform
     turret_arc: 150

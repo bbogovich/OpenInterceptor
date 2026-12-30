@@ -19,6 +19,6 @@ objects:
     faction: dominion
     hit_points: 1200
     armor: 360
-    beams: [death_ray]
+    beams: [heavy_death_ray]
     turret_arc: 180
     behaviour: station_turret

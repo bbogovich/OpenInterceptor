@@ -8,11 +8,10 @@ music:
       cruise: [music/cruise1.wav, music/cruise2.wav]
       threat: [music/threat1.wav, music/threat2.wav]
       battle: [music/battle1.wav, music/battle2.wav]
-      # One theme at eight speeds on as many instruments: 1 and 2 glockenspiel, 3 theremin and
-      # organ, 4 xylophone, 5 low brass, 6 celesta and harp, 7 vibraphone and theremin,
-      # 8 clarinet.
+      # One theme, always slow, on many instruments: 1 and 2 glockenspiel, 3 theremin and
+      # organ, 4 clarinet, 5 low brass, 6 celesta and harp, 7 vibraphone and theremin.
       strategy: [music/strategy1.wav, music/strategy2.wav, music/strategy3.wav, music/strategy4.wav,
-                 music/strategy5.wav, music/strategy6.wav, music/strategy7.wav, music/strategy8.wav]
+                 music/strategy5.wav, music/strategy6.wav, music/strategy7.wav]
       # The star map with an enemy on the radar: the theme in dark chords, over one bass note.
       strategy_contacts: [music/strategy_contacts1.wav, music/strategy_contacts2.wav, music/strategy_contacts3.wav]
     # Whole tunes, not pieces of one: in a new order every time round.
