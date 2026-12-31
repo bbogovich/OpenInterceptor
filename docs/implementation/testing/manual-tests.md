@@ -4830,3 +4830,11 @@ Replaced by MT-6-167: since app 0.22.115 fuel, not a number of systems, decides.
 | Preconditions | A mod of your own for `default`; a build with the Campaign page. |
 | Steps | 1. *Only if*: build `relation(…) > -10 and day > 5`; open it again. 2. Mark two topics in *Research done*. 3. Press **Suggest** and **Take these**. 4. Save and play a new campaign until it is offered. |
 | Expected | 1: the questions are the campaign's and the condition opens as questions. 2: both are named. 3: the lines suggested are written. 4: the mission is offered as the summary says. |
+
+### MT-6-310 — Curiosities that prisoners leave behind
+
+| | |
+|---|---|
+| **Scenario** | `default` campaign with a brig and a Dominion prisoner |
+| **Steps** | 1. In the Lab, talk to or question the prisoner. 2. Choose *Dominion capes* and finish it. 3. Read its page in the Archive. 4. Look at *Saucer propulsion*. |
+| **Expected** | *New research possible: Dominion capes* appears after the first talk only. The cape turns on its stand, open at the front. Finishing it unlocks nothing and earns no score. *Saucer propulsion* shows a black drum with rings and a green half ball, not a Guard fighter. |

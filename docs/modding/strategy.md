@@ -278,6 +278,10 @@ theirs. Until then they take the laboratories like any other topic. The research
 slot's name and what is in hand there. A name too long
 for the widget's `rect` is cut off with dots.
 
+Topics can also be pure story. `default` has eight that a prisoner's answer leads to (app 0.22.149): `hidden: yes`, opened by
+`discover(<topic>)` in the question's `do:` or in one answer of an `intelligence` table, with no `unlocks` and a `level` whose
+`score_by_level` is 0. They cost laboratory time and give a page in the Archive.
+
 A topic finishes when its work reaches `size`; every base working on it stops, a message
 says so, and its `score_by_level` score is added to the month's.
 

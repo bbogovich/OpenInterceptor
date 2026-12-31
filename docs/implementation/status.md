@@ -1280,6 +1280,11 @@ built from the design: the map preview of the approach, *Latest*, *Flown by*, *M
 intelligence ways. Unit-tested; the page and its popups seen in screenshots; typing and the keyboard are not yet tried by hand
 (MT-6-305 to 309). See [Campaign](../modding/mission-editor.md#campaign).
 
+**What prisoners leave behind** (app 0.22.149): *Saucer propulsion* and the salvaged hum engine show a new model, a shallow black
+drum with its rings one above another and a green half ball inside. The first talk with anybody from the Dominion opens the topic
+*Dominion capes*; seven more curiosities follow from single answers. They unlock nothing and earn nothing. On the Lab screen the
+line for the prisoners (*BRIG*) stands inside its panel.
+
 **A game that could not start** (app 0.22.148): macOS sometimes refused the sound output at start-up, and the sound library ended
 the program (4 of 88 scripted starts on a busy computer). The start is now tried again, in the end in the background: see
 [Audio](architecture/audio.md). Its retries are unit-tested.
