@@ -196,6 +196,9 @@ and kept; one that cannot be loaded is reported on standard error once
 | `outpost_marker` | asset | a small square | A `map`'s marker under a star with an outpost (app 0.22.26; `interceptor`: row 916, **verified**). |
 | `markers` | map of kind → asset | shapes | A `map`'s icons (app 0.22.39, RQ-UI-19): `base` (with a red / green progress bar under it while the base is built), `alien_base` and `alien_outpost` (the rival's places the player knows of — within a base's sensor range, *derived*; the outpost's blinks on 3 of every 6 steps), `freighter` (an outpost freighter flying a load), `contact`. A kind without an image is drawn as a shape. `interceptor`: 902, 903, 917, 606, 608 (**verified**, unknowns §1.2). A battle fought off-screen shows as a translucent red square for 5 of every 10 steps. |
 | `y_range`, `y_steps` | `[low, high]`, number | fitted, 18 / about 6 | A `graph`'s fixed y range in that many grid steps (the original's income report: `[0, 18000]`, 18); without it the range fits the values (app 0.22.22). |
+| `span` | number | 12 | The months a relations graph shows ([The relations report](#the-relations-report-app-022152), app 0.22.152). |
+| `marks` | list of numbers | none | Reputations, per cent, that a relations graph marks with a dashed line across it, named at the right (app 0.22.152). |
+| `palette` | list of `[r, g, b]` | each one's own colour | A relations graph's line colours, by place among everyone charted: factions first (in `relations.start` order), then the corporations. The list beside it takes the same colours (app 0.22.152). |
 | `chart` | `{grid, axis, text, mark, levels}` | the original's greens | The colours, `[r, g, b]` each, of a `graph` (its lines behind, axes, numbers and months, low and high lines; `colour` is the graph's own line) and of an activity `map` (`text` for the legend, `levels`: four colours for none, 1 – 5, 6 – 15 and 16+ a month) (app 0.22.62). |
 | `base_portraits`, `base_portrait_frames` | list of assets, number | none, 1 | A `map`'s system picture for a system with the player's base (first) and, for when the map has them, enemy bases (second), animated over that many rows (app 0.22.22). |
 | `knob` | `{frames, count, stops, reach, lamps_off, lamps_on, unavailable}` | none | A `knob`'s turning frames (rows N … N + count − 1, at `pos`), its click points (one per level), the px around a point that picks it (14), and a lamp per point (app 0.22.22). |
@@ -215,11 +218,11 @@ and kept; one that cannot be loaded is reported on standard error once
 | `button` | Its state image, else its `label` as a skin button, else nothing — an invisible **hot spot** over art that already shows the button, outlined while the mouse is over it. A click runs its `action`. |
 | `value` | A live value as one line of text. |
 | `text` | Fixed text, wrapped to the rectangle; a value starting with `@` is a [text key](text.md). |
-| `list` | One of the strategy screen's lists with its rows and buttons, as in the testbed layout: `bases`, `research`, `build`, `market`, `factory`, `hangar`, `contacts`, `supply`, `archive`, `reports`, `messages`; since app 0.22.17 also `databank` (the topics researched, each with its description, then the encyclopaedia's unlocked entries) and the six status reports `report_income`, `report_finance`, `report_alien`, `report_xcom`, `report_outpost`, `report_player`; since app 0.22.81 `debriefing` ([the table](#briefing-and-debriefing-displays-app-02281)). |
+| `list` | One of the strategy screen's lists with its rows and buttons, as in the testbed layout: `bases`, `research`, `build`, `market`, `factory`, `hangar`, `contacts`, `supply`, `archive`, `reports`, `messages`; since app 0.22.17 also `databank` (the topics researched, each with its description, then the encyclopaedia's unlocked entries) and the six status reports `report_income`, `report_finance`, `report_alien`, `report_xcom`, `report_outpost`, `report_player`; since app 0.22.152 `report_relations`, `report_relations_factions` and `report_relations_companies`; since app 0.22.81 `debriefing` ([the table](#briefing-and-debriefing-displays-app-02281)). |
 | `map` | The star map: pick, hover, zoom and pan as in the testbed layout. With `source: minimap` it is a small overview of the whole map instead — no names, no legend, not zoomed or panned. |
 | `info` | The selected object's details and its action buttons. |
 | `check` | A check row (app 0.22.10): a lamp at its left that a click toggles — `images: {sprite, states: 2}` (off, on) or `{up, down}` — and its `label` 20 px to the right in the skin's text-button font. |
-| `graph` | A status report's line graph of a month-by-month `source` (app 0.22.21, [Report graphs](#report-graphs)). |
+| `graph` | A status report's line graph of a month-by-month `source` (app 0.22.21, [Report graphs](#report-graphs)), or of relations over time (app 0.22.152, [The relations report](#the-relations-report-app-022152)). |
 | `knob` | A view knob that sets a `map`'s zoom level (app 0.22.22, [Zoom levels](#zoom-levels)). |
 | `model` | A turning 3D model in its rectangle (app 0.22.51, [3D views](#3d-views)). |
 | `dropdown` | The current base in a box; a click drops down the list of bases (app 0.22.52). |
@@ -702,6 +705,48 @@ right edge. The months and the grid come from the campaign's history, which save
 
 **Derived:** the panels, the other graphs' fitted ranges, the series line's colour (`colour`,
 default green), and the activity colours and tint.
+
+### The relations report (app 0.22.152)
+
+Reputation with each faction and corporation over time: a `graph` with a line each, and a `list`
+saying who stands where. Reputation is the standing shown as a percentage, (standing + 100) / 2:
+50 % is neutral. Only a campaign with [dynamic relations](story.md#relations) has anything to show.
+
+| Graph `source` | List `source` | Who is shown |
+|---|---|---|
+| `relations` | `report_relations` | Factions, then corporations. |
+| `relations_factions` | `report_relations_factions` | The factions of `relations.start` (and any met since). |
+| `relations_companies` | `report_relations_companies` | The `corporations:`. |
+
+- The graph runs from 0 to 100 %, a column a month, up to `span` months ending now, at least
+  three wide. `marks`, `palette`, `chart` (`grid`, `axis`, `text`; `mark` for the marked levels),
+  `font` and `months` apply.
+- The list's columns are, in order: a colour mark, the name, the reputation, the stance
+  (`relations.stances`, or *with the enemy*) and the change since a month before. Give the
+  first column of `columns` a title of spaces only, as the colour mark stands in it.
+- The line of the list's selected row is drawn thicker, brighter and on top.
+- `period(prev)` and `period(next)` end the graph at an earlier month; the list then gives that
+  month's last figures and the change during it.
+- A faction that is still `veiled:` is not shown.
+- Names are the factions' and corporations' `name`, never their ids.
+
+```yaml
+# resources/default/rules/screens.yaml (shortened)
+report_relations:
+  inherit: reports
+  widgets:
+    graph: {source: relations_factions, rect: [18, 52, 604, 176], span: 12, marks: [10, 80]}
+    companies: {kind: button, rect: [22, 268, 74, 18], label: COMPANIES, action: replace(report_companies)}
+    report: {kind: list, source: report_relations_factions, rect: [106, 232, 514, 88], header: 14,
+             style: compact, columns: "  ~NAME                  ~REPUTATION  ~STANCE      ~CHANGE"}
+report_companies:
+  inherit: report_relations
+  widgets:
+    graph: {source: relations_companies}
+    report: {source: report_relations_companies}
+```
+
+`marks` only draws lines: they do not change any rule.
 
 ### Zoom levels
 

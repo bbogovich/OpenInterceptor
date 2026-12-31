@@ -170,15 +170,23 @@ The player's standing with each other faction, from −100 to 100 (a global sect
 |---|---|---|---|
 | `dynamic` | bool | `false` | Standings change: actions move them, they drift, and stances take effect. Without it standings are fixed and the factions' own `hostile` lists decide everything. |
 | `start` | mapping faction: number | none | Starting standings; an unlisted faction is 0. |
-| `drift` | number | 0 | Each month every standing moves this much towards 0. |
+| `own` | faction | – | The player's own faction (app 0.22.152). It has no standing: `relation(<own>, …)` does nothing, and the RELATIONS report leaves it out. |
+| `drift` | number | 0 | Each month every standing moves this much towards 0. A corporation that has changed sides keeps its standing (app 0.22.152). |
 | `stances` | mapping stance: upper bound | hostile −40, wary −10, neutral 20, friendly 60 | Stance names and the highest standing each covers, sorted by bound; above the last bound a faction is `allied`. |
+| `returns` | mapping | none | App 0.22.152: [a standing that goes back to a place of its own](#a-faction-that-forgets). |
+| `raiding` | mapping | none | App 0.22.152: [a faction that never stops raiding](#a-faction-that-never-stops-raiding). |
+| `allies` | mapping | none | App 0.22.152: [help in the player's battles](#help-in-battle). |
+| `invites` | mapping | none | App 0.22.152: [an invitation to raid a corporation](#invitations). |
+
+The player sees a standing as a **reputation** of 0 to 100 %: (standing + 100) / 2, so 50 % is neutral and 80 % is a
+standing of 60. Keys in per cent below mean the reputation; changes (`refused: -10`) are standings.
 
 With `dynamic: true`:
 
 - `relation(faction, n)` moves a standing; a change of stance stops the clock with *Relations:
   X are now Y (were Z)*.
 - **Raids stop**: a raid of a faction that has a standing flies only while that faction is
-  `hostile`.
+  `hostile`, unless `raiding` lists it.
 - **Battles follow the stances** (app 0.10.3): when a campaign battle starts, every faction with
   a standing is made hostile to the player's faction if its stance is `hostile`, and not
   hostile otherwise — in that battle's own copy of the rules. A faction befriended stops
@@ -186,8 +194,105 @@ With `dynamic: true`:
 - `relation(<faction>)` in a condition reads the standing, and expressions may use it — the
   default campaign's Senate stipend adds `relation(senate) * 3000`.
 
-Not built yet: allied factions fighting at the player's side, relation effects on prices and
-trade, the design's `relation_rules`, and standings between factions other than the player.
+Corporations' prices follow their standing, and one that is badly offended sells nothing: see
+[`trade.reputation` and `trade.refuses_below`](strategy.md#corporations-and-trade-other-builders).
+
+Not built yet: the design's `relation_rules`, and standings between factions other than the player.
+
+### A faction that forgets
+
+*App 0.22.152.* `returns: {raiders: {to: -70, by: 3}}`: each month the standing of `raiders` moves `by` (default 2)
+towards `to` (default 0) instead of `drift` towards 0. What the player does for them has to be repeated.
+
+### A faction that never stops raiding
+
+*App 0.22.152.* `raiding: {raiders: {least: 35%, ambush: 15%}}`: its raids come whatever its stance. All of them come while it is
+hostile; from the bound of `hostile` the share falls evenly to `least` (default 35 %) at a standing of 100. `ambush`
+(default: as `least`) is the same for [ambushes](strategy.md#ambushes). A raid that is called off is not replaced by somebody else's. It holds for
+planned months (`tempo:`), raids with dice of their own, ambushes, pirates hired by a corporation and attacks on science stations.
+Such a faction stays an enemy in battles and on the map.
+
+### Help in battle
+
+*App 0.22.152.* A faction that likes the player may join a battle with somebody else, some time after it has begun:
+
+```yaml
+relations:
+  allies:
+    raiders: {above: 80%, against: dominion, chance: 10%, class: hotrod, count: [2, 4], arrive: 50s,
+              line: "@chat.comet_help", speaker: raider_pilot}
+```
+
+| Key | Default | Meaning |
+|---|---|---|
+| `above` | 80% | The reputation it takes |
+| `against` | required | A battle qualifies when it has enemies of this faction |
+| `chance` | 10% | How likely help is in such a battle |
+| `class`, `count` | required, 2 | What comes, and how many: a number or `[min, max]` |
+| `arrive` | 60s | When they jump in, from the start |
+| `line`, `speaker` | none | What they say then, and the voice set that says it |
+
+They count for the player's faction in that battle, and the briefing does not know of them. Nobody comes when ships of the same faction are
+in the battle, or over a planet when the class cannot fly there (`atmospheric: no`). The lot belongs to the battle: called off and
+briefed again, the answer is the same. Battles that are auto-resolved get no help.
+
+### Invitations
+
+*App 0.22.152.* Now and then a faction asks the player to raid a [corporation](strategy.md#corporations-and-trade-other-builders) with it. The target is real: a
+working site, or a freighter under way to one, that the player knows of. Never the science corporation's, nor one that has
+changed sides, nor a convoy with something the player has paid for.
+
+```yaml
+relations:
+  invites:
+    raiders:
+      above: 80%
+      chance: 10%              # a day, once `rest` is over
+      refused: -10             # with them
+      accepted: 10             # with them
+      others: -12              # with every other faction in `start`
+      victim: -25              # with the corporation raided
+      site: joint_site         # missions
+      freighter: joint_freighters
+      sites: {mining_facility: company_mine}
+      words: {title: "@invite.comet.title", to_site: "@invite.comet.site"}
+```
+
+| Key | Default | Meaning |
+|---|---|---|
+| `above` | 80% | The reputation it takes |
+| `every`, `chance` | 1d, 8% | How often it is rolled for, and how likely it is then |
+| `rest` | 7d | The least time from one to the next |
+| `stands` | 24h | How long it stands. One that lapses, or whose target is gone, costs nothing |
+| `refused`, `accepted` | −10, 10 | Changes of standing with the faction that asks |
+| `others`, `victim` | −12, −25 | Saying yes: with every other faction that has a standing, and with the victim instead |
+| `takes`, `share` | 60%, 50% | How much of the site's stock and store is taken (a freighter: all of it), and how much of that is the player's |
+| `purse` | 150000 | The most money taken besides; never more than the victim has |
+| `delivery` | 24h | Until the player's part of the finished goods is at the base. Raw materials come back with the squadron |
+| `fades` | 90d | How long the query `joint_raids` remembers a raid |
+| `site`, `freighter` | none | The missions; at least one. In `site` the first role with `priority: true` is the site |
+| `sites` | the type's `hub` | `facility type: class` that stands for the site in that battle, with guns to suit |
+| `words` | plain ones | `title`, `to_site`, `to_freighter`, `join`, `refuse`, `lapsed`, `paid_less` (`{less}`), `loot` (`{loot}`, `{base}`). The invitations know `{victim}`, `{target}` and `{system}`; so do the missions' briefings |
+
+It comes only in quiet hours (`tempo: {gap:}`), with a craft ready and nothing else being asked. The clock stops until the player has
+answered. Yes opens the launch dialog, and what it costs is booked **when the battle is over**, whatever the result: a launch
+or briefing called off costs nothing, and the invitation asks again. Only a battle won brings loot; what does not divide is paid
+in money. The missions' own `outcomes:` are not used, and a raid is not one of the player's `battles_won`.
+
+`joint_raids` in an expression counts the raids flown, each fading evenly from 1 to 0 over `fades`. The default campaign's
+stipend subtracts `100000 * joint_raids`; when a raid lowers the next payments, `paid_less` says by how much.
+
+Make the pirates friends with `faction: guard` on their role, and give the defenders a faction of their own that is an enemy in this
+battle only: `hostile: [[guard, company]]` (`missions/joint_raids.yaml`).
+
+### The record of relations (app 0.22.152)
+
+A campaign with `dynamic: true` notes every faction's and corporation's standing when it begins,
+at every change of month and a week after the last note. [The relations report](screens.md#the-relations-report-app-022152)
+draws it. Saves keep it (`standings:`); a save from before this version starts its record when it
+is loaded. At most 600 notes are kept (about ten years of weeks): past that the oldest weekly ones
+go first and each month's beginning stays. Keeping it uses none of the campaign's random numbers
+and there is no key to set.
 
 ## `strategist`
 
@@ -442,14 +547,15 @@ the [campaign definition](../definition/campaigns/default-campaign.md):
   of `fitted()` and `lost()`.
 - **Side events**: the Cartel's offers (monthly, 40 %, `once: false`, `cooldown: 60d`), the Belt
   Prospectors' tithe to friends (monthly while `relation(prospectors) >= 20`) and the Black
-  Comet's truce, a choice that can buy the raiders off (standing +70 → neutral, so they stop
-  raiding and stop attacking in battle).
+  Comet's truce, a choice that can buy the raiders off (standing +70 → neutral: since app 0.22.152 they raid less often,
+  and are still enemies in battle).
 - **Plan `eclipse_engine`**: Lens, Coils and Heart, six components each; starts with
   `eclipse_known`, or on day 45 if chapter 3 was lost; a shipment every 9 days at 70 % as the raid `eclipse_shipment`
   (`intercept_scouts`, `chance: 0%`); warnings at 33 %, 66 % and 90 %; complete =
   `defeat(engine_lit)`.
 - **Relations**: dynamic; Senate 40, Cartel −5, Prospectors 15, raiders −70, Dominion −100;
-  drift 2 a month; the default stances. The Senate stipend follows the Senate's standing.
+  drift 2 a month; the default stances. The Senate stipend follows the Senate's standing. The raiders use `returns`, `raiding`,
+  `allies` and `invites` (app 0.22.152).
 - **Strategist**: aggression 1.0 (0.6 – 1.8, ±0.1 a month), calm after 3 wins.
 - **Endings**: `engine_destroyed` (victory, set by `eclipse_assault`'s win), `engine_lit`,
   `last_base` (no bases left) and `senate_recognises` (`relation(senate) <= -60`).

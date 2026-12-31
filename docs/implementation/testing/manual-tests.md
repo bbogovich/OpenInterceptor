@@ -2025,7 +2025,7 @@ How to start: as for Stage 4 (*Campaign: new game*, or `--no-original --strategy
 |---|---|
 | Preconditions | App 0.10.3 or later. A default campaign where the Black Comet truce is offered (month 2 or later); Ctrl+M for the money. |
 | Steps | 1. Archive: note the raiders' stance (hostile). 2. Accept the truce (pay). 3. Archive again; run a month. 4. Fly any battle in which raiders' craft appear (a story mission with hot-rods, e.g. `pocket_ambush` if offered). 5. In another campaign refuse the truce and fly the same battle. |
-| Expected | 1: *raiders: hostile (−70)* or so. 2: *Relations: raiders are now neutral (were hostile)*. 3: neutral; no *Black Comet ambush* raids appear; drift moves the standing towards 0 each month. 4: the raiders' craft do not attack you (and you are not hostile to them). 5: they attack as before. |
+| Expected | 1: *raiders: hostile (−70)* or so. 2: *Relations: raiders are now neutral (were hostile)*. 3: neutral; *Black Comet* raids still come, but fewer (app 0.22.152); the standing falls by 3 each month. 4: the raiders' craft attack you all the same. 5: as in 4, and as many raids as before. |
 
 ### MT-5-06 — The Archive tab and the encyclopaedia
 
@@ -4909,3 +4909,57 @@ Replaced by MT-6-167: since app 0.22.115 fuel, not a number of systems, decides.
 | **Preconditions** | A Meteor or Comet with two wingmen. |
 | **Steps** | Fly to a research ship. Hurt it without destroying it. Do the same to the second and the third, then stop all three. |
 | **Expected** | Robots come from beside the ship, and mines close to it fire. Saucers come when the first ship is below 90 % of its hull, two frigates after the second, the carrier after the third, in that order. The mission is won only once all three ships are out of action. |
+
+### MT-6-319 — A corporation that refuses to sell
+
+| | |
+|---|---|
+| **Scenario** | Strategy screen, `default`, app 0.22.152 or later |
+| **Preconditions** | A save in which Vulcan Armaments' standing is edited to −85 (`story: standing: vulcan`), with a workshop job that needs a ray emitter. |
+| **Steps** | 1. Let an hour pass. 2. Open *Market* > *Buy* and select a blaster. 3. Try to buy one. 4. Read the waiting job in *Works*. 5. Win battles until the standing is above −80. |
+| **Expected** | 1: one message that Vulcan sells you nothing. 2: the price column says *UNAVAILABLE*, and the text below names Vulcan. 3: refused, no money gone. 4: *unavailable: Vulcan Armaments refuses to sell to you*. 5: one message that it deals with you again; the price is back, dearer than usual. |
+
+### MT-6-320 — Pirates who like you
+
+| | |
+|---|---|
+| **Scenario** | Strategy screen, `default` |
+| **Preconditions** | The raiders' standing at 70 or more (sell prisoners, or edit a save). |
+| **Steps** | Play two months. Fly at least one battle with Black Comet hot-rods. |
+| **Expected** | Fewer Black Comet raids than usual, but some. Their hot-rods are red on the radar and shoot at you; their contacts still set off the alert. The standing falls by 3 a month. |
+
+### MT-6-321 — Help against the Dominion
+
+| | |
+|---|---|
+| **Scenario** | Strategy screen, `default` |
+| **Preconditions** | The raiders' standing at 60 or more. For a quick test a mod with `relations: {allies: {raiders: {chance: 100%}}}`. |
+| **Steps** | Fly an interception of Dominion saucers and wait about a minute. |
+| **Expected** | Two to four hot-rods jump in, shown as friends, with a radio line and the pirate's face. They fight the saucers and not you. The briefing did not mention them. None come in a battle with Black Comet enemies. |
+
+### MT-6-322 — An invitation to a raid
+
+| | |
+|---|---|
+| **Scenario** | Strategy screen, `default` |
+| **Preconditions** | The raiders' standing at 60 or more; a craft ready. For a quick test a mod with `invites: {raiders: {chance: 100%}}`. |
+| **Steps** | 1. Run the clock until the invitation comes. 2. Press Esc. 3. Save, load. 4. *Fly with them*, then leave the launch dialog. 5. Go again, and leave from the briefing. 6. Refuse. |
+| **Expected** | 1: the clock stops; the text names a company, a target and a system that exist, and what each answer does to your reputations. 2: nothing happens. 3: the question is there again. 4 and 5: back to the question, no reputation changed. 6: only the raiders' standing falls, by 10. |
+
+### MT-6-323 — Flying the raid
+
+| | |
+|---|---|
+| **Scenario** | As MT-6-322; also `--mission joint_site` and `--mission joint_freighters` |
+| **Preconditions** | Two or three craft. Note the Senate's stipend, the victim's stock (*Supply* > *Companies*) and all reputations. |
+| **Steps** | 1. Accept and win, once against a site and once against freighters. 2. Read the debriefing. 3. In another campaign accept and leave the battle. |
+| **Expected** | 1: the hot-rods are friends, company rockets and guns are enemies; the site has the look of the works really there. 2: your half of the loot, sent to your base, and money; the victim's stock is lower, or its freighter gone; the raiders' standing up by 10, the victim's down by 25, all others down by 12; the next stipend is about $136,000 less, and the text says so. 3: the same standings and stipend, no loot. |
+### MT-6-324 — The relations report
+
+| | |
+|---|---|
+| **Scenario** | Campaign `default`, a new campaign and one several months old |
+| **Preconditions** | None. |
+| **Steps** | REPORTS, RELATIONS. Click COMPANIES, then FACTIONS. Click several rows. Use the arrows beside *TO DATE*. Sell a prisoner or win a battle for a company and look again after a week. Save, load and look again. |
+| **Expected** | Four or five factions and five companies by name, each with a line of its own colour from 0 to 100 %, dashed lines at 10 % and 80 %. The chosen row's line is thicker and on top. The arrows end the graph at the month named. The Dominion is absent before chapter 1 is won. The record is as it was after loading; a save from before this version starts it at the load. No text overlaps or is cut off. |
+

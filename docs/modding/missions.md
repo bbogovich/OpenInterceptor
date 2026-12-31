@@ -43,7 +43,7 @@ missions:
       station_untouched: hull(station) > 90%
       no_losses: count(wing) == 2
     outcomes:
-      win: [score(station_defended), salvage, "relation(guard, +5)"]
+      win: [score(station_defended), salvage, "relation(senate, +5)"]
       lose: [lose(guard_station), score(station_lost)]
       retreat: [score(station_abandoned)]
     chatter:
@@ -733,7 +733,7 @@ misspelled role is an error with file and line. Difficulty level names are const
 
 ## Actions
 
-`outcomes` lists **actions**, written as calls: `score(station_defended)`, `relation(guard, +5)`,
+`outcomes` lists **actions**, written as calls: `score(station_defended)`, `relation(senate, +5)`,
 or a bare name (`salvage`). They are checked when the rules load — an unknown action or a wrong
 argument is an error. **Battle** actions run in the battle; **campaign** actions are listed on
 the debrief now and will be applied by the strategy layer (Stage 4).
@@ -745,7 +745,7 @@ the debrief now and will be applied by the strategy layer (Stage 4).
 | `advance(topic, share)`, `discover(topic)`, `reveal(system)`, `track(raid)` | names, number | campaign | The [story's actions](story.md#intelligence) of the same names (app 0.22.70). |
 | `score(name)` | id | campaign | Add a mission score entry. |
 | `money(n)` | number | campaign | Add (or take) money. |
-| `relation(faction, n)` | id, number | campaign | Change the player's standing with a faction (applied by the strategy layer since app 0.12.1, campaigns with dynamic relations only; a faction not in `relations.start` starts from 0 — the default campaign's `relation(guard, +5)` gives the player's own faction a standing nothing reads). |
+| `relation(faction, n)` | id, number | campaign | Change the player's standing with a faction (applied by the strategy layer since app 0.12.1, campaigns with dynamic relations only; a faction not in `relations.start` starts from 0 — the default campaign's `relation(senate, +5)` gives the player's own faction a standing nothing reads). |
 | `salvage` | — | campaign | Collect salvage from destroyed enemies. |
 | `capture` | — | campaign | Keep the craft captured by tractor beam. |
 | `lose(asset)` | id | campaign | The player loses an asset (an outpost, a facility). |
@@ -780,7 +780,7 @@ a battle flown without a campaign shows the call as written. For a lot that hand
 only once, use an [intelligence table](story.md#intelligence) with `intel(table)`.
 
 Quote an action that contains a comma, a colon or a `+` sign in a YAML flow list:
-`[score(x), "relation(guard, +5)"]`.
+`[score(x), "relation(senate, +5)"]`.
 
 ## The missions shipped
 

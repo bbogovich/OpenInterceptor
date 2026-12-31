@@ -61,7 +61,7 @@ screen; the red knob at the top right goes back.
 | **Lab** | Choose research topics. |
 | **Supply** | Convoys, contacts and signals. |
 | **Archive** | Everything known so far, by heading. |
-| **Reports** | Income, finance, the Dominion's and the Guard's activity, the rocketeers' record. |
+| **Reports** | Income, finance, the Dominion's and the Guard's activity, the rocketeers' record, [relations](#relations). |
 
 In the hangar a ship can be given a name and its fit saved under one, to be put on other ships of its
 class (`interceptor`: the keyboard, the disk and the round button beside it; `default`: *Rename* on the hangar's Weapons, Armour and Fits tabs, *Save* on Fits).
@@ -388,6 +388,22 @@ Guard Intelligence, which open optional research. Some are not told beforehand. 
 
 **The opening.** The Dominion is not seen until chapter 1 is won: before that you only meet pirates. If you lose chapter 1 it comes round again. A
 *strike force* on the map has a capital ship in it.
+
+## Relations
+
+REPORTS, **RELATIONS** (app 0.22.152) shows what the others think of the Guard, as a reputation from
+0 to 100 % (50 % is neutral). **FACTIONS** and **COMPANIES** switch between the two groups.
+
+- The graph shows up to the last twelve months, one coloured line each. Dashed lines mark 10 % and
+  80 %.
+- The list gives each one's reputation, stance and change since a month ago. Click a row to bring
+  its line forward.
+- The arrows beside *TO DATE* look back: the graph ends with the month named, and the list gives
+  its figures.
+- A company that has gone over to the enemy is marked *with the enemy*. A faction you have not heard of yet is not
+  listed.
+
+A campaign saved before this version has a record from the day you load it.
 
 ## Reports, news and advice
 
@@ -759,9 +775,13 @@ map like your own.
 - **Buying.** What a company has in stock comes from the nearest one by transport, within a few days. The rest comes from
   Earth: a quarter dearer, in five days. Select an item under *Market* > *Buy* to see who has it. Craft
   always come from Earth.
-- **Prices** rise when stock is low or something is in demand, and fall with your reputation.
+- **Prices** rise when stock is low or something is in demand, and fall with your reputation: up to 40 % cheaper for a friend, up to
+  40 % dearer for an enemy (app 0.22.152).
 - **Reputation** starts at 50 of 100. Saving a company's site or convoy is worth 5, losing one costs 5,
   and every battle you win or lose counts a little.
+- **Below 10** a company sells you nothing (app 0.22.152). What only it makes is marked **UNAVAILABLE** in the market, cannot come from Earth
+  either, and holds up workshop jobs that need it. Select the item to see who refuses. Win battles and defend the company's sites, or give
+  it time: above 10 it deals with you again. You are told when it stops and when it starts.
 - **Below 30** a company may pay Black Comet raiders to attack you. They sometimes attack each other's sites too.
 - **At 0** it joins the Dominion for good. The Dominion builds it a hangar, then flies saucers in. The hangar has
   nothing to attack with until they arrive, so intercept the transfers, or destroy the hangar and the site with it.
@@ -887,6 +907,16 @@ stop the clock, choices, offered missions and, finally, an ending.
   one caused by a mission as soon as you are back on the map (app 0.16.2). A faction that is no
   longer **hostile** stops raiding you and does not attack you in battle; one that turns hostile
   does. The Senate's stipend grows with its standing.
+- **The Black Comet** (app 0.22.152) is different: these pirates never stop raiding.
+    - Selling prisoners improves your reputation with them; it falls back a little every month.
+    - The better it is, the fewer raids and ambushes: at best about a third of the raids and a seventh of the ambushes.
+      In battle, and on the map, they stay enemies.
+    - **Above 80 %** a few hot-rods may turn up in a battle with the Dominion and fight for you. The radio says so.
+    - **Above 80 %** they also invite you, every few weeks, to raid a company's works or freighters with them. The prompt says what either
+      answer does to your reputations. *Refuse* offends the pirates. *Fly with them* pleases them and offends **everybody else**, most of
+      all the victim; the Senate cuts your stipend, and takes three months to forget. If you win, half of what was there is yours: goods at
+      your base and money. If you lose or leave, you get only the bad name.
+    - Do not make a habit of it: if the Senate's standing falls to −60 it drops you, and the campaign is lost.
 - **The rival's mood.** Sit back and the rival grows bolder — its raids come more often; win
   battles every month and it grows more careful.
 - **The end.** When an ending is reached the **ending screen** fills the window (app 0.16.14):

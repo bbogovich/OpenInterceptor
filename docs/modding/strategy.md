@@ -82,6 +82,7 @@ names it. Difficulty level ids are constants as well (`difficulty >= veteran`).
 | `salvaged(x)` | true/false | Something named `x` has been salvaged (see [Battles](#raids-and-battles)). Since app 0.22.119 `x` can also be an **item**: true from the day the first one is recovered from a battle, even when it has been sold since. |
 | `craft` | number | The player's craft, all bases. |
 | `fighters_owned` | number | App 0.22.148: the same without transports. |
+| `joint_raids` | number | App 0.22.152: raids flown with a faction that invited the player, each fading from 1 to 0 ([`relations.invites`](story.md#invitations)). |
 | `encounters(faction)` | number | App 0.22.137: battles the player has met that faction in, flown or auto-resolved. `default` begins its first chapter `when: day >= 7 and encounters(raiders) >= 3`. |
 | `arc(x)`, `plan(x)`, `relation(x)`, `fired(x)`, `battles_won` | number | The story's queries (app 0.10.0): see [Story layer › Conditions](story.md#conditions). |
 | `deposit(s, r)` | number | The daily rate of resource `r` in system `s` — **0 until the system is surveyed** ([logistics](#logistics), app 0.16.3). |
@@ -1899,7 +1900,8 @@ a corporation's mine by convoy, or from Earth when nobody here digs them. The it
 | `peace` | 0 | How long after the start nobody attacks the corporations. Their sites are never attacked while being built |
 | `materials` | none | `resource: price of a unit` |
 | `swing` | 30% | How far a price moves with stock and demand |
-| `reputation` | 20% | The discount at the best standing, and the surcharge at the worst |
+| `reputation` | 20% | The discount at the best standing, and the surcharge at the worst. `default` has 40% (app 0.22.152) |
+| `refuses_below` | never | App 0.22.152: below this reputation a corporation sells the player nothing, see [Refusal](#refusal) |
 | `selling` | off | App 0.22.119: what the player's goods fetch moves, see [Making to sell](#making-to-sell) |
 | `demand_fade` | 10d | The time in which half of a demand, or of a glut, is forgotten |
 | `sales` | 10% | Chance a day that one of an item is sold on the open market |
@@ -2003,6 +2005,15 @@ to come will cost, and each waiting job says where they come from.
 
 **Standing.** It is a [relation](story.md) under the corporation's id, from -100 to 100. The player
 sees it as a reputation of 0 to 100, with 50 neutral. At 0 the corporation changes sides for good.
+
+#### Refusal
+
+*App 0.22.152.* With `trade: {refuses_below: 10%}` a corporation whose reputation (0 to 100 %) is lower sells the player nothing. An item is
+**unavailable** when *every* corporation that makes it refuses: Earth does not send it either, as an order or as a part for a workshop. The
+market says *UNAVAILABLE* and who refuses, and a waiting job names the company. A raw material is unavailable while the only mines here that dig it belong to
+companies that refuse. As before: items no corporation makes, craft, and what a corporation makes that has **changed sides** (Earth
+sends it). The player is told once when a corporation stops selling and once when it starts again. Battles won, sites defended and the
+monthly drift all bring trust back. Without the key they always sell.
 
 **The hangar** of one that changed sides: `raid` stands for it on the map (give it `stays:` and
 a mission to destroy it; winning removes the hangar and the site), `transfer` is the flight that brings craft,
