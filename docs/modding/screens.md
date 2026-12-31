@@ -296,7 +296,7 @@ quantity of each row is set there, and nothing happens until a button runs `orde
 | `period(prev)`, `period(next)` | Since app 0.22.67: the month the status reports are about, earlier or later; after the running month comes the whole campaign to date, where they start. The value `period` names it (*TO DATE*, *MAR 2084*). The graph marks the month and scrolls to it; the rows and the activity map are about it. |
 | `category(prev)`, `category(next)` | Since app 0.22.52: the databank's heading. |
 | `category(<n>)`, `category(<n>, <screen>)` | Since app 0.22.118: that heading, counted from 0 over all headings the entries name, also those with nothing known under them; with a screen it is opened there. |
-| `new_base` | Since app 0.22.52: opens the set's first screen to choose a site for a new base. |
+| `new_base` | Since app 0.22.52: opens the set's first screen to choose a site for a new base. A click on a star asks whether to build there (app 0.22.153); with several `base_types` to build, or with `box_clicks`, it opens the star's menu instead. |
 | `battle(launch)`, `battle(abort)` | Since app 0.22.53: on the [briefing](#briefing-and-debriefing), flies the battle, or goes back to the prompt it was started from. |
 | `mission(launch)`, `mission(cancel)` | Since app 0.22.57: in the [launch dialog](#the-launch-dialog), sends the chosen craft, or nobody. |
 | `topic(prev)`, `topic(next)`, `topic(assign)` | Since app 0.22.81: the topic a [research screen](#the-research-screen-app-02281) shows, and the current base set to work on it. |

@@ -297,6 +297,9 @@ The questions about the map stand in boxes **beside** it, so the map stays in si
 
 While you choose a site, a disc round each base shows where a new one may be built. Bases still stand
 in star systems only.
+Click a star in the disc: the game asks whether to build there, with the price and the days it takes
+(since app 0.22.153). If no base can stand there, a line at the bottom says why, and you can click
+another star.
 
 ## Trading, crew and fitting
 

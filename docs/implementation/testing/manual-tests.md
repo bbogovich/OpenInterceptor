@@ -4963,3 +4963,11 @@ Replaced by MT-6-167: since app 0.22.115 fuel, not a number of systems, decides.
 | **Steps** | REPORTS, RELATIONS. Click COMPANIES, then FACTIONS. Click several rows. Use the arrows beside *TO DATE*. Sell a prisoner or win a battle for a company and look again after a week. Save, load and look again. |
 | **Expected** | Four or five factions and five companies by name, each with a line of its own colour from 0 to 100 %, dashed lines at 10 % and 80 %. The chosen row's line is thicker and on top. The arrows end the graph at the month named. The Dominion is absent before chapter 1 is won. The record is as it was after loading; a save from before this version starts it at the load. No text overlaps or is cut off. |
 
+### MT-6-325 — Building a new base
+
+| | |
+|---|---|
+| **Scenario** | Campaign `default` |
+| **Preconditions** | At least $1,800,000. |
+| **Steps** | 1. BASES, NEW BASE. 2. Click empty space, your own base's star, and a star outside the disc. 3. Click a star in the disc and answer No. 4. Click it again and answer Yes. |
+| **Expected** | 2: a line at the bottom says why not; you can go on choosing. 3: the question names the star, the price and the days; after No you can choose again. 4: the money is paid, the disc goes away and the base is on the map and in the list, under construction. |
