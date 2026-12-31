@@ -3478,6 +3478,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#the-campaign-page" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The Campaign page
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#the-check-page" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3537,6 +3548,17 @@
     <span class="md-ellipsis">
       
         Orders as words
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#what-a-mission-asks-of-the-player" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What a mission asks of the player
       
     </span>
   </a>
@@ -4559,6 +4581,8 @@
       
         
       
+        
+      
     
     
     
@@ -4908,6 +4932,34 @@
     
   
     Missions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../modding/offers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Offering a mission in the campaign
   
 
     
@@ -6828,6 +6880,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#the-campaign-page" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The Campaign page
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#the-check-page" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6894,6 +6957,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#what-a-mission-asks-of-the-player" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What a mission asks of the player
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#where-later-stages-go" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6933,7 +7007,7 @@
 
 
 <h1 id="mission-editor">Mission editor<a class="headerlink" href="#mission-editor" title="Permanent link">&para;</a></h1>
-<p>Stages ME1 to ME4 of the <a href="../../../specification/design/mission-editor/">design</a>. Three layers, each tested
+<p>Stages ME1 to ME5 of the <a href="../../../specification/design/mission-editor/">design</a>. Three layers, each tested
 on its own as far as it can be.</p>
 <pre class="mermaid"><code>flowchart LR
   subgraph app["app (drawing and input)"]
@@ -7039,6 +7113,29 @@ keeps inheriting it. <code>Doc::together</code> makes the two changes of naming 
 <p><strong>Rewards in the engine.</strong> <code>one_of</code> stays one action through the battle. <code>Campaign::battle_result</code> replaces it
 with the drawn choice's actions before anything reads them, so tally, salvage and capture see plain actions;
 the lot is the campaign's saved <code>rng</code>, and none is drawn without a <code>one_of</code>.</p>
+<h2 id="the-campaign-page">The Campaign page<a class="headerlink" href="#the-campaign-page" title="Permanent link">&para;</a></h2>
+<pre class="mermaid"><code>flowchart LR
+  P["app/editor/campaign.rs&lt;br/&gt;three panels, summary, popups"] --&gt; Pk["pick.rs"]
+  P --&gt; Cb["condition.rs"]
+  P --&gt; O["content/mission_edit/offer.rs&lt;br/&gt;ways, keys, changes, summary"]
+  O --&gt; V["mission_edit/condition.rs&lt;br/&gt;Vocabulary"]
+  O --&gt; Doc["Doc::set_all, set_text, together"]
+  O --&gt; E["mission_edit/ready.rs&lt;br/&gt;suggest, journey"]
+  O -.-&gt;|"same defaults, by a test"| L["content/offers.rs&lt;br/&gt;expand: the raid, event or chapter"]</code></pre>
+<p>The page knows the block through <code>offer::Key</code>, one entry for each value with its path, label, help,
+control and the ways (<code>By</code>) it belongs to. <code>set</code> turns typed words into changes, writing each in one form
+and refusing what cannot be meant; a value equal to the default is left out. <code>change_way</code> returns the
+changes of another <code>by:</code> together with what would be lost, so that the page can ask. <code>apply</code> makes them
+one undo step, and keeps a text written as <code>@key</code> in its text file. <code>summary</code> words the whole.</p>
+<p><code>named_by</code> looks through the YAML of the base chain and the mod (campaign, rules and strategy files) for
+places that name the mission already.</p>
+<p><strong>Two questions about the rules</strong> are asked through <code>offer::suggest_ready</code> and <code>offer::journey_of</code>, once for each
+revision of the mission. The suggestion reads the loaded rules, so it sees the mission as last saved; the journey
+reads the block as it stands on the page. Because a value equal to its default is not written, the page's defaults
+must be those of <code>content/offers.rs</code>: <code>the_defaults_are_the_engines</code> compares them.</p>
+<p><strong>Conditions.</strong> <code>condition::Vocabulary</code> is what the builder may ask about: the battle's questions about its
+groups, or the campaign's about topics, factions, stars and so on (<code>script::campaign</code>). <code>ConditionBox::with</code>
+takes either.</p>
 <h2 id="the-check-page">The Check page<a class="headerlink" href="#the-check-page" title="Permanent link">&para;</a></h2>
 <pre class="mermaid"><code>flowchart LR
   P["app/editor/check.rs&lt;br/&gt;the page, Show YAML"] --&gt; K["content/mission_edit/check.rs&lt;br/&gt;check, target"]
@@ -7183,6 +7280,9 @@ several files is not one transaction.</p>
 | <code>WavesPage</code> | <code>app/editor/waves.rs</code> | The Waves tab. |
 | <code>goals::{value, set_end, warning, tasks, set_task, lines, compose, write}</code> | <code>content/mission_edit/goals.rs</code> | The Goals page's rows, words and changes. |
 | <code>GoalsPage</code> | <code>app/editor/goals.rs</code> | The Goals tab. |
+| <code>offer::{By, Key, Lists, way, set, change_way, apply, summary, named_by}</code> | <code>content/mission_edit/offer.rs</code> | The <code>offer:</code> block: what the Campaign page shows and changes. |
+| <code>CampaignPage</code> | <code>app/editor/campaign.rs</code> | The Campaign tab. |
+| <code>condition::Vocabulary</code> | <code>content/mission_edit/condition.rs</code> | The questions of a battle's or the campaign's conditions. |
 | <code>action::{choices, write_choices, draw}</code> | <code>script/action.rs</code> | A <code>one_of(…)</code> taken apart, put together and drawn. |
 | <code>words::{read, write, can, Line}</code> | <code>content/orders/words.rs</code> | A group's orders in words, whichever keys it is written with, and back to <code>orders:</code>; which orders a craft flies (app 0.22.136). |</p>
 <h2 id="orders-as-words">Orders as words<a class="headerlink" href="#orders-as-words" title="Permanent link">&para;</a></h2>
@@ -7193,9 +7293,19 @@ is never written. <code>words::write</code> puts the lines back as <code>orders:
 <code>change:</code>. It is meant to be called only when the orders have been changed: a converted group gives
 each craft its own formation place, so its battle is close to the old one but not the same.</p>
 <p>| <code>check::{check, target, place}</code>, <code>yaml_view::{files, compare}</code> | <code>content/mission_edit/</code> | What does not fit; what will be saved. |
+| <code>ready::{suggest, journey}</code> | <code>content/mission_edit/ready.rs</code> | Proposals for <code>offer.ready</code>; journey times. |
 | <code>Trial</code>, <code>CheckPage</code> | <code>app/editor/{trial,check}.rs</code> | Trial runs; the Check tab. |
 | <code>Request</code>, <code>Under</code> | <code>app/test_flight.rs</code> | The test flight and back. |
 | <code>ContentConfig::overlay</code>, <code>overlay::{yaml_files, read_yaml}</code> | <code>content/overlay.rs</code> | Files read from memory. |</p>
+<h2 id="what-a-mission-asks-of-the-player">What a mission asks of the player<a class="headerlink" href="#what-a-mission-asks-of-the-player" title="Permanent link">&para;</a></h2>
+<p><code>content/mission_edit/ready.rs</code> answers two questions for the page about the campaign, without drawing:</p>
+<ul>
+<li><code>suggest(rules, mission)</code> proposes lines for <code>offer.ready</code>, each with its reason: the missile of <code>needs:</code>; a gun that
+  disables, if a goal asks for something disabled, captured or scanned adrift; the first gun with which the toughest
+  enemy that must be beaten falls in 80 hits (<code>FAIR_HITS</code>); and the research behind each, with its earliest day.</li>
+<li><code>journey(rules, approach)</code> gives the shortest and longest time the enemy is under way and the time fighters from the
+  first base need to the target, in hours. <code>None</code> where no way leads.</li>
+</ul>
 <h2 id="where-later-stages-go">Where later stages go<a class="headerlink" href="#where-later-stages-go" title="Permanent link">&para;</a></h2>
 <p>A new page is a module in <code>app/editor/</code> and a tab in <code>mission.rs</code>. A key leaves <em>Other parts</em> by
 itself once the schema gives it a simple type; keys with pages of their own are filtered in

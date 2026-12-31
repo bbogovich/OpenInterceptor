@@ -3624,6 +3624,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#missions-that-offer-themselves-app-022148" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Missions that offer themselves (app 0.22.148)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#the-x-com-data-app-080" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4749,6 +4760,8 @@
       
         
       
+        
+      
     
     
     
@@ -5098,6 +5111,34 @@
     
   
     Missions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../modding/offers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Offering a mission in the campaign
   
 
     
@@ -7136,6 +7177,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#missions-that-offer-themselves-app-022148" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Missions that offer themselves (app 0.22.148)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#the-x-com-data-app-080" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7836,6 +7888,35 @@ An ending's <code>video</code> plays before its banner; loading a save whose sto
 automatic player (<code>autoplay_from</code>) ignores the three presentation events. The <strong>Archive</strong> tab (<code>Tab::Archive</code>) lists the started plans, the
 standings with their stances, the aggression and battles won, and <code>Campaign::encyclopaedia</code>'s
 unlocked entries.</p>
+<h3 id="missions-that-offer-themselves-app-022148">Missions that offer themselves (app 0.22.148)<a class="headerlink" href="#missions-that-offer-themselves-app-022148" title="Permanent link">&para;</a></h3>
+<p><code>offer:</code> (<a href="../../../modding/offers/">modding page</a>) is not run by the campaign: it is written out while the rules load.</p>
+<pre class="mermaid"><code>flowchart LR
+  M["missions.&amp;lt;id&amp;gt;.offer"] --&gt; E["content/offers.rs&lt;br/&gt;expand"]
+  E --&gt;|contact, place| R["raids.offer_&amp;lt;id&amp;gt;"]
+  E --&gt;|message, chapter| V["events.offer_&amp;lt;id&amp;gt;"]
+  E --&gt;|chapter| A["arcs.&amp;lt;arc&amp;gt;.steps"]
+  R --&gt; B["StrategyDef::build"]
+  V --&gt; B
+  A --&gt; B
+  B --&gt; S["settle&lt;br/&gt;errors back under the mission's key"]
+  S --&gt; H["shut_hopeless&lt;br/&gt;ready: that can never be met"]</code></pre>
+<p><code>rules/campaign.rs</code> calls <code>expand</code> between merging and <code>StrategyDef::build</code>, so what follows cannot tell an offer from a
+raid or event written by hand; a test compares the two. The new definitions stand <strong>behind</strong> the old ones, so that no index
+and no random draw of a campaign without offers changes. <code>months</code> and <code>ready</code> become part of the raid's <code>requires</code> or the
+event's <code>when</code>, in the ordinary condition language.</p>
+<p>What raids and events could not say is in <code>campaign/offers.rs</code>:</p>
+<ul>
+<li><code>OfferState</code> (one for each raid or event with <code>after:</code>; open, won, lost or unflown, and since when) is stored by id
+  in <code>StoryState::offers</code>, and in a save only if there is one. <code>settle_raids</code> closes those whose contact has gone;
+  <code>Campaign::offer_flown</code> is told by the screen how a message's mission ended, also when it was declined.</li>
+<li>An event with <code>every:</code> that has passed its roll is <strong>pending</strong> until <code>good_moment</code>: peace by <code>tempo</code>, a craft ready and
+  no other offer. It then counts as an alarm of the tempo.</li>
+<li><code>raid_goal</code> and <code>raid_start</code> draw a star only when a raid uses <code>jumps</code>, a facility type or a faction.</li>
+<li><code>steps_told</code> is what <code>arc(x)</code> answers: the campaign's own steps, without chapters that offers put in.</li>
+</ul>
+<p>Two pure helpers serve the content check and the mission editor. <code>content/reach.rs</code> tells what can never happen,
+<code>content/earliest.rs</code> the first day a topic, an item or a condition can be met: a lower bound, with the research
+rate of the first base at the start and the topics one after the other.</p>
 <h3 id="the-x-com-data-app-080">The X-COM data (app 0.8.0)<a class="headerlink" href="#the-x-com-data-app-080" title="Permanent link">&para;</a></h3>
 <p><code>tools/interceptor_strategy.py</code> (Python, standard library) is a build-time helper, not part of
 the engine: it reads the player's <code>GameSettings.ini</code> and <code>Interceptor.exe</code> and writes
@@ -8130,6 +8211,11 @@ menu's <em>Load game</em> page (<a href="../presentation/#the-main-menu-and-cred
 <td><code>ResearchSlot</code>; <code>Base::slot</code>, <code>studies</code>, <code>Campaign::open_slot</code>, <code>topic_rate</code>; <code>Topic::findings</code>, <code>Campaign::glimpsed</code></td>
 <td><code>content/strategy.rs</code>, <code>campaign/slots.rs</code>, <code>campaign/mod.rs</code></td>
 <td>App 0.22.137: a second topic beside the laboratories'; the report apart from the question; topics seen before they can be begun</td>
+</tr>
+<tr>
+<td><code>expand</code>, <code>settle</code>, <code>shut_hopeless</code>, <code>OfferDef</code>, <code>After</code>; <code>OfferState</code>, <code>Campaign::offer_flown</code>; <code>StrategyDef::{earliest, way_to_topic, way_to_item}</code></td>
+<td><code>content/offers.rs</code>, <code>campaign/offers.rs</code>, <code>content/earliest.rs</code></td>
+<td>App 0.22.148: missions that say themselves how the campaign offers them.</td>
 </tr>
 <tr>
 <td><code>Campaign::enemy_in_sight</code></td>

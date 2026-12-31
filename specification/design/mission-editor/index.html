@@ -4748,6 +4748,8 @@
       
         
       
+        
+      
     
     
     
@@ -5097,6 +5099,34 @@
     
   
     Missions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../modding/offers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Offering a mission in the campaign
   
 
     
@@ -8857,6 +8887,178 @@ much of what triggers will do, while a mission that never comes up in a campaign
 </tr>
 </tbody>
 </table>
+<p><strong>On the page Campaign</strong> (app 0.22.148)</p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Value</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>offer</code></td>
+<td>group</td>
+<td>how the campaign offers it, without a raid or an event of its own</td>
+</tr>
+<tr>
+<td><code>offer.by</code></td>
+<td>contact, place, message, chapter</td>
+<td>how the player comes to it: contact (an enemy flight on the map), place (it lies at a star for a while), message (an offer on the screen), chapter (a step of a story)</td>
+</tr>
+<tr>
+<td><code>offer.every</code></td>
+<td>number or time</td>
+<td>contact, place, message: time between rolls (9d); not used by contact and place where the campaign has a tempo:</td>
+</tr>
+<tr>
+<td><code>offer.chance</code></td>
+<td>number or fraction</td>
+<td>contact, place, message: the chance of each roll (35%); where the campaign has a tempo: the weight beside its other raids</td>
+</tr>
+<tr>
+<td><code>offer.months</code></td>
+<td>2 numbers</td>
+<td>[first, last]: whole 30-day months since the campaign began in which it may come (always)</td>
+</tr>
+<tr>
+<td><code>offer.requires</code></td>
+<td>text</td>
+<td>any campaign condition that must hold as well</td>
+</tr>
+<tr>
+<td><code>offer.ready</code></td>
+<td>group</td>
+<td>the least the player must have; until then it is not offered</td>
+</tr>
+<tr>
+<td><code>offer.ready.research</code></td>
+<td>list of text</td>
+<td>topics that must be finished</td>
+</tr>
+<tr>
+<td><code>offer.ready.craft</code></td>
+<td>number</td>
+<td>fighters the player must own; transports do not count</td>
+</tr>
+<tr>
+<td><code>offer.ready.pilots</code></td>
+<td>number</td>
+<td>pilots the player must have</td>
+</tr>
+<tr>
+<td><code>offer.ready.items</code></td>
+<td>list of text</td>
+<td>items the player must have, in a store or fitted</td>
+</tr>
+<tr>
+<td><code>offer.ready.tech</code></td>
+<td>number</td>
+<td>the enemy's level of technology, 1 to 3, where the campaign has one</td>
+</tr>
+<tr>
+<td><code>offer.after</code></td>
+<td>group</td>
+<td>what becomes of it once it was offered</td>
+</tr>
+<tr>
+<td><code>offer.after.lost</code></td>
+<td>again, never</td>
+<td>once lost, declined or missed: does it come again? (again)</td>
+</tr>
+<tr>
+<td><code>offer.after.won</code></td>
+<td>again, never</td>
+<td>once won: does it come again? (never)</td>
+</tr>
+<tr>
+<td><code>offer.after.rest</code></td>
+<td>number or time</td>
+<td>at least this long before it comes again (3d)</td>
+</tr>
+<tr>
+<td><code>offer.card</code></td>
+<td>text</td>
+<td>chapter, message: "Title | text", the card shown with it; without a |, a message (chapter: the mission's name)</td>
+</tr>
+<tr>
+<td><code>offer.arc</code></td>
+<td>text</td>
+<td>chapter: the arc it joins (the campaign's only one)</td>
+</tr>
+<tr>
+<td><code>offer.behind</code></td>
+<td>text</td>
+<td>chapter: the step it follows, an event or another mission with an offer (the last)</td>
+</tr>
+<tr>
+<td><code>offer.waits</code></td>
+<td>yes or no</td>
+<td>message: it waits at the base until it is flown, instead of now or not at all (no)</td>
+</tr>
+<tr>
+<td><code>offer.approach</code></td>
+<td>group</td>
+<td>contact, place: where it comes from and goes to</td>
+</tr>
+<tr>
+<td><code>offer.approach.faction</code></td>
+<td>text</td>
+<td>who flies it or lies there (the first group that is the player's enemy)</td>
+</tr>
+<tr>
+<td><code>offer.approach.name</code></td>
+<td>text</td>
+<td>what the map calls it (the mission's name)</td>
+</tr>
+<tr>
+<td><code>offer.approach.sighted</code></td>
+<td>text</td>
+<td>what the alert says when it is found (words.alert_text)</td>
+</tr>
+<tr>
+<td><code>offer.approach.from</code></td>
+<td>text</td>
+<td>contact: a star, or a faction or company for one of its places (from far away)</td>
+</tr>
+<tr>
+<td><code>offer.approach.jumps</code></td>
+<td>number</td>
+<td>contact: it sets out this many lanes from its target, or from the farthest star there is; not with from</td>
+</tr>
+<tr>
+<td><code>offer.approach.to</code></td>
+<td>text</td>
+<td>base (contact), system, a star's id, or a kind of place such as a facility type (contact: base, place: system)</td>
+</tr>
+<tr>
+<td><code>offer.approach.speed</code></td>
+<td>number</td>
+<td>contact: map units an hour (600)</td>
+</tr>
+<tr>
+<td><code>offer.approach.known</code></td>
+<td>yes or no</td>
+<td>the player knows of it from the start (no)</td>
+</tr>
+<tr>
+<td><code>offer.approach.en_route</code></td>
+<td>text</td>
+<td>contact: the mission flown when it is met on its way (this one)</td>
+</tr>
+<tr>
+<td><code>offer.approach.strikes</code></td>
+<td>yes or no</td>
+<td>contact: it attacks what it reaches unopposed (yes)</td>
+</tr>
+<tr>
+<td><code>offer.approach.stays</code></td>
+<td>number or time</td>
+<td>place: how long it is there</td>
+</tr>
+</tbody>
+</table>
 <!-- end -->
 
 <h3 id="group">Group<a class="headerlink" href="#group" title="Permanent link">&para;</a></h3>
@@ -9594,12 +9796,22 @@ much of what triggers will do, while a mission that never comes up in a campaign
 <tr>
 <td><code>at</code></td>
 <td>text</td>
-<td>the system it stays at or flies to (any that suits)</td>
+<td>the system it stays at or flies to, or a facility type: one of the systems that have one, and while none has it does not come (any that suits)</td>
 </tr>
 <tr>
 <td><code>from</code></td>
 <td>text</td>
-<td>the system it sets out from (far away)</td>
+<td>the system it sets out from, or a faction or company: one of its places (far away)</td>
+</tr>
+<tr>
+<td><code>jumps</code></td>
+<td>number</td>
+<td>on a map with lanes: it sets out this many lanes from its target, or from the farthest star there is; not used with from</td>
+</tr>
+<tr>
+<td><code>after</code></td>
+<td>group</td>
+<td>whether it comes again once it was here (without this key: whenever its time is)</td>
 </tr>
 <tr>
 <td><code>known</code></td>
@@ -9741,6 +9953,21 @@ much of what triggers will do, while a mission that never comes up in a campaign
 <td><code>latest</code></td>
 <td>text</td>
 <td>checked daily: once it holds the event fires for certain, whatever <code>check</code>, <code>when</code> and <code>chance</code> say</td>
+</tr>
+<tr>
+<td><code>retry</code></td>
+<td>number or time</td>
+<td>a step of an arc: its mission comes round again after this, instead of the arc's retry</td>
+</tr>
+<tr>
+<td><code>every</code></td>
+<td>number or time</td>
+<td>checked this often instead of check:; what it brings then waits until tempo: leaves some peace, a craft is ready and nothing else is offered</td>
+</tr>
+<tr>
+<td><code>after</code></td>
+<td>group</td>
+<td>whether it comes again once its mission was flown or declined, instead of once: and cooldown:</td>
 </tr>
 </tbody>
 </table>
@@ -10051,6 +10278,10 @@ much of what triggers will do, while a mission that never comes up in a campaign
 <tr>
 <td><code>sees(name)</code></td>
 <td>whether a base or probe sees the map's first system of a star class: sees(black_hole)</td>
+</tr>
+<tr>
+<td><code>fighters_owned</code></td>
+<td>the player's craft without the transports, all bases</td>
 </tr>
 </tbody>
 </table>

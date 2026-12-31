@@ -4477,6 +4477,8 @@
       
         
       
+        
+      
     
     
     
@@ -4826,6 +4828,34 @@
     
   
     Missions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../modding/offers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Offering a mission in the campaign
   
 
     
@@ -6852,6 +6882,12 @@ stinger keys already carry the music volume). The launcher's M and V keys step t
 and save them (<code>app::remember_audio</code>). A reload (Tab) re-reads the effects volume for the new
 bank. Video soundtracks are played by <code>app::video</code> directly, at 0.9 × the effects volume (app 0.14.1).</p>
 <p>Playback uses macroquad's <code>audio</code> feature (quad-snd: CoreAudio on macOS, ALSA on Linux).</p>
+<p><strong>A refused start (macOS, app 0.22.148).</strong> quad-snd asserts that <code>AudioQueueStart</code> worked, and macOS now and then
+refuses it on a busy computer: the game ended before its first picture. <code>platform::sound_start</code> defines a function
+of that name, which the linker takes before the framework's. It calls the real one again for a quarter of a second,
+then once a second from a thread for two minutes, and tells the library that all is well: the game runs, silent until
+the output starts. The console output says <code>sound: the output did not start (error …)</code>. Refusals of the two calls before it
+(<code>AudioQueueNewOutput</code>, <code>AudioQueueAllocateBuffer</code>) have not been seen and are not guarded.</p>
 <h2 id="key-symbols">Key Symbols<a class="headerlink" href="#key-symbols" title="Permanent link">&para;</a></h2>
 <table>
 <thead>

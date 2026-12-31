@@ -11,7 +11,7 @@
       
       
       
-        <link rel="prev" href="../missions/">
+        <link rel="prev" href="../offers/">
       
       
         <link rel="next" href="../voices/">
@@ -4367,6 +4367,8 @@
       
         
       
+        
+      
     
     
     
@@ -4733,6 +4735,34 @@
                 
   
   
+  
+  
+    <li class="md-nav__item">
+      <a href="../offers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Offering a mission in the campaign
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
     
   
   
@@ -4953,6 +4983,17 @@
         
       </ul>
     </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#campaign" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Campaign
+      
+    </span>
+  </a>
   
 </li>
       
@@ -7044,6 +7085,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#campaign" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Campaign
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#check" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7160,8 +7212,8 @@ copy, rename and remove missions. Of the
 <a href="../../specification/design/mission-editor/">design</a> are built: ME1 (app 0.22.133), ME2 (app 0.22.134, the
 map) and all of ME3: <a href="#groups">the Groups page</a> (app 0.22.136), <a href="#orders">the Orders page</a> and
 <a href="#waves">the Waves page</a> (app 0.22.139), and of ME4 <a href="#goals">the Goals page</a> and
-<a href="#check">the Check page</a> with trial runs, the test flight and <em>Show YAML</em> (app 0.22.146). Triggers and the
-campaign page come later; the editor shows what it cannot edit as <em>not editable yet</em> and keeps it
+<a href="#check">the Check page</a> with trial runs, the test flight and <em>Show YAML</em> (app 0.22.146), and of ME5
+<a href="#campaign">the Campaign page</a> (not yet released). Triggers come later; the editor shows what it cannot edit as <em>not editable yet</em> and keeps it
 exactly as it is.</p>
 <p>It writes the <a href="../missions/">mission format</a> the game already reads, so a mission can be changed
 in the editor one day and by hand the next.</p>
@@ -7252,6 +7304,10 @@ parents. The column at the right says where each comes from:</p>
 <tr>
 <td><strong>Goals</strong></td>
 <td>How the mission ends, side objectives and what each result brings (<a href="#goals">below</a>).</td>
+</tr>
+<tr>
+<td><strong>Campaign</strong></td>
+<td>Whether and how the campaign offers the mission (<a href="#campaign">below</a>).</td>
 </tr>
 <tr>
 <td><strong>Texts</strong></td>
@@ -7657,6 +7713,141 @@ weight and share, and each choice's rewards below that. With a choice or one of 
 <strong>Add</strong> adds to that choice; <strong>Add a choice</strong> adds another; <strong>Change</strong> on a choice sets its weight.
 The kinds are those of <a href="../missions/#actions">the action list</a>. A <code>script(…)</code> and anything the page
 does not know is shown as text and kept.</p>
+<h2 id="campaign">Campaign<a class="headerlink" href="#campaign" title="Permanent link">&para;</a></h2>
+<p>A mission can bring itself into the campaign: its <code>offer:</code> block says how. Nothing else in the campaign's
+files has to name it. The page edits that block; a value it does not show in grey is written in the mission,
+a grey one is what is done anyway and is never written.</p>
+<p>At the left, choose how it is offered:</p>
+<table>
+<thead>
+<tr>
+<th>Choice</th>
+<th><code>by:</code></th>
+<th>The player</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Not offered</strong></td>
+<td>no <code>offer:</code></td>
+<td>Flies it only from the Launcher and in the simulator.</td>
+</tr>
+<tr>
+<td><strong>An enemy crosses the map</strong></td>
+<td><code>contact</code></td>
+<td>Sees it coming from star to star and can meet it.</td>
+</tr>
+<tr>
+<td><strong>A place to go to</strong></td>
+<td><code>place</code></td>
+<td>Finds it at a star, where it stays a while.</td>
+</tr>
+<tr>
+<td><strong>A message</strong></td>
+<td><code>message</code></td>
+<td>Takes the battle or lets it go.</td>
+</tr>
+<tr>
+<td><strong>A chapter</strong></td>
+<td><code>chapter</code></td>
+<td>Gets it in its turn in a story, with a title card.</td>
+</tr>
+</tbody>
+</table>
+<p>Another choice keeps the values that still fit. If some do not, the page lists them and asks first.</p>
+<p>In the middle, <strong>When</strong>:</p>
+<table>
+<thead>
+<tr>
+<th>Row</th>
+<th>Key</th>
+<th>Takes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Tried every, Chance</td>
+<td><code>every</code>, <code>chance</code></td>
+<td><code>9d</code>, <code>12h</code> (a plain number is days); <code>35%</code> (a plain number is percent). Not for a chapter.</td>
+</tr>
+<tr>
+<td>From month, To month</td>
+<td><code>months</code></td>
+<td>30-day months, 0 the first; empty is no end.</td>
+</tr>
+<tr>
+<td>Only if</td>
+<td><code>requires</code></td>
+<td>The <a href="#the-condition-builder">condition builder</a>, with the campaign's questions.</td>
+</tr>
+<tr>
+<td>Research done, Items owned</td>
+<td><code>ready.research</code>, <code>ready.items</code></td>
+<td>Marked from a list.</td>
+</tr>
+<tr>
+<td>Fighters, Pilots, Enemy tech</td>
+<td><code>ready.craft</code>, <code>ready.pilots</code>, <code>ready.tech</code></td>
+<td>At least this many, or this level.</td>
+</tr>
+<tr>
+<td>If lost, If won</td>
+<td><code>after.lost</code>, <code>after.won</code></td>
+<td><em>again</em> or <em>never</em>. A chapter that was won is always over.</td>
+</tr>
+<tr>
+<td>Rest after</td>
+<td><code>after.rest</code></td>
+<td>The shortest time before it is offered again.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Suggest</strong> proposes what the player should have, each line with its reason: an item the mission needs, a gun that stops
+engines where something is to be stopped, a gun that is a match for the toughest enemy, and the research that opens them.
+It goes by the mission as it was last saved. <strong>Take these</strong> adds the lines to what is there.</p>
+<p>In a campaign that plans the enemy's attacks by the month (<code>tempo:</code>), a contact or a place shares those
+attacks: the chance is its weight in the draw and <em>Tried every</em> is not used. The page says so.</p>
+<p>At the right, what belongs to the way chosen:</p>
+<table>
+<thead>
+<tr>
+<th>Way</th>
+<th>Rows</th>
+<th>Keys</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Contact</td>
+<td>Who, Shown as, Alert says, Sets out from <em>or</em> jumps away, Goes to, Speed, Known at once, Met on its way, Attacks</td>
+<td><code>approach.faction</code>, <code>name</code>, <code>sighted</code>, <code>from</code>, <code>jumps</code>, <code>to</code>, <code>speed</code>, <code>known</code>, <code>en_route</code>, <code>strikes</code></td>
+</tr>
+<tr>
+<td>Place</td>
+<td>Who, Shown as, Alert says, Goes to, Known at once, Stays</td>
+<td><code>approach.…</code>, with <code>stays</code> (a place needs it)</td>
+</tr>
+<tr>
+<td>Message</td>
+<td>Card title, Card text, Waits at base</td>
+<td><code>card</code>, <code>waits</code></td>
+</tr>
+<tr>
+<td>Chapter</td>
+<td>Card title, Card text, Story, Comes after</td>
+<td><code>card</code>, <code>arc</code>, <code>behind</code></td>
+</tr>
+</tbody>
+</table>
+<p>Below a contact's rows stands how long it is under way, and how long fighters from the first base need: the player's
+warning. A map that is drawn anew for every game has no such times.</p>
+<p>The names in the lists are those of your pack and its bases. <em>Sets out from</em> and <em>jumps away</em> exclude each
+other: setting one takes the other away. A text the mission keeps as <code>@key</code> is shown and changed as its
+words. The box at the bottom says the whole in plain words. A value typed into a box is taken before
+anything else you press does its work; one that does not fit stays in its box with the reason below.</p>
+<p>If the campaign's own raids, events, side missions or stories already name the mission, the left panel
+lists where. An offer does not replace them: the mission then comes up in both ways.</p>
+<p>A block the page cannot read (an unknown <code>by:</code>, or none) is named and left alone.</p>
 <h2 id="check">Check<a class="headerlink" href="#check" title="Permanent link">&para;</a></h2>
 <p>Everything here takes the mission <strong>as it stands in the editor</strong>, unsaved changes included.
 Nothing is written.</p>

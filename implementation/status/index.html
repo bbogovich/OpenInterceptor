@@ -4486,6 +4486,8 @@
       
         
       
+        
+      
     
     
     
@@ -4835,6 +4837,34 @@
     
   
     Missions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../modding/offers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Offering a mission in the campaign
   
 
     
@@ -8924,6 +8954,19 @@ waves shown on demand; <em>Show YAML</em>. The tab <em>Briefing and texts</em> i
 full validator (below). Test flights "at a trigger" and variables wait for ME6. Unit-tested; the pages, a test flight and the way
 back seen in screenshots; flying, leaving by the keys, <em>Stop</em> and the keyboard are not yet tried by hand (MT-6-292 to 296). See
 <a href="../../modding/mission-editor/#check">Mission editor</a>.</p>
+<p><strong>ME5b</strong>, the Campaign page of the mission editor (app 0.22.148): how the campaign offers a
+mission (<code>offer:</code>), when, what the player must have, and the enemy's approach, the message or the chapter, with a summary in plain words.
+<em>Suggest</em> proposes what the player should have, with reasons, and a contact's journey is timed. Not
+built from the design: the map preview of the approach, <em>Latest</em>, <em>Flown by</em>, <em>Must carry</em>, <em>Starts event</em>, and the attack and
+intelligence ways. Unit-tested; the page and its popups seen in screenshots; typing and the keyboard are not yet tried by hand
+(MT-6-305 to 309). See <a href="../../modding/mission-editor/#campaign">Campaign</a>.</p>
+<p><strong>What prisoners leave behind</strong> (app 0.22.149): <em>Saucer propulsion</em> and the salvaged hum engine show a new model, a shallow black
+drum with its rings one above another and a green half ball inside. The first talk with anybody from the Dominion opens the topic
+<em>Dominion capes</em>; seven more curiosities follow from single answers. They unlock nothing and earn nothing. On the Lab screen the
+line for the prisoners (<em>BRIG</em>) stands inside its panel.</p>
+<p><strong>A game that could not start</strong> (app 0.22.148): macOS sometimes refused the sound output at start-up, and the sound library ended
+the program (4 of 88 scripted starts on a busy computer). The start is now tried again, in the end in the background: see
+<a href="../architecture/audio/">Audio</a>. Its retries are unit-tested.</p>
 <p><strong>The full validator</strong> (#53; branch <code>validator/full</code>). <code>--check</code> reports findings with severity, file, line and
 place; checks missions (groups that never come, battles that cannot end, craft inside each other), what
 research and chapters can reach, and every <code>@key</code> and file name; new switches <code>--json</code>, <code>--addon</code>, <code>--hints</code>;
@@ -8931,6 +8974,13 @@ research and chapters can reach, and every <code>@key</code> and file name; new 
 Unit-tested; both campaigns give 0 errors; not yet tried by hand (MT-6-290, MT-6-291). It found four scores the
 default campaign's missions gave but <code>scores:</code> did not list (<code>construction_saved</code>, <code>construction_lost</code>,
 <code>scouts_intercepted</code>, <code>flagship_lost</code>); they count now.</p>
+<p><strong>ME5a</strong>, the engine side of <code>offer:</code> (app 0.22.148): a mission says itself how a campaign offers it, as a flight on the
+map, a place, a message or a chapter (<a href="../../modding/offers/">Offering a mission</a>). It is written out as a raid or an event while the rules
+load. New for raids: <code>jumps</code>, <code>after</code>, a facility type as <code>at</code>, a faction as <code>from</code>; for events: <code>every</code>, <code>after</code>, <code>retry</code>; a condition
+<code>fighters_owned</code>. The content check reports offers that can never be met or reached, hold up the story or come too often.
+<code>mission_edit::ready</code> proposes <code>ready:</code> and gives journey times for the editor's page, which is ME5b. Unit-tested with a made-up
+campaign, each kind offered, declined, lost and won; <code>default</code> plays 400 and 700 days with fixed seeds exactly as before.
+Not yet tried by hand (MT-6-300 to 304).</p>
 
 
 
