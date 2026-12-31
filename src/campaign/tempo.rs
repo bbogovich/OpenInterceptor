@@ -102,6 +102,8 @@ impl Campaign {
                     && among.is_none_or(|a| a.contains(&x.id))
                     && self.raids_allowed(def, &x.faction)
                     && self.holds(def, x.requires.as_ref())
+                    && self.may_come(&x.id, x.after.as_ref())
+                    && self.has_a_target(def, x)
             })
             .collect();
         // Not the same thing twice running, if there is anything else.

@@ -42,7 +42,7 @@ pub enum Value {
 }
 
 impl Value {
-    fn num(self) -> f32 {
+    pub(crate) fn num(self) -> f32 {
         match self {
             Value::Num(n) => n,
             Value::Bool(b) => b as i32 as f32,

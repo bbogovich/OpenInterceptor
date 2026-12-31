@@ -17,6 +17,8 @@
 mod linux;
 #[cfg(target_os = "macos")]
 mod macos;
+#[cfg(target_os = "macos")]
+mod sound_start;
 
 use crate::input::gamepad::PadState;
 use crate::input::stick::{StickInfo, StickState};

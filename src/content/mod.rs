@@ -28,6 +28,7 @@ pub mod beam_look;
 pub mod behaviour;
 pub mod corporations;
 pub mod cutscene;
+pub mod earliest;
 pub mod environment;
 pub mod equipment;
 pub mod files;
@@ -39,9 +40,11 @@ pub mod looks;
 pub mod mission;
 pub mod mission_edit;
 pub mod music;
+pub mod offers;
 pub mod orders;
 pub mod overlay;
 pub mod pack;
+pub mod reach;
 pub mod rules;
 pub mod scenario;
 pub mod schema;
@@ -864,6 +867,7 @@ fn resolve_text(t: &text::TextTable, rules: &mut rules::Ruleset, scenarios: &mut
         for text in s.debrief.texts_mut() {
             fix(text, "debrief");
         }
+        let offered: Vec<String> = s.offers.iter().map(|o| o.id.clone()).collect();
         let story = &mut s.story;
         let texty = |a: &crate::script::action::Action| matches!(a.name, "message" | "transmission" | "news" | "card");
         for e in &mut story.events {
@@ -874,6 +878,13 @@ fn resolve_text(t: &text::TextTable, rules: &mut rules::Ruleset, scenarios: &mut
             }
             for a in e.actions.iter_mut().filter(|a| texty(a)) {
                 fix(&mut a.args[0], &format!("events.{}", e.id));
+            }
+            // (Whether a mission's `offer: {card: "@key"}` has a title shows only now.)
+            if offered.contains(&e.id) {
+                e.actions
+                    .iter_mut()
+                    .filter(|a| a.name == "message" && a.args[0].contains('|'))
+                    .for_each(|a| a.name = "card");
             }
             for c in &mut e.choices {
                 fix(&mut c.text, &format!("events.{}.choices", e.id));

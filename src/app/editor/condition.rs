@@ -13,7 +13,7 @@ use super::pick::{popup, Entry, Picked, Picker};
 use super::textbox::{self, TextBox};
 use crate::app::workshop::Drawer;
 use crate::app::AppContext;
-use crate::content::mission_edit::condition::{self, Simple, Takes, Term, COMPARISONS};
+use crate::content::mission_edit::condition::{Simple, Vocabulary, COMPARISONS};
 
 const BOX: [f32; 4] = [140.0, 80.0, 1000.0, 560.0];
 /// The height of a question's row.
@@ -54,8 +54,8 @@ pub(super) enum Built {
 /// The box.
 pub(super) struct ConditionBox {
     title: String,
-    roles: Vec<String>,
-    levels: Vec<String>,
+    /// Which questions there are and what they may name.
+    words: Vocabulary,
     text: String,
     /// The questions, if the text can be shown as them.
     simple: Option<Simple>,
@@ -66,13 +66,14 @@ pub(super) struct ConditionBox {
 }
 
 /// `text` as questions, if it has that shape and the rows have room.
-fn shape(text: &str, roles: &[String], levels: &[String]) -> Option<Simple> {
-    condition::split(text, roles, levels).filter(|s| s.terms.len() <= MOST)
+fn shape(text: &str, words: &Vocabulary) -> Option<Simple> {
+    words.split(text).filter(|s| s.terms.len() <= MOST)
 }
 
 /// The list of all questions, with their help.
-fn queries(title: &str, now: &str) -> Picker {
-    let entries = condition::questions()
+fn queries(words: &Vocabulary, title: &str, now: &str) -> Picker {
+    let entries = words
+        .questions()
         .into_iter()
         .map(|(name, help)| Entry { value: name.to_string(), help: help.to_string() })
         .collect();
@@ -80,13 +81,18 @@ fn queries(title: &str, now: &str) -> Picker {
 }
 
 impl ConditionBox {
+    /// The box for a battle's condition, in a mission whose groups are `roles`.
     pub(super) fn new(title: &str, text: &str, roles: Vec<String>, levels: Vec<String>) -> ConditionBox {
+        ConditionBox::with(title, text, Vocabulary::battle(&roles, &levels))
+    }
+
+    /// The box for a condition made of `words`' questions.
+    pub(super) fn with(title: &str, text: &str, words: Vocabulary) -> ConditionBox {
         let mut out = ConditionBox {
             title: title.to_string(),
-            simple: shape(text, &roles, &levels),
+            simple: shape(text, &words),
             text: text.to_string(),
-            roles,
-            levels,
+            words,
             error: String::new(),
             typing: None,
             pick: None,
@@ -102,7 +108,7 @@ impl ConditionBox {
     fn check(&mut self) {
         self.error = match self.text.trim() {
             "" => String::new(),
-            text => condition::check(text, &self.roles, &self.levels).err().unwrap_or_default(),
+            text => self.words.check(text).err().unwrap_or_default(),
         };
     }
 
@@ -119,7 +125,7 @@ impl ConditionBox {
         match (field, self.simple.as_mut()) {
             (Field::Text, _) => {
                 self.text = typed.trim().to_string();
-                self.simple = shape(&self.text, &self.roles, &self.levels);
+                self.simple = shape(&self.text, &self.words);
                 self.check();
             }
             (Field::Amount(i), Some(s)) => {
@@ -139,14 +145,18 @@ impl ConditionBox {
     }
 
     fn picked(&mut self, what: For, word: String) {
-        let group = self.roles.first().cloned().unwrap_or_default();
         let Some(simple) = self.simple.as_mut() else { return };
         match what {
-            For::Add => simple.terms.push(Term::new(&word, &group)),
+            For::Add => simple.terms.push(self.words.term(&word)),
             For::Query(i) => {
                 if let Some(t) = simple.terms.get_mut(i) {
-                    // The `not` and the group stay.
-                    let mut new = Term::new(&word, t.groups.first().unwrap_or(&group));
+                    // The `not` stays, and a group of the battle.
+                    let mut new = self.words.term(&word);
+                    if !self.words.campaign {
+                        if let (Some(old), Some(g)) = (t.groups.first(), new.groups.first_mut()) {
+                            old.clone_into(g);
+                        }
+                    }
                     new.not = t.not;
                     *t = new;
                 }
@@ -244,9 +254,13 @@ impl ConditionBox {
 
     fn questions(&mut self, ctx: &AppContext, d: &Drawer) {
         let Some(simple) = self.simple.clone() else {
-            let why = "This condition has brackets, both 'and' and 'or', arithmetic or a question about one \
-                       member, so the builder cannot take it apart. Change it as text below, or Clear it and \
-                       build a new one.";
+            let why = if self.words.campaign {
+                "This condition has brackets, both 'and' and 'or' or arithmetic, so the builder cannot take \
+                 it apart. Change it as text below, or Clear it and build a new one."
+            } else {
+                "This condition has brackets, both 'and' and 'or', arithmetic or a question about one member, \
+                 so the builder cannot take it apart. Change it as text below, or Clear it and build a new one."
+            };
             d.paragraph(why, [BOX[0] + 6.0, 130.0, 700.0, 130.0], 15.0);
             return;
         };
@@ -267,17 +281,18 @@ impl ConditionBox {
                 self.rewrite();
             }
             if self.word(ctx, d, [262.0, y, 220.0, 24.0], &term.query) {
-                self.pick = Some((For::Query(i), queries("Question", &term.query)));
+                self.pick = Some((For::Query(i), queries(&self.words, "Question", &term.query)));
             }
             let mut x = 490.0;
             for (k, group) in term.groups.iter().enumerate() {
                 if self.word(ctx, d, [x, y, 170.0, 24.0], group) {
-                    self.pick = Some((For::Group(i, k), Picker::one("Which group?", &self.roles, group)));
+                    let title = if self.words.campaign { "Which one?" } else { "Which group?" };
+                    let words = self.words.choices(&term.query, k);
+                    self.pick = Some((For::Group(i, k), Picker::one(title, &words, group)));
                 }
                 x += 178.0;
             }
-            let takes = condition::takes(&term.query);
-            if matches!(takes, Some(Takes::GroupAndAmount | Takes::Amount)) {
+            if self.words.arguments(&term.query).is_some_and(|(_, amount)| amount) {
                 self.typed(ctx, d, [x, y, 110.0, 24.0], Field::Amount(i), &term.amount);
             }
             if let Some((op, value)) = &term.compare {
@@ -301,7 +316,7 @@ impl ConditionBox {
         }
         d.group();
         if d.button([164.0, 384.0, 200.0, 32.0], "Add a question", simple.terms.len() < MOST) {
-            self.pick = Some((For::Add, queries("Add a question", "")));
+            self.pick = Some((For::Add, queries(&self.words, "Add a question", "")));
         }
         let joined = if simple.any { "Any of them (or)" } else { "All of them (and)" };
         if d.button([374.0, 384.0, 240.0, 32.0], joined, simple.terms.len() > 1) {

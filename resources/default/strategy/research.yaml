@@ -10,7 +10,7 @@ research_model:
   # Prisoners are questioned in a room of their own, once there is a mind scanner to do it with:
   # the laboratories go on with their work meanwhile. Before that they have to spare the time.
   slots:
-    interrogation: {name: INTERROGATION, requires: research(mind_scanner), rate: 6 + module_count(mind_scanner) * 12}
+    interrogation: {name: BRIG, requires: research(mind_scanner), rate: 6 + module_count(mind_scanner) * 12}
   # Score for a finished topic by its `level` (0 when not given).
   score_by_level: [100, 200, 300]
 

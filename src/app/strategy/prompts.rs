@@ -360,6 +360,7 @@ impl StrategyScreen {
                         self.departing = Some((m, party, PendingBattle::Story));
                     }
                     (None, None) => {
+                        self.campaign.offer_flown(def, &m, "no craft");
                         if let Some(c) = self.chapter.take() {
                             self.campaign.chapter_flown(def, &c, &m, "no craft");
                         }
@@ -377,6 +378,7 @@ impl StrategyScreen {
                 self.offer = None;
                 // (Who has nobody to send has not refused.)
                 let why = if self.ready_craft().is_some() { "declined" } else { "no craft" };
+                self.campaign.offer_flown(def, &m, why);
                 if let Some(c) = self.chapter.take() {
                     self.campaign.chapter_flown(def, &c, &m, why);
                 }

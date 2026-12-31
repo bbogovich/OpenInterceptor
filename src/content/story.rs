@@ -89,6 +89,14 @@ pub struct EventDef {
     /// `replayable`: whether its mission comes round again when it was not won. Yes: until it is
     /// won, and the next step of its arc waits for that. No: never. Not said: its arc's `retry`.
     pub replayable: Option<bool>,
+    /// `retry`: the hours until its mission comes round again, instead of its arc's `retry`.
+    pub retry: Option<f32>,
+    /// `every`: hours between its checks, in place of `check`. What it brings waits until the
+    /// enemy leaves some peace (`tempo:`), a craft is ready and nothing else is offered.
+    pub every: Option<f32>,
+    /// `after`: whether it comes again once its mission was flown or declined, in place of
+    /// `once` and `cooldown`.
+    pub after: Option<super::offers::After>,
 }
 
 /// One entry of the side-mission scheduler: a `scheduled` event, the months it may fire
@@ -150,11 +158,25 @@ impl EventDef {
         Some(card.split_once('|').map_or(card.as_str(), |(title, _)| title).trim())
     }
 
+    /// Its card's title and text, if it shows one.
+    pub fn card(&self) -> Option<(&str, &str)> {
+        let card = self.actions.iter().find(|a| a.name == "card")?.args.first()?;
+        let (title, text) = card.split_once('|').unwrap_or((card.as_str(), ""));
+        Some((title.trim(), text.trim()))
+    }
+
     /// The missions it offers: at once, then with each of its choices.
     pub fn missions(&self) -> impl Iterator<Item = &str> {
         let chosen = self.choices.iter().flat_map(|c| &c.actions);
         let all = self.actions.iter().chain(chosen).filter(|a| a.name == "mission");
         all.filter_map(|a| a.args.first()).map(String::as_str)
+    }
+
+    /// The first mission it offers at once, and whether that one waits at the base (an
+    /// `assignment`).
+    pub fn offers(&self) -> Option<(&str, bool)> {
+        let a = self.actions.iter().find(|a| matches!(a.name, "mission" | "assignment"))?;
+        Some((a.args.first()?.as_str(), a.name == "assignment"))
     }
 }
 
@@ -380,6 +402,11 @@ impl StoryDef {
     pub fn event(&self, id: &str) -> Option<usize> {
         self.events.iter().position(|e| e.id == id)
     }
+    /// The hours after which a mission of `e` that was not won comes round again: the event's
+    /// own `retry`, else its arc's.
+    pub fn retry(&self, e: &EventDef) -> Option<f32> {
+        e.retry.or_else(|| self.arcs[e.arc?].retry)
+    }
     /// The index of the arc `id`.
     pub fn arc(&self, id: &str) -> Option<usize> {
         self.arcs.iter().position(|a| a.id == id)
@@ -546,6 +573,9 @@ fn event(rd: &Reader, id: &str, g: Get, arc_ids: &[String], errors: &mut Vec<Str
         delay: event_delay(g, &at, errors),
         latest: rd.cond(g.str("latest"), &format!("{at}.latest"), errors),
         replayable: g.bool("replayable"),
+        retry: hours_of(g, "retry").map(|h| h.max(0.0)),
+        every: hours_of(g, "every").map(|h| h.max(1.0)),
+        after: super::offers::After::parse(g),
     }
 }
 
@@ -914,6 +944,9 @@ pub fn sections() -> Vec<super::schema::Field> {
                     "[min, max]: once it would fire, it fires this much later",
                 ),
                 f("replayable", Ty::Bool, "yes: its mission is offered again until it is won, and the arc's next step waits for it; no: never again (default: once more after the arc's retry)"),
+                f("retry", Ty::Qty(Unit::Time), "a step of an arc: its mission comes round again after this, instead of the arc's retry"),
+                f("every", Ty::Qty(Unit::Time), "checked this often instead of check:; what it brings then waits until tempo: leaves some peace, a craft is ready and nothing else is offered"),
+                f("after", super::offers::After::schema(), "whether it comes again once its mission was flown or declined, instead of once: and cooldown:"),
                 f("latest", Ty::Condition, "checked daily: once it holds the event fires for certain, whatever `check`, `when` and `chance` say"),
             ])),
             "story events",

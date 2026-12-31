@@ -376,13 +376,13 @@ screens:
                          lamp: [textures/ui_lamp_0.png, textures/ui_lamp_1.png], lamp_at: [252, 13],
                          stop: [textures/ui_stop_0.png, textures/ui_stop_1.png], stop_at: [271, 13], stop_tip: "Stop the work at this base"}}
       # The chosen base's laboratories.
-      link_1: {kind: value, value: link_1, rect: [336, 194, 200, 14], at: [338, 201], font: body}
-      link_2: {kind: value, value: link_2, rect: [336, 208, 200, 14], at: [338, 215], font: body}
-      link_3: {kind: value, value: link_3, rect: [336, 222, 200, 14], at: [338, 229], font: body}
+      link_1: {kind: value, value: link_1, rect: [336, 190, 200, 12], at: [338, 196], font: body}
+      link_2: {kind: value, value: link_2, rect: [336, 202, 200, 12], at: [338, 208], font: body}
+      link_3: {kind: value, value: link_3, rect: [336, 214, 200, 12], at: [338, 220], font: body}
       # The room where prisoners are questioned, once there is one (research_model.slots).
-      slot_1: {kind: value, value: slot_1, rect: [336, 238, 284, 14], at: [338, 245], font: body, colour: [0.86, 0.70, 0.34]}
-      link_up: {kind: button, rect: [548, 192, 14, 14], images: {up: textures/ui_arrow_up.png, down: textures/ui_arrow_up_on.png}, action: links(up)}
-      link_down: {kind: button, rect: [548, 224, 14, 14], images: {up: textures/ui_arrow_down.png, down: textures/ui_arrow_down_on.png}, action: links(down)}
+      slot_1: {kind: value, value: slot_1, rect: [336, 226, 226, 12], at: [338, 232], font: body, colour: [0.86, 0.70, 0.34]}
+      link_up: {kind: button, rect: [548, 191, 14, 14], images: {up: textures/ui_arrow_up.png, down: textures/ui_arrow_up_on.png}, action: links(up)}
+      link_down: {kind: button, rect: [548, 209, 14, 14], images: {up: textures/ui_arrow_down.png, down: textures/ui_arrow_down_on.png}, action: links(down)}
       # The atom lights up as the screen opens, then turns; red while a laboratory is wrecked.
       atom: {kind: anim, rect: [574, 189, 52, 52], interval: 4, once: true, then: [8, 4],
              frames: [textures/ui_atom_0.png, textures/ui_atom_1.png, textures/ui_atom_2.png, textures/ui_atom_3.png, textures/ui_atom_4.png, textures/ui_atom_5.png, textures/ui_atom_6.png, textures/ui_atom_7.png, textures/ui_atom_8.png, textures/ui_atom_9.png, textures/ui_atom_10.png, textures/ui_atom_11.png, textures/ui_atom_12.png, textures/ui_atom_13.png, textures/ui_atom_14.png, textures/ui_atom_15.png, textures/ui_atom_16.png, textures/ui_atom_17.png, textures/ui_atom_18.png, textures/ui_atom_19.png, textures/ui_atom_20.png, textures/ui_atom_21.png, textures/ui_atom_22.png, textures/ui_atom_23.png],

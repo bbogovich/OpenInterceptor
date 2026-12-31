@@ -1,13 +1,13 @@
 //! # One mission
 //!
-//! Nine tabs. The [map](super::map), the [groups](super::groups), their
-//! [orders](super::orders), the [waves](super::waves), the [goals](super::goals) and the
-//! [check](super::check) have pages of their own; the others
+//! Ten tabs. The [map](super::map), the [groups](super::groups), their
+//! [orders](super::orders), the [waves](super::waves), the [goals](super::goals), the
+//! [campaign](super::campaign) and the [check](super::check) have pages of their own; the others
 //! are laid out alike: a list of what there is at the left, the chosen entry at the right
 //! with its value and help. Undo, redo and save are at the top.
 
 use super::textbox::{self, TextBox};
-use super::{check, fields, goals, groups, map, orders, texts, waves, Editor, Prompt};
+use super::{campaign, check, fields, goals, groups, map, orders, texts, waves, Editor, Prompt};
 use crate::app::workshop::Drawer;
 use crate::app::AppContext;
 use crate::content::mission_edit::check::Target;
@@ -19,7 +19,8 @@ use std::collections::BTreeMap;
 
 const LIST: [f32; 4] = [40.0, 142.0, 600.0, 466.0];
 const CHOSEN: [f32; 4] = [660.0, 142.0, 580.0, 466.0];
-const TABS: [&str; 9] = ["Map", "Groups", "Orders", "Waves", "Goals", "Texts", "Fields", "Other parts", "Check"];
+const TABS: [&str; 10] =
+    ["Map", "Groups", "Orders", "Waves", "Goals", "Campaign", "Texts", "Fields", "Other parts", "Check"];
 /// The tabs with pages of their own, and the lists of texts and fields, by their place in
 /// [`TABS`].
 const MAP: usize = 0;
@@ -27,10 +28,11 @@ const GROUPS: usize = 1;
 const ORDERS: usize = 2;
 const WAVES: usize = 3;
 const GOALS: usize = 4;
-const TEXTS: usize = 5;
-const FIELDS: usize = 6;
-const OTHER: usize = 7;
-const CHECK: usize = 8;
+const CAMPAIGN: usize = 5;
+const TEXTS: usize = 6;
+const FIELDS: usize = 7;
+const OTHER: usize = 8;
+const CHECK: usize = 9;
 
 /// What can be done with an entry of the list.
 pub(super) enum Kind {
@@ -64,6 +66,7 @@ pub(super) struct Open {
     waves: waves::WavesPage,
     check: check::CheckPage,
     goals: goals::GoalsPage,
+    campaign: campaign::CampaignPage,
     /// What is being typed for the chosen entry.
     typed: Option<TextBox>,
     /// The names a field of this kind may take, by field.
@@ -101,7 +104,7 @@ impl Open {
         .collect();
         let (fields, mut later) = (spec::simple(), spec::later());
         // These are edited on the map and the Groups, Waves and Goals pages now.
-        let paged = ["hazards", "objects", "jump_points", "roles", "waves"];
+        let paged = ["hazards", "objects", "jump_points", "roles", "waves", "offer"];
         let goals = ["objectives", "secondary", "tertiary", "outcomes"];
         later.retain(|(name, _)| !paged.contains(name) && !goals.contains(name));
         Ok(Open {
@@ -114,6 +117,7 @@ impl Open {
             waves: Default::default(),
             check: Default::default(),
             goals: Default::default(),
+            campaign: Default::default(),
             typed: None,
             choices,
             fields,
@@ -128,6 +132,7 @@ impl Open {
             || self.orders.typing()
             || self.waves.typing()
             || self.goals.typing()
+            || self.campaign.typing()
     }
 
     pub(super) fn wants_arrows(&self) -> bool {
@@ -142,13 +147,14 @@ impl Open {
             WAVES => self.waves.modal(),
             CHECK => self.check.modal(),
             GOALS => self.goals.modal(),
+            CAMPAIGN => self.campaign.modal(),
             _ => false,
         }
     }
 
     fn items(&self, library: &Library) -> Vec<Item> {
         match self.tab {
-            MAP | GROUPS | ORDERS | WAVES | GOALS | CHECK => Vec::new(), // these draw their own pages
+            MAP | GROUPS | ORDERS | WAVES | GOALS | CAMPAIGN | CHECK => Vec::new(), // these draw their own pages
             TEXTS => texts::items(&self.doc, library),
             FIELDS => fields::items(&self.doc, library, &self.fields),
             _ => fields::later(&self.doc, library, &self.later),
@@ -158,6 +164,8 @@ impl Open {
     /// *Go there*: opens the page and chooses the thing a finding is about.
     fn go(&mut self, library: &Library, path: &[String], target: Target) {
         self.tab = match target {
+            // (The block of the Campaign page, whatever kind of key it is.)
+            _ if path.first().is_some_and(|k| k == "offer") => CAMPAIGN,
             Target::Map => MAP,
             Target::Group(role) => {
                 self.groups.show(&role);
@@ -351,6 +359,20 @@ impl Editor {
                 Some(check::Ask::Fly(request)) => self.flight = Some(request),
                 None => {}
             }
+        } else if open.tab == CAMPAIGN {
+            if !over {
+                d.input = input;
+            }
+            match self.ground.as_ref() {
+                Some(Ok(ground)) => {
+                    open.campaign.page(ctx, d, &mut open.doc, &self.library, ground, &mut self.message);
+                }
+                Some(Err(e)) => {
+                    let why = format!("The campaign's settings cannot be shown: {e}");
+                    d.paragraph(&why, [LIST[0], LIST[1], 1200.0, 200.0], 17.0);
+                }
+                None => {}
+            }
         } else if open.tab == GOALS {
             if !over {
                 d.input = input;
@@ -380,7 +402,7 @@ impl Editor {
         }
         if let Some(Ok(ground)) = self.ground.as_ref() {
             let (doc, message) = (&mut open.doc, &mut self.message);
-            if [GROUPS, ORDERS, WAVES, GOALS].contains(&open.tab) {
+            if [GROUPS, ORDERS, WAVES, GOALS, CAMPAIGN].contains(&open.tab) {
                 d.input = input;
             }
             match open.tab {
@@ -388,6 +410,7 @@ impl Editor {
                 ORDERS => open.orders.popup(ctx, d, doc, &self.library, ground, message),
                 WAVES => open.waves.popup(ctx, d, doc, &self.library, ground, message),
                 GOALS => open.goals.popup(ctx, d, doc, &self.library, ground, message),
+                CAMPAIGN => open.campaign.popup(ctx, d, doc, &self.library, ground, message),
                 _ => {}
             }
         }

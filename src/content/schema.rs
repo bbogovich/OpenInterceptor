@@ -407,7 +407,7 @@ fn json_ty(ty: &Ty, depth: usize) -> String {
         Ty::Qty(u) => {
             let pattern = match u {
                 Unit::Distance => "^-?[0-9.]+(m|km)?$",
-                Unit::Time => "^-?[0-9.]+(s|min|h)?$",
+                Unit::Time => "^-?[0-9.]+(s|min|h|d)?$",
                 Unit::Angle => "^-?[0-9.]+(deg)?$",
                 Unit::Fraction => "^-?[0-9.]+%?$",
             };

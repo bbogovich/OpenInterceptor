@@ -288,9 +288,11 @@ fn resolve(
                 e
             }
         })?;
-        // `delete` and `variants` belong to the parent alone.
-        remove_key(&mut p, "delete");
-        remove_key(&mut p, "variants");
+        // `delete` and `variants` belong to the parent alone, and so does a mission's `offer`: a
+        // mission made after another is not offered at the same moments.
+        for key in ["delete", "variants"].into_iter().chain((section == "missions").then_some("offer")) {
+            remove_key(&mut p, key);
+        }
         p
     };
     let mut child = own.clone();

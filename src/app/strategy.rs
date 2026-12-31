@@ -1328,6 +1328,7 @@ impl StrategyScreen {
                 self.campaign.mission_result(def, &report.result, &report.actions, report.kills);
                 let flown = self.story_mission.take().unwrap_or_default();
                 self.campaign.assignment_flown(&flown, &report.result);
+                self.campaign.offer_flown(def, &flown, &report.result);
                 let chapter = self.chapter.take();
                 if let Some(c) = &chapter {
                     self.campaign.chapter_flown(def, c, &flown, &report.result);

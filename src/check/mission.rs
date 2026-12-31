@@ -64,6 +64,9 @@ pub(super) fn findings(rules: &Arc<Ruleset>, shapes: &Arc<Vec<Shape>>, reach: &R
             }
         }
     }
+    if let Some(def) = &rules.strategy {
+        super::offers::findings(def, &m.id, &mut out);
+    }
     out
 }
 

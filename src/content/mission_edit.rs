@@ -10,7 +10,9 @@
 //! - [`fields`] tells from the schema which keys have a simple field;
 //! - [`map`] and [`groups`] say what the map and the Groups page change, [`condition`] how a
 //!   condition is taken apart for its builder;
-//! - [`orders`] and [`waves`] say what the Orders and the Waves page show and change.
+//! - [`orders`] and [`waves`] say what the Orders and the Waves page show and change;
+//! - [`ready`] suggests what the player needs for a mission, and times an enemy's way to it.
+//! - [`offer`] is the Campaign page: how the campaign brings a mission up.
 //!
 //! ## Layers
 //!
@@ -42,7 +44,9 @@ pub mod fields;
 pub mod goals;
 pub mod groups;
 pub mod map;
+pub mod offer;
 pub mod orders;
+pub mod ready;
 pub mod waves;
 pub mod yaml_view;
 pub use doc::{Change, Doc, Text};
@@ -321,7 +325,7 @@ impl Library {
         }
         let mut out = self.inherited(self.layered(parent, &self.own_node(parent)), depth + 1);
         if let Value::Map(m) = &mut out.value {
-            m.retain(|(k, _)| k != "delete" && k != "variants");
+            m.retain(|(k, _)| k != "delete" && k != "variants" && k != "offer");
         }
         if let Value::Map(m) = &mut node.value {
             m.retain(|(k, _)| k != "inherit");

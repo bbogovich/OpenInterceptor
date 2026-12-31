@@ -116,6 +116,8 @@ pub struct StoryState {
     /// (an index into its missions; `None`: its choice). The game is saved before a battle, so a
     /// chapter whose battle was never finished is known by this and is put again.
     pub open: Vec<(usize, Option<usize>)>,
+    /// How the raids and events with `after:` stand; one that never came is not in it.
+    pub offers: Vec<super::offers::OfferState>,
 }
 
 /// The aliens' money and tech level (RQ-S-14, strategy README §6.1).
@@ -480,13 +482,15 @@ impl Campaign {
             _ => "lost",
         };
         self.log(format!("{chapter}: {how}"));
-        // (With a choice of missions, the one that was taken comes round again, not another.)
-        let named = |e: &crate::content::story::EventDef| e.card_title() == Some(chapter);
+        // (With a choice of missions, the one that was taken comes round again, not another. The
+        // title alone does not tell: chapters of two mods may be called the same.)
+        let named =
+            |e: &crate::content::story::EventDef| e.card_title() == Some(chapter) && e.missions().any(|m| m == mission);
         let Some(e) = def.story.events.iter().position(named) else { return };
         let ev = &def.story.events[e];
         let Some(m) = ev.missions().position(|m| m == mission) else { return };
         self.story.open.retain(|o| o.0 != e);
-        let retry = ev.arc.and_then(|a| def.story.arcs[a].retry);
+        let retry = def.story.retry(ev);
         if result == "no craft" && retry.is_some() {
             self.wait_for_craft(e, m, chapter);
             return;
@@ -525,8 +529,7 @@ impl Campaign {
     /// want of one, and of which nothing was heard since, come round after all.
     pub(super) fn restore_missed(&mut self, def: &StrategyDef) {
         for (e, ev) in def.story.events.iter().enumerate() {
-            let Some(title) = ev.card_title().filter(|_| ev.arc.is_some_and(|a| def.story.arcs[a].retry.is_some()))
-            else {
+            let Some(title) = ev.card_title().filter(|_| ev.arc.is_some() && def.story.retry(ev).is_some()) else {
                 continue;
             };
             let start = format!("{title}: ");
@@ -618,6 +621,7 @@ impl Campaign {
             }
             out.push(mission.unwrap_or(Event::Choice { event: e }));
         }
+        out.extend(self.unanswered(def));
         out
     }
 
@@ -655,6 +659,7 @@ pub(super) fn fire(c: &mut Campaign, def: &StrategyDef, e: usize, events: &mut V
     }
     let actions = ev.actions.clone();
     c.apply_actions(def, &actions, events);
+    c.event_offered(ev);
     // (Only chapters: `chapter_flown` and `choose` tell when they are settled.)
     if ev.arc.is_some() && ev.card_title().is_some() {
         if !ev.choices.is_empty() {
@@ -756,7 +761,9 @@ pub fn step(c: &mut Campaign, def: &StrategyDef, dt: f64, events: &mut Vec<Event
         let ev = &s.events[e];
         // A delayed firing waits for its hour (RQ-S-15), whatever the event's check.
         if let Some(at) = c.story.pending_at[e] {
-            if now >= at {
+            if ev.every.is_some() && !c.holds(def, ev.when.as_ref()) {
+                c.story.pending_at[e] = None; // it waited too long for its moment
+            } else if now >= at && (ev.every.is_none() || c.good_moment(def, ev, events)) {
                 c.story.pending_at[e] = None;
                 fire(c, def, e, events);
             }
@@ -767,8 +774,10 @@ pub fn step(c: &mut Campaign, def: &StrategyDef, dt: f64, events: &mut Vec<Event
             && due(Check::Daily, c)
             && !(ev.once && c.story.fired[e] > 0)
             && c.holds(def, ev.latest.as_ref());
-        if !(due(ev.check, c) || overdue)
-            || (ev.once && c.story.fired[e] > 0)
+        let time = ev.every.map_or_else(|| due(ev.check, c), |h| crossed(h as f64));
+        if !(time || overdue)
+            || (ev.once && ev.after.is_none() && c.story.fired[e] > 0)
+            || !c.may_come(&ev.id, ev.after.as_ref())
             || now - c.story.last_fired[e] < ev.cooldown as f64
         {
             continue;
@@ -796,6 +805,8 @@ pub fn step(c: &mut Campaign, def: &StrategyDef, dt: f64, events: &mut Vec<Event
         }
         match ev.delay {
             Some([lo, hi]) => c.story.pending_at[e] = Some(now + (lo + c.roll() * (hi - lo)) as f64),
+            // (With a clock of its own it waits for a good moment, from the next hour on if not now.)
+            None if ev.every.is_some() && !c.good_moment(def, ev, events) => c.story.pending_at[e] = Some(now),
             None => fire(c, def, e, events),
         }
     }
@@ -809,7 +820,7 @@ pub fn step(c: &mut Campaign, def: &StrategyDef, dt: f64, events: &mut Vec<Event
         }
         let ev = &s.events[r.event];
         // (One that must be won is offered again and again, until its result takes it off the list.)
-        let again = now + ev.arc.and_then(|a| s.arcs[a].retry).unwrap_or(REPLAY_AFTER) as f64;
+        let again = now + s.retry(ev).unwrap_or(REPLAY_AFTER) as f64;
         c.story.retries[k].at = (ev.replayable == Some(true)).then_some(again);
         if let (Some(title), Some(mission)) = (ev.card_title(), ev.missions().nth(r.mission)) {
             c.story.put(r.event, Some(r.mission));

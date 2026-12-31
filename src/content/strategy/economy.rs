@@ -207,6 +207,8 @@ pub(super) fn raids(src: &Source, errors: &mut Vec<String>) -> Vec<Raid> {
             stays: hours(g, "stays").filter(|h| *h > 0.0),
             at: g.str("at").map(str::to_string),
             from: g.str("from").map(str::to_string),
+            jumps: g.num("jumps").filter(|n| *n >= 1.0).map(|n| n as u32),
+            after: crate::content::offers::After::parse(g),
             known: g.bool("known").unwrap_or(false),
             must_fly: g.bool("must_fly").unwrap_or(false),
             transport: g.bool("transport").unwrap_or(false),

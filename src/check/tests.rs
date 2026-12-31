@@ -429,3 +429,71 @@ fn every_name_and_file_of_a_pack_is_followed() {
     let json = report.json("bad");
     assert!(json.starts_with("{\"campaign\":\"bad\",\"errors\":") && json.contains("\"pack\":\"bad\""), "{json}");
 }
+
+/// The warnings about the offer of mission `x`, as `key: message`.
+fn offer_findings(offer: &str, more: &[&str]) -> Vec<String> {
+    use crate::content::offers::tests::{battle, sound};
+    let one = battle("x", offer);
+    let mods: Vec<&str> = more.iter().copied().chain([one.as_str()]).collect();
+    let (_, def) = sound(&mods);
+    let mut out = Vec::new();
+    super::offers::findings(&def, "x", &mut out);
+    assert!(out.iter().all(|f| f.id == "x" && f.kind == "mission" && f.severity == Severity::Warning), "{out:#?}");
+    out.iter().map(|f| format!("{}: {}", f.path, f.message)).collect()
+}
+
+#[test]
+fn an_offer_without_faults_has_no_findings() {
+    for offer in [
+        "{by: contact}",
+        "{by: contact, approach: {from: e, to: science_station}}",
+        "{by: place, approach: {to: d, stays: 3d}}",
+        "{by: message}",
+        "{by: chapter}",
+        // Three times as much work as is done by day 1, but it only asks for day 60.
+        "{by: chapter, behind: ch1, months: [2, 99], ready: {research: [beams]}}",
+    ] {
+        let found: Vec<String> = offer_findings(offer, &[]).into_iter().filter(|f| !f.contains("month 99")).collect();
+        assert!(found.is_empty(), "{offer}: {found:#?}");
+    }
+}
+
+#[test]
+fn an_offer_that_cannot_be_met_or_reached_is_reported() {
+    for (offer, words) in [
+        (
+            "{by: contact, ready: {research: [dream]}}",
+            "offer.ready.research: the mission is left out of the campaign: 'dream' can never",
+        ),
+        ("{by: message, ready: {tech: 3}}", "offer.ready.tech: the mission is left out"),
+        ("{by: contact, requires: research(dream)}", "offer.requires: the mission is left out"),
+        (
+            "{by: chapter, behind: ch1, ready: {research: [beams]}}",
+            "offer.ready.research: its turn can come on day 2, but the player cannot have 'beams' before day 15",
+        ),
+        ("{by: chapter, ready: {items: [stopper]}, behind: ch1}", "offer.ready.items: its turn"),
+        ("{by: chapter, months: [0, 3]}", "offer.months: once month 3 is over"),
+        ("{by: place, approach: {to: lost, stays: 3d}}", "offer.approach.to: nobody can reach 'lost'"),
+        ("{by: contact, approach: {to: outpost}}", "offer.approach.to: there is never a 'outpost'"),
+        ("{by: contact, approach: {from: lost}}", "offer.approach.from: no lane leads from 'lost'"),
+        ("{by: contact, approach: {from: guard}}", "offer.approach.from: 'guard' is at home nowhere"),
+        (
+            "{by: message, every: 1d, chance: 100%, after: {won: again, rest: 1h}}",
+            "offer.every: it comes again about every 1 days for ever",
+        ),
+        (
+            "{by: contact, every: 6h, chance: 100%, after: {rest: 1d}}",
+            "offer.after.rest: it comes again about every 1 days until it is won",
+        ),
+        ("{by: chapter, after: {rest: 1h}}", "offer.after.rest: it comes again"),
+    ] {
+        let found = offer_findings(offer, &[]);
+        assert!(found.iter().any(|f| f.starts_with(words)), "{offer}\n  should say: {words}\n  says: {found:#?}");
+    }
+    // Where the enemy plans its months, what counts is the weight beside the other raids.
+    let tempo = "tempo: {months: [4], gap: 3d}\nraids: {patrol: {chance: 30%}}\n";
+    let found = offer_findings("{by: contact, chance: 90%}", &[tempo]);
+    assert!(found.iter().any(|f| f.starts_with("offer.chance: it weighs more")), "{found:#?}");
+    assert!(offer_findings("{by: contact, chance: 20%}", &[tempo]).is_empty());
+    assert!(offer_findings("{by: contact, chance: 90%, after: {lost: never}}", &[tempo]).is_empty());
+}

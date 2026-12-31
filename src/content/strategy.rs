@@ -1238,10 +1238,17 @@ pub struct Raid {
     /// It does not fly: it is at one system for this many hours (`stays: 20d`), such as a
     /// hidden outpost the player has learnt of.
     pub stays: Option<f32>,
-    /// The system it stays at or flies to (`at`; `None`: any that suits).
+    /// The system it stays at or flies to, or a kind of facility: then one of the systems that
+    /// have such a facility, whoever owns it (`at`; `None`: any that suits).
     pub at: Option<String>,
-    /// The system it sets out from (`from`; `None`: from far away).
+    /// The system it sets out from, or a faction: then one of its places (`from`; `None`: from
+    /// far away).
     pub from: Option<String>,
+    /// On a map with lanes it sets out this many lanes from its target, or from the farthest
+    /// star there is (`jumps`; not used with `from`).
+    pub jumps: Option<u32>,
+    /// Whether it may come again once it has been there (`after`; `None`: whenever its time is).
+    pub after: Option<super::offers::After>,
     /// The player knows of it from the moment it is there, whatever the sensors see (`known`).
     pub known: bool,
     /// Only the player can settle it: it is never left to fight itself out (`must_fly`).
@@ -1528,6 +1535,8 @@ pub struct StrategyDef {
     pub reports: Option<ReportsDef>,
     /// The time controls' speeds (`clock:`).
     pub clock: ClockDef,
+    /// The missions' own `offer:` blocks, and which raid or event each became.
+    pub offers: Vec<super::offers::OfferDef>,
 }
 
 /// The dictionary sections of the strategy layer.
@@ -1608,10 +1617,87 @@ impl StrategyDef {
     pub fn score(&self, id: &str) -> f32 {
         self.scores.iter().find(|(k, _)| k == id).map(|(_, v)| *v).unwrap_or(0.0)
     }
+    /// Map units an hour of a craft of hull `h` that weighs `mass`, before what its engine adds.
+    pub fn hull_speed(&self, h: &Hull, mass: f32) -> f32 {
+        if self.speed_by_mass.is_empty() || h.mass <= 0.0 {
+            return h.speed;
+        }
+        speed_band(&self.speed_by_mass, mass) * 3600.0
+    }
     /// The topic (if any) whose `unlocks` lists `what` (`items.x`).
     pub fn unlocked_by(&self, what: &str) -> Option<usize> {
         self.research.iter().position(|t| t.unlocks.iter().any(|u| u == what))
     }
+}
+
+/// The speed (map units a second) of `mass` in a `speed_by_mass` table: the first band
+/// whose bound it does not pass, else the last.
+pub fn speed_band(table: &[[f32; 2]], mass: f32) -> f32 {
+    table.iter().find(|[bound, _]| mass <= *bound).or(table.last()).map_or(0.0, |[_, v]| *v)
+}
+
+impl MapDef {
+    /// The index of the star `id`.
+    pub fn star(&self, id: &str) -> Option<usize> {
+        self.systems.iter().position(|s| s.id == id)
+    }
+
+    /// The map's lanes as pairs of stars; `all`: also the rival's secret ones.
+    pub fn lane_pairs(&self, all: bool) -> Vec<(usize, usize)> {
+        let lanes = self.lanes.iter().enumerate().filter(|(l, _)| all || !self.secret_lanes.contains(l));
+        lanes.filter_map(|(_, (a, b))| Some((self.star(a)?, self.star(b)?))).collect()
+    }
+
+    /// The shortest way from star `from` to each star of a map drawn by hand, in map units
+    /// (`None`: there is none): by lane where ships keep to lanes, else straight.
+    pub fn ways(&self, from: usize, all: bool) -> Vec<Option<f32>> {
+        let far = |a: usize, b: usize| {
+            let (p, q) = (self.systems[a].pos, self.systems[b].pos);
+            (p[0] - q[0]).hypot(p[1] - q[1])
+        };
+        if self.travel == Travel::Free {
+            return (0..self.systems.len()).map(|s| Some(far(from, s))).collect();
+        }
+        let lanes = self.lane_pairs(all);
+        let mut best: Vec<Option<f32>> = vec![None; self.systems.len()];
+        best[from] = Some(0.0);
+        // As long as some lane shortens some way, go round again (the Bellman-Ford method: slow
+        // for thousands of stars, simple for dozens).
+        loop {
+            let mut shorter = false;
+            for (a, b) in lanes.iter().flat_map(|&(a, b)| [(a, b), (b, a)]) {
+                let Some(d) = best[a].map(|d| d + far(a, b)) else { continue };
+                if best[b].is_none_or(|old| d < old - 0.01) {
+                    best[b] = Some(d);
+                    shorter = true;
+                }
+            }
+            if !shorter {
+                return best;
+            }
+        }
+    }
+}
+
+/// How many lanes each of `n` stars is from star `from`, `lanes` being pairs of stars; `None` for
+/// one that cannot be reached. (A *breadth-first search*: first the neighbours, then theirs …)
+pub fn lanes_from(n: usize, lanes: &[(usize, usize)], from: usize) -> Vec<Option<u32>> {
+    let mut far = vec![None; n];
+    let mut edge = vec![from];
+    let mut steps = 0;
+    while !edge.is_empty() {
+        for &s in &edge {
+            far[s] = Some(steps);
+        }
+        let ways = lanes.iter().flat_map(|&(a, b)| [(a, b), (b, a)]);
+        let mut next: Vec<usize> =
+            ways.filter(|(a, b)| edge.contains(a) && far[*b].is_none()).map(|(_, b)| b).collect();
+        next.sort_unstable();
+        next.dedup();
+        edge = next;
+        steps += 1;
+    }
+    far
 }
 
 /// The schema of the strategy sections, added to the rules file schema.

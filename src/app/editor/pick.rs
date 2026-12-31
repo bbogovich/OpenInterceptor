@@ -61,6 +61,17 @@ impl Picker {
         Picker::new(title, entries, vec![now.to_string()], false)
     }
 
+    /// Marks any number of entries that have help texts. Marked words the list does not have
+    /// are kept in it.
+    pub(super) fn marking(title: &str, mut entries: Vec<Entry>, marked: Vec<String>) -> Picker {
+        for m in &marked {
+            if !entries.iter().any(|e| e.value.eq_ignore_ascii_case(m)) {
+                entries.push(Entry { value: m.clone(), help: String::new() });
+            }
+        }
+        Picker::new(title, entries, marked, true)
+    }
+
     /// Marks any number of `words`. Marked words the list does not have are kept in it.
     pub(super) fn several(title: &str, words: &[String], marked: Vec<String>) -> Picker {
         let mut all = words.to_vec();

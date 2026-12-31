@@ -230,10 +230,10 @@ impl StrategyScreen {
                     let bare = if words.contains("$%s") { v.trim_start_matches('$') } else { &v };
                     v = words.replace("%s", bare);
                 }
-                // An object can have a long name: it keeps inside its readout.
-                if let (Some("selection" | "hover"), Some(sheet)) =
-                    (wd.source.as_deref(), wd.font.as_deref().and_then(|f| ctx.ui.sheet(f)))
-                {
+                // An object, or a topic in a slot, can have a long name: it keeps inside its readout.
+                let source = wd.source.as_deref().unwrap_or("");
+                let long = matches!(source, "selection" | "hover") || source.starts_with("slot_");
+                if let (true, Some(sheet)) = (long, wd.font.as_deref().and_then(|f| ctx.ui.sheet(f))) {
                     v = caption::ellipsize(&sheet.face(), &v, wd.rect[2] as i32);
                 }
                 let ink = |c: [f32; 4]| Color::new(c[0], c[1], c[2], c[3]);

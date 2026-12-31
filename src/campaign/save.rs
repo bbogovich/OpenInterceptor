@@ -355,8 +355,13 @@ fn write_logistics(l: &logistics::Logistics, def: &StrategyDef) -> Node {
 
 /// The story state: event counts, arcs, plans, standings, the rival's mood, the ending.
 fn write_story(st: &story::StoryState) -> Node {
+    // (Left out when there are none, so that a campaign without offers has the save it always had.)
+    let offers = st.offers.iter().map(|o| {
+        map(vec![("id", s(&o.id)), ("standing", s(o.standing.word())), ("at", n(o.at)), ("wins", n(o.wins as f64))])
+    });
+    let offers = (!st.offers.is_empty()).then(|| ("offers", seq(offers.collect())));
     let f = |v: &[f64]| nums(v);
-    map(vec![
+    let mut all = vec![
         ("fired", f(&st.fired.iter().map(|x| *x as f64).collect::<Vec<_>>())),
         // (Never-fired events keep -inf, written as a very old hour.)
         ("last_fired", f(&st.last_fired.iter().map(|x| x.max(-1e12)).collect::<Vec<_>>())),
@@ -384,7 +389,9 @@ fn write_story(st: &story::StoryState) -> Node {
         ),
         // Chapters not settled: the event, and which of its missions (-1: its choice).
         ("open", seq(st.open.iter().map(|(e, m)| nums(&[*e as f64, m.map_or(-1.0, |m| m as f64)])).collect())),
-    ])
+    ];
+    all.extend(offers);
+    map(all)
 }
 
 fn read_story(node: Option<&Node>, def: &StrategyDef) -> Result<story::StoryState, String> {
@@ -407,6 +414,18 @@ fn read_story(node: Option<&Node>, def: &StrategyDef) -> Result<story::StoryStat
         .map(numbers)
         .filter(|o| o.len() >= 2 && (o[0] as usize) < st.fired.len())
         .map(|o| (o[0] as usize, (o[1] >= 0.0).then_some(o[1] as usize)))
+        .collect();
+    st.offers = list(g, "offers")
+        .iter()
+        .filter_map(|o| {
+            let o = Get(o);
+            Some(super::offers::OfferState {
+                id: o.str("id")?.to_string(),
+                standing: super::offers::Standing::parse(o.str("standing")?)?,
+                at: o.str("at")?.parse().ok()?,
+                wins: o.num("wins").unwrap_or(0.0) as u32,
+            })
+        })
         .collect();
     st.retries = list(g, "retries")
         .iter()

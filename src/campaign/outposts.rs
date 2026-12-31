@@ -623,6 +623,7 @@ impl Campaign {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::content::strategy::speed_band;
     use crate::content::strategy::tests::{build, SAMPLE};
 
     /// The sample campaign with outposts on, at Veteran (index 2), and its rules.

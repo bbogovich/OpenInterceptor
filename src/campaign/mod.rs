@@ -38,6 +38,7 @@ mod flights;
 pub mod intel;
 mod lanes;
 pub mod logistics;
+pub mod offers;
 pub mod orders;
 pub mod outposts;
 pub mod probes;
@@ -629,12 +630,6 @@ impl MonthRecord {
 /// A delivery's `arrive_at` while it waits at the outposts for a freighter (`shipments:`).
 pub const QUEUED: f64 = 1e18;
 
-/// The speed (map units a second) of `mass` in a `speed_by_mass` table: the first band
-/// whose bound it does not pass, else the last.
-pub fn speed_band(table: &[[f32; 2]], mass: f32) -> f32 {
-    table.iter().find(|[bound, _]| mass <= *bound).or(table.last()).map_or(0.0, |[_, v]| *v)
-}
-
 /// Hours in a campaign month (reports, salaries, maintenance).
 pub const MONTH: f64 = 720.0;
 
@@ -728,11 +723,14 @@ impl Context for Cx<'_> {
             q::FLAG => Value::Bool(c.flags.iter().any(|f| f == name())),
             q::SALVAGED => Value::Bool(c.salvaged.iter().any(|f| f == name())),
             q::CRAFT => Value::Num(c.craft.len() as f32),
-            q::ARC => Value::Num(self.def.story.arc(name()).map_or(0.0, |a| c.story.arc_step[a] as f32)),
+            q::ARC => Value::Num(self.def.story.arc(name()).map_or(0.0, |a| c.steps_told(self.def, a) as f32)),
             q::PLAN => Value::Num(self.def.story.plan(name()).map_or(0.0, |p| c.story.plan_progress(self.def, p))),
             q::RELATION => Value::Num(c.story.standing(name())),
             q::FIRED => Value::Num(self.def.story.event(name()).map_or(0.0, |e| c.story.fired[e] as f32)),
             q::ENCOUNTERS => Value::Num(c.figure(&format!("encounter({})", name())) as f32),
+            q::FIGHTERS_OWNED => {
+                Value::Num((0..c.craft.len()).filter(|&k| !c.is_transport(self.def, k)).count() as f32)
+            }
             q::BATTLES_WON => Value::Num(c.story.battles_won as f32),
             q::ALIEN_TECH => Value::Num(c.story.alien.tech.max(1) as f32),
             q::TOLD => Value::Num(c.told(name()) as f32),
@@ -1544,7 +1542,7 @@ impl Campaign {
         let fitted = cr.fit.iter().map(|(_, i)| &def.items[*i]);
         let mass = hull.mass + fitted.clone().map(|it| it.mass * it.rounds.max(1) as f32).sum::<f32>();
         let factor = fitted.map(|it| it.strategic_factor).fold(1.0f32, f32::max);
-        speed_band(&def.speed_by_mass, mass) * 3600.0 * factor
+        def.hull_speed(hull, mass) * factor
     }
 
     /// The map's centre: a generated map's middle (the original's (30000, 30000) on its
@@ -2640,8 +2638,10 @@ impl Campaign {
     /// Puts a contact of raid `r` on the map.
     pub(crate) fn launch(&mut self, def: &StrategyDef, r: usize) {
         let raid = &def.raids[r];
-        let place = |id: &Option<String>| self.systems.iter().position(|s| Some(&s.id) == id.as_ref());
-        let (fixed, start) = (place(&raid.at), place(&raid.from));
+        if !self.has_a_target(def, raid) {
+            return;
+        }
+        let fixed = self.raid_goal(def, raid);
         // Something that stays in one place (`stays:`) is at a system without a base of
         // the player's, if there is one the player can see.
         let away: Vec<usize> = (0..self.systems.len())
@@ -2701,7 +2701,11 @@ impl Campaign {
         let id = self.next_contact;
         self.next_contact += 1;
         // On a lane map, raiders come in along the lanes from the free system farthest
-        // from their target, or from where they are at home (`from`).
+        // from their target, or from where they are at home (`from`, `jumps`).
+        let start = match def.map.travel {
+            Travel::Lanes => self.raid_start(def, raid, self.nearest_system(dest)),
+            Travel::Free => None,
+        };
         let (pos, route) = match def.map.travel {
             Travel::Lanes => {
                 let to = self.nearest_system(dest);
@@ -2734,6 +2738,7 @@ impl Campaign {
             piece: None,
             leaves_at,
         });
+        self.raid_set_out(def, r);
     }
 
     /// Counts one alien (`who` 0) or X-COM (1) incursion this month in the grid cell at
@@ -4149,6 +4154,7 @@ pub fn autoplay_run(def: &StrategyDef, o: &Autoplay, mut c: Campaign, days: f64)
             let result = if battles % 3 == 0 { "lose" } else { "win" };
             c.mission_result(def, result, &[], 2);
             c.assignment_flown(&mission, result);
+            c.offer_flown(def, &mission, result);
         }
         // Fewer craft than the fleet (counting hulls on order): buy the cheapest hull
         // available, one a day, and put a ready pilot in each craft (hiring one when
@@ -4258,14 +4264,16 @@ pub fn autoplay_run(def: &StrategyDef, o: &Autoplay, mut c: Campaign, days: f64)
                 Event::Choice { event } => {
                     c.choose(def, event, 0);
                 }
-                Event::Mission { .. } => {
+                Event::Mission { mission } => {
                     battles += 1;
                     // (Nobody flies it, so the missions' own outcomes are not known here. The first
                     // one won is taken for the one that lifts the veil.)
                     let lifts = def.veil.as_ref().map(|v| format!("set_flag({})", v.until));
                     let won = battles % 3 != 0;
                     let actions: Vec<String> = lifts.into_iter().filter(|_| won).collect();
-                    c.mission_result(def, if won { "win" } else { "lose" }, &actions, 2);
+                    let result = if won { "win" } else { "lose" };
+                    c.mission_result(def, result, &actions, 2);
+                    c.offer_flown(def, &mission, result);
                 }
                 Event::Ending { .. } => return c,
                 Event::Card { .. } | Event::Video { .. } | Event::Cutscene { .. } => {}

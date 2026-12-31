@@ -13,6 +13,7 @@
 //!   that asks *when*) and [`pick`] (choosing from a list);
 //! - [`waves`]: the Waves page;
 //! - [`goals`]: the Goals page, how a mission ends and what it brings;
+//! - [`campaign`]: the Campaign page, when and how the campaign offers the mission;
 //! - [`check`]: the Check page, with [`trial`] (the computer flies the mission);
 //! - [`map`]: a mission's first page, the battlefield ([`view`] has its arithmetic, [`draw`]
 //!   its pictures);
@@ -23,6 +24,7 @@
 //! While something is typed the focus is left alone ([`Editor::typing`]) and the keys are
 //! text.
 
+mod campaign;
 mod check;
 mod condition;
 mod draw;

@@ -70,7 +70,7 @@ pub enum Target {
 }
 
 /// The keys of a mission a message may begin with.
-const PARTS: [&str; 34] = [
+const PARTS: [&str; 35] = [
     "name",
     "briefing",
     "briefing_names",
@@ -105,6 +105,7 @@ const PARTS: [&str; 34] = [
     "variants",
     "ambushed",
     "jump_only",
+    "offer",
 ];
 
 /// `waves[2].when` as `["waves", "2", "when"]`, if that is what it is.

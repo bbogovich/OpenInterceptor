@@ -71,6 +71,7 @@ pub mod id {
     pub const FITTED: u16 = 46;
     pub const LOST: u16 = 47;
     pub const ENCOUNTERS: u16 = 49;
+    pub const FIGHTERS_OWNED: u16 = 50;
 }
 
 /// Names with a meaning of their own as a system query's argument: in a `placement:`
@@ -259,6 +260,12 @@ pub const QUERIES: &[QueryDef] = &[
         result: Type::Num,
         doc: "battles the player's craft have fought against this faction, whatever came of them",
     },
+    QueryDef {
+        name: "fighters_owned",
+        args: &[],
+        result: Type::Num,
+        doc: "the player's craft without transports, at home or out",
+    },
 ];
 
 /// The campaign schema: every id in `names` is a constant (its index), then the
@@ -331,6 +338,7 @@ mod tests {
             (id::LOST, "lost"),
             (id::SEES, "sees"),
             (id::ENCOUNTERS, "encounters"),
+            (id::FIGHTERS_OWNED, "fighters_owned"),
         ];
         assert_eq!(names.len(), QUERIES.len());
         for (i, n) in names {

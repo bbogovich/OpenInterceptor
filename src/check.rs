@@ -15,12 +15,13 @@
 //!
 //! The parts: this file loads every asset and runs the other checks; `finding` is the shape of
 //! a result, `sources` says in which file and line a definition stands, `mission` checks one
-//! battle, `campaign` what research and story can ever reach, and `refs` every name and file
+//! battle, `offers` how a mission is offered, `campaign` what research and story can ever reach, and `refs` every name and file
 //! the pack files mention.
 
 mod campaign;
 mod finding;
 mod mission;
+mod offers;
 mod refs;
 mod sources;
 #[cfg(test)]

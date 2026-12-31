@@ -555,6 +555,7 @@ impl Campaign {
 
     /// Rolls the raids that are due and launches those that come.
     fn launch_raids(&mut self, def: &StrategyDef, now: f64) {
+        self.settle_raids(def);
         if def.tempo.is_some() {
             return self.follow_tempo(def);
         }
@@ -573,6 +574,8 @@ impl Campaign {
             if self.bases.is_empty()
                 || !self.raids_allowed(def, &raid.faction)
                 || !self.holds(def, raid.requires.as_ref())
+                || !self.may_come(&raid.id, raid.after.as_ref())
+                || !self.has_a_target(def, raid)
                 || self.roll() >= chance
             {
                 continue;
@@ -780,7 +783,7 @@ impl Campaign {
 }
 
 /// Whether the rival's planner sends the raid `id` itself (`alien_bases:`).
-fn planned_raid(def: &StrategyDef, id: &str) -> bool {
+pub(super) fn planned_raid(def: &StrategyDef, id: &str) -> bool {
     def.alien_bases.as_ref().is_some_and(|a| {
         a.base_raids.iter().any(|r| r == id)
             || a.outpost_raid.as_deref() == Some(id)

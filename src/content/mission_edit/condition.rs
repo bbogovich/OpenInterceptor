@@ -6,12 +6,16 @@
 //! This module takes text apart into that shape ([`split`]), writes the shape back as text
 //! ([`Simple::text`]) and checks text with the game's own parser ([`check`]).
 //!
+//! **Two kinds of condition.** A mission's `when:` asks about the battle; a campaign's
+//! `requires:` (which `offer:` has) asks about the campaign. Both are the same language with
+//! different questions and names, so a [`Vocabulary`] says which one is meant.
+//!
 //! **What does not fit stays text.** Brackets, `and` mixed with `or`, arithmetic and the
 //! `member_…` questions have no simple shape. [`split`] then answers `None`, and the builder
 //! shows the text as it is. Nothing is ever rewritten into something else: a shape is only
 //! offered if the game's parser reads it as the very same tree as the original.
 
-use crate::script::{self, battle, Type};
+use crate::script::{self, battle, campaign, QueryDef, Schema, Type};
 
 /// What a question is asked about.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -44,8 +48,8 @@ const NOTHING: [&str; 12] = [
     "passenger_lost",
 ];
 
-/// How the builder asks `query`; `None` for one it does not offer (it needs a member's
-/// number).
+/// How the builder asks a battle's `query`; `None` for one it does not offer (it needs a
+/// member's number).
 pub fn takes(query: &str) -> Option<Takes> {
     let q = battle::QUERIES.iter().find(|q| q.name == query)?;
     Some(match (query, q.args.len()) {
@@ -58,14 +62,182 @@ pub fn takes(query: &str) -> Option<Takes> {
     })
 }
 
-/// Whether the answer is a number, which has to be compared with something.
+/// Whether a battle's answer is a number, which has to be compared with something.
 pub fn counts(query: &str) -> bool {
     battle::QUERIES.iter().any(|q| q.name == query && q.result == Type::Num)
 }
 
-/// The questions the builder offers, with their help, in the engine's order.
+/// The questions the builder offers about a battle, with their help, in the engine's order.
 pub fn questions() -> Vec<(&'static str, &'static str)> {
     battle::QUERIES.iter().filter(|q| takes(q.name).is_some()).map(|q| (q.name, q.doc)).collect()
+}
+
+/// The kinds of name a campaign's question can ask about.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Named {
+    Topic,
+    Item,
+    Module,
+    Hull,
+    Arc,
+    Plan,
+    Faction,
+    Event,
+    Resource,
+    Feature,
+    Site,
+    System,
+    BaseType,
+    /// Anything the campaign defines (flags, tips, star classes).
+    Any,
+}
+
+/// What the name arguments of a campaign's `query` are about, in order.
+fn named(query: &str) -> &'static [Named] {
+    match query {
+        "research" | "researching" => &[Named::Topic],
+        "has" | "salvaged" | "fitted" | "lost" => &[Named::Item],
+        "module_count" => &[Named::Module],
+        "arc" => &[Named::Arc],
+        "plan" => &[Named::Plan],
+        "relation" | "encounters" => &[Named::Faction],
+        "fired" => &[Named::Event],
+        "deposit" => &[Named::System, Named::Resource],
+        "feature" => &[Named::System, Named::Feature],
+        "research_site" => &[Named::System, Named::Site],
+        "lane_distance" => &[Named::System, Named::System],
+        "fleet" => &[Named::BaseType],
+        "survey_known"
+        | "owned"
+        | "facility_progress"
+        | "construction_attacks"
+        | "base_distance"
+        | "centre_distance" => &[Named::System],
+        _ => &[Named::Any],
+    }
+}
+
+/// Which questions and names a condition is made of.
+#[derive(Debug, Clone, Default)]
+pub struct Vocabulary {
+    /// A campaign's condition (else a battle's).
+    pub campaign: bool,
+    /// The names a question may ask about: a mission's groups, or every name the campaign's
+    /// data defines.
+    pub names: Vec<String>,
+    /// The difficulty levels, which numbers may be compared with.
+    pub levels: Vec<String>,
+    /// For a campaign, the names offered for each kind; a kind without a list offers all.
+    pub kinds: Vec<(Named, Vec<String>)>,
+}
+
+impl Vocabulary {
+    /// The questions of a mission whose groups are `roles`.
+    pub fn battle(roles: &[String], levels: &[String]) -> Vocabulary {
+        Vocabulary { campaign: false, names: roles.to_vec(), levels: levels.to_vec(), kinds: Vec::new() }
+    }
+
+    fn queries(&self) -> &'static [QueryDef] {
+        if self.campaign {
+            campaign::QUERIES
+        } else {
+            battle::QUERIES
+        }
+    }
+
+    fn schema(&self) -> Schema {
+        if self.campaign {
+            campaign::schema(&self.names, &self.levels)
+        } else {
+            battle::schema(&self.names, &self.levels)
+        }
+    }
+
+    /// How many names `query` asks about, and whether it takes a number as well; `None` for
+    /// one the builder does not offer.
+    pub fn arguments(&self, query: &str) -> Option<(usize, bool)> {
+        if self.campaign {
+            let q = campaign::QUERIES.iter().find(|q| q.name == query)?;
+            // `random(0.3)` is the one whose argument is a number and no name.
+            return Some(if query == "random" { (0, true) } else { (q.args.len(), false) });
+        }
+        Some(match takes(query)? {
+            Takes::Nothing => (0, false),
+            Takes::Group => (1, false),
+            Takes::GroupAndAmount => (1, true),
+            Takes::TwoGroups => (2, false),
+            Takes::Amount => (0, true),
+        })
+    }
+
+    /// Whether the answer is a number.
+    pub fn counts(&self, query: &str) -> bool {
+        self.queries().iter().any(|q| q.name == query && q.result == Type::Num)
+    }
+
+    /// The questions on offer, with their help.
+    pub fn questions(&self) -> Vec<(&'static str, &'static str)> {
+        self.queries().iter().filter(|q| self.arguments(q.name).is_some()).map(|q| (q.name, q.doc)).collect()
+    }
+
+    /// The names that may stand as argument `k` of `query`.
+    pub fn choices(&self, query: &str, k: usize) -> Vec<String> {
+        if !self.campaign {
+            return self.names.clone();
+        }
+        let kind = named(query).get(k).copied().unwrap_or(Named::Any);
+        match self.kinds.iter().find(|(n, _)| *n == kind) {
+            Some((_, list)) if !list.is_empty() => list.clone(),
+            _ => self.names.clone(),
+        }
+    }
+
+    /// A new question, with plausible names and a plausible comparison.
+    pub fn term(&self, query: &str) -> Term {
+        let (names, amount) = self.arguments(query).unwrap_or((0, false));
+        let groups = (0..names).map(|k| self.choices(query, k).first().cloned().unwrap_or_default()).collect();
+        let amount = match (amount, query) {
+            (false, _) => "",
+            (true, "near") => "2km",
+            (true, _) => "50%",
+        };
+        let compare = self.counts(query).then(|| {
+            let (op, value) = match query {
+                "time" => (">", "60s"),
+                "day" => (">", "10"),
+                "month" => (">=", "1"),
+                "hull" | "player_hull" | "cargo" => ("<", "50%"),
+                "distance" => ("<", "2km"),
+                _ => (">", "0"),
+            };
+            (op.to_string(), value.to_string())
+        });
+        Term { not: false, query: query.to_string(), groups, amount: amount.to_string(), compare }
+    }
+
+    /// Checks `text` as the game will when it loads it.
+    pub fn check(&self, text: &str) -> Result<(), String> {
+        script::parse_condition(text, &self.schema()).map(|_| ())
+    }
+
+    /// `text` in the builder's shape, if it has one. An empty text is an empty shape.
+    pub fn split(&self, text: &str) -> Option<Simple> {
+        if text.trim().is_empty() {
+            return Some(Simple::default());
+        }
+        let schema = self.schema();
+        let tree = script::parse_condition(text, &schema).ok()?;
+        let (parts, any) = parts(text)?;
+        let terms = parts.into_iter().map(|p| self.read_term(p)).collect::<Option<Vec<_>>>()?;
+        // A name must be one there is (not a number or a difficulty level).
+        let known = |g: &String| self.names.iter().any(|r| r.eq_ignore_ascii_case(g));
+        if !terms.iter().flat_map(|t| &t.groups).all(known) {
+            return None;
+        }
+        let simple = Simple { any, terms };
+        // The safeguard: the shape must mean exactly what the text meant.
+        (script::parse_condition(&simple.text(), &schema).ok()? == tree).then_some(simple)
+    }
 }
 
 /// The ways to compare a number, as they are written.
@@ -85,29 +257,10 @@ pub struct Term {
 }
 
 impl Term {
-    /// A question about `group`, with a plausible comparison if the answer is a number.
+    /// A battle's question about `group`, with a plausible comparison if the answer is a
+    /// number.
     pub fn new(query: &str, group: &str) -> Term {
-        let takes = takes(query).unwrap_or(Takes::Nothing);
-        let groups = match takes {
-            Takes::Group | Takes::GroupAndAmount => vec![group.to_string()],
-            Takes::TwoGroups => vec![group.to_string(), group.to_string()],
-            Takes::Nothing | Takes::Amount => Vec::new(),
-        };
-        let amount = match takes {
-            Takes::GroupAndAmount => "2km",
-            Takes::Amount => "50%",
-            _ => "",
-        };
-        let compare = counts(query).then(|| {
-            let (op, value) = match query {
-                "time" => (">", "60s"),
-                "hull" | "player_hull" | "cargo" => ("<", "50%"),
-                "distance" => ("<", "2km"),
-                _ => (">", "0"),
-            };
-            (op.to_string(), value.to_string())
-        });
-        Term { not: false, query: query.to_string(), groups, amount: amount.to_string(), compare }
+        Vocabulary::battle(&[group.to_string()], &[]).term(query)
     }
 
     fn text(&self) -> String {
@@ -145,8 +298,7 @@ impl Simple {
 
 /// Checks `text` as the game will when it loads the mission, whose groups are `roles`.
 pub fn check(text: &str, roles: &[String], levels: &[String]) -> Result<(), String> {
-    let schema = battle::schema(roles, levels);
-    script::parse_condition(text, &schema).map(|_| ())
+    Vocabulary::battle(roles, levels).check(text)
 }
 
 /// The parts of `text` between the `and`s and `or`s outside brackets, and whether they are
@@ -186,73 +338,58 @@ fn parts(text: &str) -> Option<(Vec<&str>, bool)> {
     Some((out, any.unwrap_or(false)))
 }
 
-/// One part as a question, if it is nothing but that.
-fn term(part: &str) -> Option<Term> {
-    let mut rest = part.trim();
-    let name_end = |s: &str| s.find(|c: char| !c.is_alphanumeric() && c != '_').unwrap_or(s.len());
-    let mut name = &rest[..name_end(rest)];
-    let not = name.eq_ignore_ascii_case("not");
-    if not {
+impl Vocabulary {
+    /// One part as a question, if it is nothing but that.
+    fn read_term(&self, part: &str) -> Option<Term> {
+        let mut rest = part.trim();
+        let name_end = |s: &str| s.find(|c: char| !c.is_alphanumeric() && c != '_').unwrap_or(s.len());
+        let mut name = &rest[..name_end(rest)];
+        let not = name.eq_ignore_ascii_case("not");
+        if not {
+            rest = rest[name.len()..].trim_start();
+            name = &rest[..name_end(rest)];
+        }
+        let query = name.to_ascii_lowercase();
+        let (names, has_amount) = self.arguments(&query)?;
         rest = rest[name.len()..].trim_start();
-        name = &rest[..name_end(rest)];
-    }
-    let query = name.to_ascii_lowercase();
-    let takes = takes(&query)?;
-    rest = rest[name.len()..].trim_start();
-    let mut args = Vec::new();
-    if let Some(open) = rest.strip_prefix('(') {
-        let (inside, after) = open.split_once(')')?;
-        if inside.contains('(') {
+        let mut args = Vec::new();
+        if let Some(open) = rest.strip_prefix('(') {
+            let (inside, after) = open.split_once(')')?;
+            if inside.contains('(') {
+                return None;
+            }
+            args = inside.split(',').map(|a| a.trim().to_string()).filter(|a| !a.is_empty()).collect();
+            rest = after.trim_start();
+        }
+        let compare = if rest.is_empty() {
+            None
+        } else {
+            // (`>=` before `>`: the longer word first.)
+            let op = [">=", "<=", "==", "!=", ">", "<"].into_iter().find(|op| rest.starts_with(op))?;
+            let value = rest[op.len()..].trim();
+            let plain = |c: char| c.is_alphanumeric() || "_.%".contains(c);
+            // (A standing may be below nothing: `relation(x) > -10`.)
+            let digits = value.strip_prefix('-').unwrap_or(value);
+            if digits.is_empty() || !digits.chars().all(plain) {
+                return None;
+            }
+            Some((op.to_string(), value.to_string()))
+        };
+        if compare.is_some() != self.counts(&query) {
             return None;
         }
-        args = inside.split(',').map(|a| a.trim().to_string()).filter(|a| !a.is_empty()).collect();
-        rest = after.trim_start();
-    }
-    let compare = if rest.is_empty() {
-        None
-    } else {
-        // (`>=` before `>`: the longer word first.)
-        let op = [">=", "<=", "==", "!=", ">", "<"].into_iter().find(|op| rest.starts_with(op))?;
-        let value = rest[op.len()..].trim();
-        let plain = |c: char| c.is_alphanumeric() || "_.%".contains(c);
-        if value.is_empty() || !value.chars().all(plain) {
+        if args.len() != names + usize::from(has_amount) {
             return None;
         }
-        Some((op.to_string(), value.to_string()))
-    };
-    if compare.is_some() != counts(&query) {
-        return None;
+        // (The number, where there is one, comes after the names.)
+        let amount = if has_amount { args.pop()? } else { String::new() };
+        Some(Term { not, query, groups: args, amount, compare })
     }
-    let (groups, amount) = match (takes, args.len()) {
-        (Takes::Nothing, 0) => (args, String::new()),
-        (Takes::Group, 1) | (Takes::TwoGroups, 2) => (args, String::new()),
-        (Takes::GroupAndAmount, 2) => {
-            let amount = args.pop()?;
-            (args, amount)
-        }
-        (Takes::Amount, 1) => (Vec::new(), args.pop()?),
-        _ => return None,
-    };
-    Some(Term { not, query, groups, amount, compare })
 }
 
 /// `text` in the builder's shape, if it has one. An empty text is an empty shape.
 pub fn split(text: &str, roles: &[String], levels: &[String]) -> Option<Simple> {
-    if text.trim().is_empty() {
-        return Some(Simple::default());
-    }
-    let schema = battle::schema(roles, levels);
-    let tree = script::parse_condition(text, &schema).ok()?;
-    let (parts, any) = parts(text)?;
-    let terms = parts.into_iter().map(term).collect::<Option<Vec<_>>>()?;
-    // A group's name must be one the mission has (not a number or a difficulty level).
-    let known = |g: &String| roles.iter().any(|r| r.eq_ignore_ascii_case(g));
-    if !terms.iter().flat_map(|t| &t.groups).all(known) {
-        return None;
-    }
-    let simple = Simple { any, terms };
-    // The safeguard: the shape must mean exactly what the text meant.
-    (script::parse_condition(&simple.text(), &schema).ok()? == tree).then_some(simple)
+    Vocabulary::battle(roles, levels).split(text)
 }
 
 /// `text` with the group `old` called `new`. Only words that stand for a group are changed:
@@ -335,6 +472,31 @@ mod tests {
         for (query, _) in offered {
             let s = Simple { any: false, terms: vec![Term::new(query, "raiders")] };
             assert_eq!(split(&s.text(), &roles, &[]), Some(s.clone()), "{}", s.text());
+        }
+    }
+
+    #[test]
+    fn a_campaigns_questions_go_to_the_builder_and_back() {
+        let campaign = Vocabulary {
+            campaign: true,
+            names: names(&["ch01", "consortium", "heat_ray", "umbra"]),
+            kinds: vec![(Named::Faction, names(&["consortium"])), (Named::System, names(&["umbra"]))],
+            ..Default::default()
+        };
+        for text in [
+            "fired(ch01) >= 1 and relation(consortium) > -10",
+            "research(heat_ray) or lane_distance(umbra, umbra) < 3 or random(0.3)",
+            "not owned(umbra) and day > 10",
+        ] {
+            let s = campaign.split(text).unwrap_or_else(|| panic!("{text}"));
+            assert_eq!(s.text(), text);
+        }
+        assert!(campaign.check("fired(nobody) > 0").is_err());
+        assert!(campaign.check("player_alive").is_err(), "a battle's question");
+        assert_eq!(campaign.choices("relation", 0), ["consortium"]);
+        for (query, _) in campaign.questions() {
+            let s = Simple { any: false, terms: vec![campaign.term(query)] };
+            assert_eq!(campaign.split(&s.text()), Some(s.clone()), "{}", s.text());
         }
     }
 

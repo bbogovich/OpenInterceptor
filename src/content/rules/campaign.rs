@@ -4,6 +4,7 @@
 use super::*;
 use crate::content::looks::ModelSet;
 use crate::content::mission::MissionDef;
+use crate::content::offers;
 use crate::content::screens::ScreenLayout;
 use crate::content::strategy::StrategyDef;
 
@@ -71,8 +72,28 @@ pub(super) fn strategy_layer(
             }
         }
     }
-    let s = StrategyDef::build(&defs, &lookup, difficulty_levels, &extra, scripts, errors);
-    if let Some(s) = &s {
+    // The missions' own `offer:` blocks become raids, events and steps of arcs like any others.
+    let nodes: Vec<(&str, &Node)> =
+        resolved.all().filter(|(s, _, _)| s == "missions").map(|(_, id, e)| (id.as_str(), &e.node)).collect();
+    let start = lookup("start");
+    let map = start.as_ref().and_then(|n| Get(n).str("map"));
+    let world = offers::World { defs: &defs, map, missions, ships, factions };
+    let made = match start {
+        Some(_) => offers::expand(&nodes, &world, errors),
+        None => offers::Made::default(), // (no campaign to be offered in)
+    };
+    // (Last in the list, so that nothing else changes its place.)
+    let mut defs = defs.clone();
+    for d in defs.iter_mut().filter(|(s, _, _)| *s == "arcs") {
+        if let Some((_, node)) = made.arcs.iter().find(|(id, _)| id == d.1) {
+            d.2 = node;
+        }
+    }
+    defs.extend(made.defs.iter().map(|(s, id, node)| (*s, id.as_str(), node)));
+    let before = errors.len();
+    let mut s = StrategyDef::build(&defs, &lookup, difficulty_levels, &extra, scripts, errors);
+    if let Some(s) = &mut s {
+        offers::settle(s, made.offers, errors, before);
         check_campaign(s, battle, errors);
     }
     s

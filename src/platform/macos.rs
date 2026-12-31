@@ -1,6 +1,6 @@
 //! # macOS: the Rust side of the Objective-C gamepad shim
 //!
-//! This is the project's only `unsafe` code. Calling a C function is `unsafe` in Rust
+//! Nearly all of the platform layer's `unsafe` code is here. Calling a C function is `unsafe` in Rust
 //! because the compiler cannot check what the foreign code does with the pointers it
 //! receives. We keep that promise small and documented: four functions, three plain structs.
 //!

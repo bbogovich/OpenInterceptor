@@ -780,6 +780,8 @@ fn mission() -> Ty {
     let mut piece = mission_fields();
     piece.push(f("weight", Ty::Num, "how likely this choice is beside the others (1)"));
     let mut all = mission_fields();
+    // (Which battle it is may be drawn; how the player comes to it may not.)
+    all.push(super::offers::field());
     all.push(f(
         "random",
         Ty::Dict(Box::new(Ty::List(Box::new(Ty::Def(piece))))),

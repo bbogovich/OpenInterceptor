@@ -468,3 +468,92 @@ fn an_unsaved_mission_is_checked_and_compared_without_being_written() {
     assert!(compared[0].rows.iter().any(|r| r.changed && r.new.as_ref().is_some_and(|n| n.1.contains("nothing_such"))));
     std::fs::remove_dir_all(&root).unwrap();
 }
+
+/// The Campaign page's changes reach the file and come back, comments kept, and each change
+/// is one step to undo.
+#[test]
+fn every_key_of_an_offer_is_written_read_back_and_undone() {
+    use offer::{By, Key, Lists};
+    let (root, base, pack) = small("offer");
+    let mut library = open(&root, &base, &pack);
+    let lists =
+        Lists { vocabulary: condition::Vocabulary { campaign: true, ..Default::default() }, ..Default::default() };
+    // Each way with every key that belongs to it, and what to type for each.
+    let typed = |key: Key| match key {
+        Key::Every => "8d",
+        Key::Chance => "40%",
+        Key::FromMonth => "2",
+        Key::ToMonth => "8",
+        Key::Requires => "day >= 3 and money > 100",
+        Key::Research => "heat_ray, deflector",
+        Key::Items => "nova_bomb",
+        Key::Craft | Key::Pilots => "2",
+        Key::Tech => "3",
+        Key::Lost => "never",
+        Key::Won => "again",
+        Key::Rest => "5d",
+        Key::CardTitle => "A card: chapter 1",
+        Key::CardText => "Words, {braces} and # marks.",
+        Key::Arc => "serial",
+        Key::Behind => "ch05",
+        Key::Waits | Key::Known => "yes",
+        Key::Faction => "dominion",
+        Key::Name => "Raiders",
+        Key::Sighted => "Something: coming",
+        Key::From => "umbra",
+        Key::Jumps => "3",
+        Key::To => "science_station",
+        Key::Speed => "180",
+        Key::EnRoute => "second",
+        Key::Strikes => "no",
+        Key::Stays => "6d",
+    };
+    let mut doc = Doc::open(&library, "first").unwrap();
+    for by in [By::Contact, By::Place, By::Message, By::Chapter] {
+        let (changes, _) = offer::change_way(&doc.effective(&library), Some(by));
+        doc.set_all(&library, &changes);
+        // (`from` and `jumps` exclude each other, so one of them is checked by itself.)
+        // (A value equal to its default is not written, so every sample differs from it; a chapter
+        // that was won has no other value than the default.)
+        let won = |k: Key| by == By::Chapter && k == Key::Won;
+        let keys: Vec<Key> = offer::KEYS.into_iter().filter(|&k| k.applies(by) && k != Key::From && !won(k)).collect();
+        for &key in &keys {
+            let changes = offer::set(&doc.effective(&library), "first", &lists, key, typed(key)).unwrap();
+            doc.set_all(&library, &changes);
+        }
+        assert!(doc.problems().is_empty(), "{:?}", doc.problems());
+        doc.save(&mut library).unwrap();
+        library = open(&root, &base, &pack);
+        let read = Doc::open(&library, "first").unwrap().effective(&library);
+        assert_eq!(offer::way(&read), Ok(Some(by)));
+        for &key in &keys {
+            assert_eq!(offer::text(&read, key).as_deref(), Some(typed(key)), "{by:?} {key:?}");
+        }
+        doc = Doc::open(&library, "first").unwrap();
+    }
+    let changes = offer::set(&doc.effective(&library), "first", &lists, Key::Rest, "4d").unwrap();
+    doc.set_all(&library, &changes);
+    doc.undo();
+    assert!(!doc.dirty(), "one change, one step");
+    let changes = offer::change_way(&doc.effective(&library), Some(By::Contact)).0;
+    doc.set_all(&library, &changes);
+    let changes = offer::set(&doc.effective(&library), "first", &lists, Key::From, "umbra").unwrap();
+    doc.set_all(&library, &changes);
+    doc.save(&mut library).unwrap();
+    let written = file(root.join("mods").join(&pack.id).join(library.file_of("first").unwrap()));
+    assert!(written.contains("# Who comes."), "the mission's comments stay:\n{written}");
+    assert!(written.contains("from: umbra"), "{written}");
+    // A text named by a key keeps the key and gets the new words.
+    let mut doc = Doc::open(&library, "first").unwrap();
+    doc.set(&library, &["offer", "approach", "sighted"], text("@chat.hello"));
+    assert_eq!(offer::text(&offer::resolved(&doc, &library), Key::Sighted).as_deref(), Some("Hello."));
+    let changes = offer::set(&offer::resolved(&doc, &library), "first", &lists, Key::Sighted, "Look out").unwrap();
+    offer::apply(&mut doc, &library, &changes);
+    assert_eq!(value(&doc, &library, &["offer", "approach", "sighted"]).as_deref(), Some("@chat.hello"));
+    assert_eq!(doc.text(&library, &["offer", "approach", "sighted"]).words, "Look out");
+    // Taking the offer away leaves no trace of it.
+    let mut doc = Doc::open(&library, "first").unwrap();
+    let changes = offer::change_way(&doc.effective(&library), None).0;
+    doc.set_all(&library, &changes);
+    assert_eq!(doc.own().get("offer"), None);
+}

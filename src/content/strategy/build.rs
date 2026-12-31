@@ -156,6 +156,7 @@ impl StrategyDef {
             probes: ProbesDef::parse(global("probes")),
             reports: reports::parse(&src, errors),
             prisoners: PrisonersDef::parse(global("prisoners"), errors),
+            offers: Vec::new(), // (`offers::settle` hands them over)
         };
         def.check(errors);
         Some(def)
