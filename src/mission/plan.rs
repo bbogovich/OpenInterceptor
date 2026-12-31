@@ -317,9 +317,12 @@ impl Plan {
                 .enumerate()
                 .map(|(k, f)| {
                     let target = Target::Field { mines, index: (!single).then_some(k) };
-                    let mut s = stand(target, format!("{what} x{}", f.count), f.center);
+                    // One that lies around a role is drawn round its first member.
+                    let host = f.around.as_ref().and_then(|r| run.places_of(&w, r).next());
+                    let centre = host.unwrap_or(Vec3::ZERO) + f.center;
+                    let mut s = stand(target, format!("{what} x{}", f.count), centre);
                     s.radius = f.radius;
-                    s.stands = Some(Stands { origin: start, centre: f.center, by_lot: false });
+                    s.stands = Some(Stands { origin: start, centre, by_lot: false });
                     s
                 })
                 .collect::<Vec<_>>()

@@ -602,9 +602,12 @@ missions:
     player: {class: choose}
     # Where help comes from: the first two for the squadrons, the third for the carrier.
     jump_points: [{distance: 4.5km, from: ring, bearing: [70, 5]}, {distance: 4.5km, from: ring, bearing: [-70, -5]}, {distance: 4km, from: ring, bearing: [0, 8]}]
-    # Laser mines all round the ring (the centre is the ring's place): its scholars work among them.
+    # Laser mines all round the ring (the centre is the ring's place): its scholars work among them,
+    # and each has a thicker cluster of its own.
     hazards:
       minefield: {class: laser_mine, count: {per_level: [36, 42, 48, 54]}, radius: 3km, center: [-520, 175, -4970]}
+      minefields:
+        - {class: laser_mine, around: scholars, count: {per_level: [6, 8, 10, 12]}, radius: 900m}
     roles:
       # Not meant to be shot down (rules/probes.yaml): the wingmen do not even try.
       ring: {class: dominion_resonator, ai: idle, spare: "time >= 0", at: {distance: 5km, bearing: [6, 2]}}
@@ -624,8 +627,15 @@ missions:
         goal: {guard: ring, respond: 2.5km, leash: 3km}
         count: {per_level: [2, 3, 3, 4]}
         at: {distance: 500m, from: ring, bearing: random, spread: 200m}
-      # The first research ship lost, or stopped, calls the saucers, three waves of them; the
-      # second the frigates; and the third the carrier, which is after the Guard's craft.
+      # Every research ship has robots of its own, which stay with it.
+      escorts:
+        class: robot_sentinel
+        goal: {guard: scholars, respond: 1.5km, leash: 2km}
+        count: {per_level: [3, 6, 6, 9]}
+        at: {from: scholars, each: yes, distance: 250m, bearing: random, spread: 120m}
+      # The first research ship hurt calls the saucers, three waves of them; the second the
+      # frigates; and the third the carrier, which is after the Guard's craft. Always in this
+      # order and never two at once, also when all three are hit in the same moment.
       saucers:
         class: [scout_saucer, raider_saucer, raider_saucer]
         flight: true
@@ -634,21 +644,23 @@ missions:
         # The sentinels already fill the places of those who may be after the player at a time, so
         # the saucers are sent for the player by name, and no wingman draws them off (respond).
         goal: {attack: player, respond: 0m}
-        arrive: "members(scholars) - active(scholars) >= 1"
+        arrive: "hurt(scholars, 90%) >= 1"
         at: {jump_point: other, from: ring, spread: 200m}
       frigates:
         class: dominion_frigate
         ai: enemy
         surprise: true
         count: 2
-        arrive: "members(scholars) - active(scholars) >= 2"
+        arrive: "hurt(scholars, 90%) >= 2 and arrived(saucers)"
+        delay: 10s
         at: {jump_point: 3, from: ring, spread: 700m}
       carrier:
         class: dominion_carrier
         behaviour: carrier_hunt
         ai: enemy
         surprise: true
-        arrive: "members(scholars) - active(scholars) >= 3"
+        arrive: "hurt(scholars, 90%) >= 3 and arrived(frigates)"
+        delay: 10s
         at: {jump_point: 3, from: ring}
     waves:
       - {role: saucers, when: gone(saucers), after: 20s, times: 2}
@@ -671,7 +683,7 @@ missions:
       lose: [score(experiment_done)]
     chatter:
       - {when: "time > 2s", line: "@chat.ring_seen", speaker: guard_pilot}
-      - {when: "near(ring, 4.3km)", line: "@chat.ring_mines", speaker: guard_pilot}
+      - {when: "near(ring, 4.6km)", line: "@chat.ring_mines", speaker: guard_pilot}
       - {when: arrived(saucers), line: "@chat.ring_help", speaker: guard_pilot}
       - {when: arrived(frigates), line: "@chat.ring_frigates", speaker: guard_pilot}
       - {when: arrived(carrier), line: "@chat.ring_carrier", speaker: guard_pilot}

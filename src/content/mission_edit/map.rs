@@ -298,6 +298,7 @@ pub fn properties(mission: &Node, target: &Target, names: &Names) -> Vec<Prop> {
             prop("Centre", &["center"], vec3, "0, 0, 0", typed()),
             prop("Spin", &["spin"], Ty::Num, "4", typed()),
             prop("Faction", &["faction"], Ty::Name, "class's own", choice(&names.factions, &["class's own"])),
+            prop("Around each", &["around"], Ty::Name, "nobody", choice(&roles(mission), &["nobody"])),
         ],
         Target::Hole => vec![
             prop("Position", &["position"], vec3, "0, 0, 0", typed()),

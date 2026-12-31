@@ -185,7 +185,7 @@ text:
   debrief.mining.draw: "Some of the ore is on its way to the Regent's yards, but the rest is not."
   debrief.mining.lose: "The harvesters are gone, and the best of the field with them."
   mission.strange_ring.name: "The humming ring"
-  mission.strange_ring.brief: "Every radio in the sector hums the same note. It comes from a great ring in a nebula pocket, with Dominion research ships circling it, robots on guard, and laser mines all round. We do not know what it does, but it will be ready in ten minutes. The ring itself shrugs off anything we have, but without its scholars the work stands still: put every research ship out of action, and buy us some time. Shoot yourselves a way through the mines, and do not go alone: the scholars will call for help."
+  mission.strange_ring.brief: "Every radio in the sector hums the same note. It comes from a great ring in a nebula pocket, with Dominion research ships circling it, robots guarding the ring and every ship, and laser mines all round, thickest about the ships. We do not know what it does, but it will be ready in ten minutes. The ring itself shrugs off anything we have, but without its scholars the work stands still: put every research ship out of action, and buy us some time. Shoot yourselves a way through the mines, and do not go alone: the scholars will call for help as soon as one of them is hurt."
   chat.ring_seen: "What in blazes is that? My compass is spinning. Ten minutes, control says."
   chat.ring_mines: "Laser mines, all around the ring! Clear a way in, or they'll cut us to ribbons!"
   chat.ring_help: "They're calling for help. Saucers coming in, and I'll bet they aren't the last!"

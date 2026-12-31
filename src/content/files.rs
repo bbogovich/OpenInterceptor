@@ -800,6 +800,7 @@ fn mission_fields() -> Vec<Field> {
                 "[yaw, pitch] in degrees from straight ahead, or random",
             ),
             f("from", name(), "a role to place it relative to (default: the player's start)"),
+            f("each", Ty::Bool, "with from: each member is placed by one member of that role, in turn, not all by their middle"),
             f("spread", dist(), "how far apart the members are (default 120m)"),
             f("hangar", name(), "it comes out of the hangar of this role's ship, instead of the rest"),
             f(

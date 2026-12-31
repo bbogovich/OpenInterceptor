@@ -1008,10 +1008,11 @@ mod tests {
         }
     }
 
-    /// The humming ring: the first research ship lost brings saucers in three waves, the second two
-    /// frigates, the third a carrier - and the victory, but not yet the end.
+    /// The humming ring: the first research ship hurt brings saucers in three waves, the second
+    /// two frigates, the third a carrier. The victory comes only with all three out of action,
+    /// and is not yet the end.
     #[test]
-    fn each_research_ship_lost_calls_stronger_help() {
+    fn each_research_ship_hurt_calls_stronger_help() {
         let c = content("cadet");
         let (mut w, mut run) = battle(&c, "strange_ring");
         // The player and the wing look on, and nobody can hurt them.
@@ -1019,6 +1020,10 @@ mod tests {
             if let Some(s) = w.get_mut(id) {
                 (s.hull, s.alive) = (0.0, false);
             }
+        };
+        let hurt = |w: &mut World, id, share: f32| {
+            let whole = w.rules.ship(w.get(id).unwrap().class).hull;
+            w.get_mut(id).unwrap().hull = whole * share;
         };
         let fly = |w: &mut World, run: &mut crate::mission::MissionRun, seconds: f32| {
             for _ in 0..(seconds / TICK) as usize {
@@ -1033,10 +1038,15 @@ mod tests {
         assert_eq!(scholars.len(), 3);
         let count = |run: &crate::mission::MissionRun, r: &str| members(run, r).len();
         let came = |run: &crate::mission::MissionRun| ["saucers", "frigates", "carrier"].map(|r| count(run, r));
+        hurt(&mut w, scholars[0], 0.95);
         fly(&mut w, &mut run, 20.0);
-        assert_eq!(came(&run), [0, 0, 0], "nobody has called yet");
+        assert_eq!(came(&run), [0, 0, 0], "a scratch is nothing to call for");
+        hurt(&mut w, scholars[0], 0.85);
+        fly(&mut w, &mut run, 20.0);
+        assert_eq!(came(&run), [2, 0, 0]);
+        // Destroyed after it was hurt, it is still one, not two.
         kill(&mut w, scholars[0]);
-        fly(&mut w, &mut run, 20.0);
+        fly(&mut w, &mut run, 30.0);
         assert_eq!(came(&run), [2, 0, 0]);
         // Three waves, and no fourth.
         for wave in [4, 6, 6] {
@@ -1046,14 +1056,16 @@ mod tests {
             fly(&mut w, &mut run, 40.0);
             assert_eq!(count(&run, "saucers"), wave);
         }
-        kill(&mut w, scholars[1]);
-        fly(&mut w, &mut run, 20.0);
+        hurt(&mut w, scholars[1], 0.85);
+        fly(&mut w, &mut run, 30.0);
         assert_eq!((came(&run), run.secured), ([6, 2, 0], false));
+        hurt(&mut w, scholars[2], 0.85);
+        fly(&mut w, &mut run, 30.0);
+        assert_eq!((came(&run), run.secured), ([6, 2, 1], false), "all have come, and two still work");
+        kill(&mut w, scholars[1]);
         kill(&mut w, scholars[2]);
         fly(&mut w, &mut run, 0.5);
         assert!(run.secured && w.jump_free.is_none(), "won, and out by a jump point only");
-        fly(&mut w, &mut run, 20.0);
-        assert_eq!(came(&run), [6, 2, 1]);
         assert!(run.debrief.is_none(), "the carrier is still there");
         for r in ["carrier", "frigates"] {
             for m in members(&run, r) {
@@ -1062,6 +1074,55 @@ mod tests {
         }
         fly(&mut w, &mut run, 2.0);
         assert_eq!(run.debrief.as_ref().map(|d| d.result.as_str()), Some("win"));
+    }
+
+    /// All three research ships hurt in the same moment: the help still comes one after the other.
+    #[test]
+    fn the_rings_help_keeps_its_order() {
+        let c = content("ranger");
+        let (mut w, mut run) = battle(&c, "strange_ring");
+        for m in members(&run, "scholars") {
+            w.get_mut(m).unwrap().hull *= 0.5;
+        }
+        let mut when = [None; 3];
+        for _ in 0..(60.0 / TICK) as usize {
+            hold_fire(&mut w);
+            w.get_mut(run.player).unwrap().hull = 1e9;
+            w.step();
+            run.update(&mut w);
+            for (k, r) in ["saucers", "frigates", "carrier"].iter().enumerate() {
+                if when[k].is_none() && !members(&run, r).is_empty() {
+                    when[k] = Some(w.time);
+                }
+            }
+        }
+        let [a, b, c] = when.map(|t| t.expect("all three come"));
+        assert!(b - a > 8.0 && c - b > 8.0, "{a} {b} {c}");
+    }
+
+    /// Every research ship has robots beside it, which stay with it.
+    #[test]
+    fn every_research_ship_has_its_own_escort() {
+        for (level, each) in [("cadet", 1), ("ranger", 2)] {
+            let c = content(level);
+            let (mut w, mut run) = battle(&c, "strange_ring");
+            let near = |w: &World, run: &crate::mission::MissionRun, reach: f32| -> Vec<usize> {
+                let at = |m: &crate::sim::ShipId| w.get(*m).unwrap().position;
+                let robots = members(run, "escorts");
+                let by = |s: &crate::sim::ShipId| robots.iter().filter(|r| at(r).distance(at(s)) < reach).count();
+                members(run, "scholars").iter().map(by).collect()
+            };
+            assert_eq!(near(&w, &run, 500.0), vec![each; 3], "{level}");
+            // (The player stays away, so that nobody has anybody to meet.)
+            for _ in 0..(20.0 / TICK) as usize {
+                hold_fire(&mut w);
+                let me = w.get_mut(run.player).unwrap();
+                (me.hull, me.position) = (1e9, glam::Vec3::Z * 6000.0);
+                w.step();
+                run.update(&mut w);
+            }
+            assert_eq!(near(&w, &run, 1500.0), vec![each; 3], "{level}: after 20 s");
+        }
     }
 
     /// Over a planet nobody who flies on wings stops in the air: attacking a battery on the ground
@@ -1296,7 +1357,7 @@ mod tests {
         }
         for k in 0..(90.0 / TICK) as usize {
             // (Every enemy craft gone at once, each time some come: the emptiest it can be.)
-            for name in ["sentinels", "saucers", "frigates", "carrier"] {
+            for name in ["sentinels", "escorts", "saucers", "frigates", "carrier"] {
                 for m in members(&run, name) {
                     if let Some(s) = w.get_mut(m) {
                         s.alive = false;
@@ -1320,7 +1381,7 @@ mod tests {
     /// them. The mines shoot at the Guard, never at their own, and one of them alone is no danger.
     #[test]
     fn laser_mines_guard_the_humming_ring_on_every_side() {
-        for (level, count) in [("cadet", 36), ("ranger", 42)] {
+        for (level, count) in [("cadet", 36 + 3 * 6), ("ranger", 42 + 3 * 8)] {
             let c = content(level);
             let (mut w, run) = battle(&c, "strange_ring");
             let ring = w.get(members(&run, "ring")[0]).unwrap().position;
@@ -1331,7 +1392,7 @@ mod tests {
                 .collect();
             assert_eq!(mines.len(), count, "{level}");
             let from_ring: Vec<glam::Vec3> = mines.iter().map(|m| w.get(*m).unwrap().position - ring).collect();
-            assert!(from_ring.iter().all(|d| d.length() < 3050.0), "the ball is centred on the ring");
+            assert!(from_ring.iter().all(|d| d.length() < 3900.0), "the ball is centred on the ring");
             // On every side: some in each of the eight corners of space.
             for corner in 0..8 {
                 let on = |d: &&glam::Vec3| {
@@ -1352,14 +1413,15 @@ mod tests {
             // Each has mines about it that reach whoever comes for it (their rays go 1.2 km).
             for s in &scholars {
                 let near = mines.iter().filter(|m| w.get(**m).unwrap().position.distance(*s) < 1100.0).count();
-                assert!(near >= 2, "{level}: {near} mines about the scholar at {s}");
+                assert!(near >= 6, "{level}: {near} mines about the scholar at {s}");
             }
             if level != "cadet" {
                 continue;
             }
             // A craft that waits beside one is shot at; the scholars are not.
             let hull: Vec<f32> = members(&run, "scholars").iter().map(|s| w.get(*s).unwrap().hull).collect();
-            for m in members(&run, "sentinels").into_iter().chain(members(&run, "wing")) {
+            let robots = members(&run, "sentinels").into_iter().chain(members(&run, "escorts"));
+            for m in robots.chain(members(&run, "wing")) {
                 w.get_mut(m).unwrap().alive = false;
             }
             let me = run.player;

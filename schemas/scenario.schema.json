@@ -19,7 +19,8 @@
               "radius": {"description": "the sphere they are scattered in", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
               "center": {"description": "the sphere's centre [x, y, z], metres", "type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
               "spin": {"description": "largest turn rate, degrees per second", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
-              "faction": {"description": "their faction (default: the class's own)", "type": "string", "pattern": "^[a-z0-9_.-]+$"}
+              "faction": {"description": "their faction (default: the class's own)", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+              "around": {"description": "in the lists of a mission: one such field round each member of this role; center: is then measured from it", "type": "string", "pattern": "^[a-z0-9_.-]+$"}
             }}},
         "minefields": {"description": "further minefields", "type": "array", "items": {"type": "object", "additionalProperties": false, "properties": {
               "class": {"description": "the mine class (kind: mine)", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
@@ -27,7 +28,8 @@
               "radius": {"description": "the sphere they are scattered in", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
               "center": {"description": "the sphere's centre [x, y, z], metres", "type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
               "spin": {"description": "largest turn rate, degrees per second", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
-              "faction": {"description": "their faction (default: the class's own)", "type": "string", "pattern": "^[a-z0-9_.-]+$"}
+              "faction": {"description": "their faction (default: the class's own)", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+              "around": {"description": "in the lists of a mission: one such field round each member of this role; center: is then measured from it", "type": "string", "pattern": "^[a-z0-9_.-]+$"}
             }}},
         "asteroids": {"description": "an asteroid field", "type": "object", "additionalProperties": false, "properties": {
             "class": {"description": "the asteroid object class", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
@@ -35,7 +37,8 @@
             "radius": {"description": "the sphere they are scattered in", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
             "center": {"description": "the sphere's centre [x, y, z], metres", "type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
             "spin": {"description": "largest turn rate, degrees per second", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
-            "faction": {"description": "their faction (default: the class's own)", "type": "string", "pattern": "^[a-z0-9_.-]+$"}
+            "faction": {"description": "their faction (default: the class's own)", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+            "around": {"description": "in the lists of a mission: one such field round each member of this role; center: is then measured from it", "type": "string", "pattern": "^[a-z0-9_.-]+$"}
           }},
         "minefield": {"description": "a minefield", "type": "object", "additionalProperties": false, "properties": {
             "class": {"description": "the mine class (kind: mine)", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
@@ -43,7 +46,8 @@
             "radius": {"description": "the sphere they are scattered in", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
             "center": {"description": "the sphere's centre [x, y, z], metres", "type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
             "spin": {"description": "largest turn rate, degrees per second", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
-            "faction": {"description": "their faction (default: the class's own)", "type": "string", "pattern": "^[a-z0-9_.-]+$"}
+            "faction": {"description": "their faction (default: the class's own)", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+            "around": {"description": "in the lists of a mission: one such field round each member of this role; center: is then measured from it", "type": "string", "pattern": "^[a-z0-9_.-]+$"}
           }},
         "black_hole": {"description": "a black hole", "type": "object", "additionalProperties": false, "properties": {
             "position": {"description": "where it is [x, y, z], metres", "type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},

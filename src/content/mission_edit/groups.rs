@@ -465,6 +465,7 @@ pub fn rows(mission: &Node, role: &str, lists: &Lists) -> Vec<Row> {
     }
     let others: Vec<String> = map::roles(mission).into_iter().filter(|r| !r.eq_ignore_ascii_case(role)).collect();
     row(&mut out, Arrival, "Measured from", &["at", "from"], "player", choice("player", &others));
+    row(&mut out, Arrival, "One by each", &["at", "each"], "no", Control::Choice(vec!["no".into(), "yes".into()]));
     row(&mut out, Arrival, "Distance", &["at", "distance"], "0m", part(Unit::Distance));
     let bearing = Ty::Either(Box::new(Ty::Enum(&["random"])), Box::new(Ty::Numbers(2)));
     row(&mut out, Arrival, "Bearing", &["at", "bearing"], "0, 0", typed(bearing));
@@ -589,9 +590,9 @@ pub fn check_name(mission: &Node, old: Option<&str>, name: &str, levels: &[Strin
 }
 
 /// Keys whose values are names of groups.
-const NAME_KEYS: [&str; 20] = [
+const NAME_KEYS: [&str; 21] = [
     "of", "from", "hangar", "home", "powers", "escort", "attack", "guard", "take", "to", "role", "cargo", "guards",
-    "aboard", "shuttles", "ships", "boarders", "rescue", "avengers", "about",
+    "aboard", "shuttles", "ships", "boarders", "rescue", "avengers", "about", "around",
 ];
 /// Keys whose values are conditions.
 const CONDITION_KEYS: [&str; 13] = [

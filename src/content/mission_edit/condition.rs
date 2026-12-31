@@ -54,7 +54,7 @@ pub fn takes(query: &str) -> Option<Takes> {
     let q = battle::QUERIES.iter().find(|q| q.name == query)?;
     Some(match (query, q.args.len()) {
         ("random", _) => Takes::Amount,
-        ("near", _) => Takes::GroupAndAmount,
+        ("near" | "hurt", _) => Takes::GroupAndAmount,
         ("distance", _) => Takes::TwoGroups,
         (_, 0) if NOTHING.contains(&query) => Takes::Nothing,
         (_, 1) => Takes::Group,
@@ -199,6 +199,7 @@ impl Vocabulary {
         let amount = match (amount, query) {
             (false, _) => "",
             (true, "near") => "2km",
+            (true, "hurt") => "90%",
             (true, _) => "50%",
         };
         let compare = self.counts(query).then(|| {

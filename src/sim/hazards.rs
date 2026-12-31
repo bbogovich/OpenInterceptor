@@ -145,6 +145,7 @@ mod tests {
             center: Vec3::new(0.0, 0.0, -5000.0),
             spin: 6.0,
             faction: None,
+            around: None,
         }
     }
 

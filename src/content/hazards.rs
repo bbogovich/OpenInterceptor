@@ -33,6 +33,9 @@ pub struct Scatter {
     pub spin: f32,
     /// Faction id, or `None` for the class's own.
     pub faction: Option<String>,
+    /// One such field round each member of this role (`minefields:` and `asteroid_fields:` of a
+    /// mission); `center` is then measured from the member.
+    pub around: Option<String>,
 }
 
 /// A black hole: pulls every craft and missile in, and destroys what crosses `radius`.
@@ -81,6 +84,7 @@ impl Hazards {
                 center: vec3(s, "center")?,
                 spin: s.num("spin").unwrap_or(4.0).max(0.0),
                 faction: s.str("faction").map(str::to_string),
+                around: s.str("around").map(str::to_string),
             })
         };
         let scatter = |k: &str, count: u32, radius: f32| g.node(k).map(|n| field(n, k, count, radius)).transpose();
@@ -89,6 +93,11 @@ impl Hazards {
             let list = n.as_seq().ok_or(format!("hazards.{k}: needs a list"))?;
             list.iter().map(|n| field(n, k, count, radius)).collect()
         };
+        for k in ["asteroids", "minefield"] {
+            if g.node(k).is_some_and(|n| Get(n).str("around").is_some()) {
+                return Err(format!("hazards.{k}: around: belongs in the list, minefields: or asteroid_fields:"));
+            }
+        }
         let black_hole = match g.node("black_hole").map(Get) {
             Some(b) => Some(BlackHole {
                 position: vec3(b, "position")?,
@@ -109,6 +118,11 @@ impl Hazards {
         })
     }
 
+    /// The roles some of the fields lie around.
+    pub fn around(&self) -> impl Iterator<Item = &str> {
+        self.asteroid_fields.iter().chain(&self.minefields).filter_map(|s| s.around.as_deref())
+    }
+
     /// The class ids the hazards place (for checking against the rules).
     pub fn classes(&self) -> impl Iterator<Item = &str> {
         let single = self.asteroids.iter().chain(self.minefield.iter());
@@ -126,6 +140,7 @@ pub fn schema() -> Ty {
             f("center", Ty::Numbers(3), "the sphere's centre [x, y, z], metres"),
             f("spin", Ty::Num, "largest turn rate, degrees per second"),
             f("faction", Ty::Name, "their faction (default: the class's own)"),
+            f("around", Ty::Name, "in the lists of a mission: one such field round each member of this role; center: is then measured from it"),
         ])
     };
     let list = |what| Ty::List(Box::new(scatter(what)));
@@ -172,6 +187,10 @@ mod tests {
         assert_eq!(h.classes().collect::<Vec<_>>(), vec!["rock"]);
         let bad = yaml::parse("minefield: {count: 3}\n").unwrap();
         assert!(Hazards::parse(Get(&bad)).unwrap_err().contains("needs a class"));
+        let round = yaml::parse("minefields: [{class: m, around: haulers}]\n").unwrap();
+        assert_eq!(Hazards::parse(Get(&round)).unwrap().around().collect::<Vec<_>>(), vec!["haulers"]);
+        let bad = yaml::parse("minefield: {class: m, around: haulers}\n").unwrap();
+        assert!(Hazards::parse(Get(&bad)).unwrap_err().contains("minefields:"));
         let bad = yaml::parse("black_hole: {position: [1, 2]}\n").unwrap();
         assert!(Hazards::parse(Get(&bad)).is_err());
     }

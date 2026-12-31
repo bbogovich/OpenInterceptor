@@ -22,6 +22,7 @@
 //! battle conditions are evaluated through [`BattleCx`], which implements the script
 //! language's [`Context`] trait for this battle.
 
+use crate::content::hazards::{Hazards, Scatter};
 use crate::content::mission::{bearing_dir, bearing_of, Arrival, JumpWay, MissionDef, RoleDef};
 use crate::content::rules::{MissileId, ShipKind};
 use crate::content::scenario::{AiRole, Placement, Scenario};
@@ -324,6 +325,16 @@ impl Context for BattleCx<'_> {
             id::JUMPED => b(self.run.jumped),
             id::GONE => b(role(args[0]).is_some_and(|r| r.arrived && r.at_work(w) == 0)),
             id::ACTIVE => n(role(args[0]).map_or(0.0, |r| r.at_work(w) as f32)),
+            // Whoever is out of the fight counts too: a ship destroyed after it was hurt must not
+            // make the number fall again, or what waits for the second would wait for the third.
+            id::HURT => n(role(args[0]).map_or(0.0, |r| {
+                let sound = |m: &&ShipId| {
+                    w.get(**m).is_some_and(|s| {
+                        !s.disabled && !s.yielded && s.hull / w.rules.ship(s.class).hull.max(1.0) >= args[1]
+                    })
+                };
+                (r.members.len() - r.members.iter().filter(sound).count()) as f32
+            })),
             id::STOLEN => n(role(args[0]).map_or(0.0, |r| r.stolen.len() as f32)),
             id::STRANDED => n(role(args[0]).map_or(0.0, |r| r.stranded(w).len() as f32)),
             id::RETAKEN => n(role(args[0]).map_or(0.0, |r| r.retaken.len() as f32)),
@@ -515,8 +526,33 @@ impl MissionRun {
         run.jump_points(&mut w);
         run.place_objects(&mut w)?;
         // Hazards last, so the asteroids and mines keep clear of every craft placed.
-        w.apply_hazards(&def.hazards)?;
+        w.apply_hazards(&run.laid(&w, &def.hazards))?;
         Ok((w, run))
+    }
+
+    /// `h` with every field that lies `around:` a role turned into one field for each of its
+    /// members, which stand in the world by now.
+    fn laid(&self, w: &World, h: &Hazards) -> Hazards {
+        let spread = |list: &[Scatter]| -> Vec<Scatter> {
+            list.iter()
+                .flat_map(|f| match &f.around {
+                    None => vec![f.clone()],
+                    // (`Scatter { center, ..f.clone() }`: a copy of `f` with another centre.)
+                    Some(role) => {
+                        let places = self.places_of(w, role);
+                        places.map(|at| Scatter { center: at + f.center, around: None, ..f.clone() }).collect()
+                    }
+                })
+                .collect()
+        };
+        Hazards { asteroid_fields: spread(&h.asteroid_fields), minefields: spread(&h.minefields), ..h.clone() }
+    }
+
+    /// Where the members of the role called `name` are.
+    fn places_of<'a>(&'a self, w: &'a World, name: &str) -> impl Iterator<Item = Vec3> + 'a {
+        let role = self.def.roles.iter().position(|r| r.name == name);
+        let members = role.map_or(&[][..], |r| &self.roles[r].members);
+        members.iter().filter_map(|m| w.get(*m)).map(|s| s.position)
     }
 
     /// The battle before anything but the player is in it. [`MissionRun::start`] goes on from
@@ -905,6 +941,12 @@ impl MissionRun {
             },
             None => None,
         };
+        // `each: yes`: shared out among the members of the role they are placed by. Without any
+        // left they come as if it were not written.
+        let hosts: Vec<Vec3> = match at.from.filter(|_| at.each && port.is_none()) {
+            Some(r) => self.roles[r].members.iter().filter_map(|m| w.get(*m)).map(|s| s.position).collect(),
+            None => Vec::new(),
+        };
         let centre = port.map_or_else(|| self.arrival_point(w, &at), |(_, mouth, _)| mouth);
         // Face the player's start (or, if placed on it, straight ahead).
         let look = (self.def.player_position - centre).normalize_or(Vec3::NEG_Z);
@@ -937,7 +979,13 @@ impl MissionRun {
             w.groups.push(Vec::new());
         }
         for k in 0..n {
-            let offset = (k as f32 - (n as f32 - 1.0) * 0.5) * at.spread;
+            // Its number among those who stand together, and how many they are: the whole role,
+            // or the ones with the same host (the first hosts have one more if it does not divide).
+            let (nth, together) = match hosts.len() as u32 {
+                0 => (k, n),
+                h => (k / h, n / h + u32::from(k % h < n % h)),
+            };
+            let offset = (nth as f32 - (together as f32 - 1.0) * 0.5) * at.spread;
             // (The die is thrown for a settled role too, so that all that follows stays the same.)
             let any = ((next(&mut self.rng) * role.classes.len() as f32) as usize).min(role.classes.len() - 1);
             let class = match role.classes.get(k as usize).filter(|_| role.settled && count.is_none()) {
@@ -949,6 +997,15 @@ impl MissionRun {
             // is away from the player, not across the player's bow.)
             let own_side = if wingman { (centre - self.def.player_position).dot(side) } else { 0.0 };
             let way = if offset < 0.0 || own_side < 0.0 { -side } else { side };
+            let centre = match hosts.len() {
+                0 => centre,
+                h => {
+                    let bearing = at
+                        .bearing
+                        .unwrap_or_else(|| [next(&mut self.rng) * 360.0 - 180.0, next(&mut self.rng) * 40.0 - 20.0]);
+                    hosts[k as usize % h] + bearing_dir(bearing) * at.distance
+                }
+            };
             let position = match port {
                 // One behind the other, the first farthest out.
                 Some((_, mouth, out)) => {
@@ -1044,7 +1101,7 @@ impl MissionRun {
                     if let Some(goal) = self.goal_for(g, k as usize) {
                         state.goal = Some(goal);
                         if g.guard {
-                            state.offset = formation.slot(k as usize);
+                            state.offset = formation.slot(nth as usize);
                         }
                     }
                 }

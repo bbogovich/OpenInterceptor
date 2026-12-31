@@ -311,7 +311,13 @@ impl Scenario {
             starfield_seed: g.num("starfield_seed").unwrap_or(1.0) as u64,
             environment: g.str("environment").map(str::to_string),
             hazards: match g.node("hazards") {
-                Some(n) => super::hazards::Hazards::parse(Get(n))?,
+                Some(n) => {
+                    let h = super::hazards::Hazards::parse(Get(n))?;
+                    if h.around().next().is_some() {
+                        return Err("hazards: around: needs a mission's roles; a scenario has none".into());
+                    }
+                    h
+                }
                 None => Default::default(),
             },
             music: g.str("music").map(str::to_string),

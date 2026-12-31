@@ -125,7 +125,7 @@ fn count_words(node: &Node) -> Option<String> {
 }
 
 /// The keys of a wave's `at:` that the page knows.
-const AT_KEYS: [&str; 7] = ["hangar", "jump_point", "from", "distance", "bearing", "spread", "clear"];
+const AT_KEYS: [&str; 8] = ["hangar", "jump_point", "from", "each", "distance", "bearing", "spread", "clear"];
 
 /// Whether `at:` can be shown: a map with no value per level and nothing unknown.
 fn plain_at(node: &Node) -> bool {

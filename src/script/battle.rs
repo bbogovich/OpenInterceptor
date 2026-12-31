@@ -72,6 +72,7 @@ pub mod id {
     pub const BOARDABLE: u16 = 45;
     pub const DOCKING_FAILED: u16 = 46;
     pub const DISTANCE: u16 = 47;
+    pub const HURT: u16 = 48;
 }
 
 /// The battle context's queries (index = id above).
@@ -314,6 +315,12 @@ pub static QUERIES: &[QueryDef] = &[
         result: Type::Num,
         doc: "between the nearest members of two roles, m (very large while either is not there): distance(envoy, host) < 5km",
     },
+    QueryDef {
+        name: "hurt",
+        args: &[Arg::Num, Arg::Num],
+        result: Type::Num,
+        doc: "how many of the role have less than a share of their hull left, or are out of the fight (disabled, destroyed, away): hurt(haulers, 90%) >= 2",
+    },
 ];
 
 /// The battle schema for a mission: its role names and the campaign's difficulty level
@@ -381,6 +388,7 @@ mod tests {
             (id::BOARDABLE, "boardable"),
             (id::DOCKING_FAILED, "docking_failed"),
             (id::DISTANCE, "distance"),
+            (id::HURT, "hurt"),
         ];
         assert_eq!(names.len(), QUERIES.len());
         for (i, n) in names {

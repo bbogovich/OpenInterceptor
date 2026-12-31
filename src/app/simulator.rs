@@ -65,10 +65,12 @@ pub fn apply(def: &MissionDef, setup: &SimSetup, rules: &Ruleset) -> MissionDef 
     let mut h: Hazards = m.hazards.clone();
     let ahead = Vec3::new(0.0, 0.0, -4500.0);
     if let (true, Some(class)) = (setup.asteroids, asteroid) {
-        h.asteroids = Some(Scatter { class, count: 40, radius: 4500.0, center: ahead, spin: 6.0, faction: None });
+        h.asteroids =
+            Some(Scatter { class, count: 40, radius: 4500.0, center: ahead, spin: 6.0, faction: None, around: None });
     }
     if let (true, Some(class)) = (setup.minefield, mine) {
-        h.minefield = Some(Scatter { class, count: 20, radius: 2500.0, center: ahead, spin: 0.0, faction: None });
+        h.minefield =
+            Some(Scatter { class, count: 20, radius: 2500.0, center: ahead, spin: 0.0, faction: None, around: None });
     }
     if setup.black_hole {
         h.black_hole = Some(BlackHole { position: Vec3::new(0.0, -800.0, -9000.0), pull: 12.0, radius: 450.0 });

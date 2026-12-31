@@ -67,6 +67,8 @@ pub struct Arrival {
     pub bearing: Option<[f32; 2]>,
     /// The role it is placed relative to; `None` = the player's start.
     pub from: Option<usize>,
+    /// Each member is placed by one member of `from`, in turn, instead of all by their middle.
+    pub each: bool,
     /// How far apart the members spread, metres.
     pub spread: f32,
     /// Free space each member keeps, hull to hull, to every craft already there, metres.
@@ -99,6 +101,7 @@ impl Default for Arrival {
             distance: 0.0,
             bearing: Some([0.0, 0.0]),
             from: None,
+            each: false,
             spread: 120.0,
             clear: None,
             hangar: None,
@@ -652,6 +655,10 @@ fn arrival(g: Get, roles: &[String]) -> Result<Arrival, String> {
         None | Some("player") => None,
         Some(r) => Some(roles.iter().position(|x| x == r).ok_or(format!("at.from: unknown role '{r}'"))?),
     };
+    let each = g.bool("each").unwrap_or(false);
+    if each && from.is_none() {
+        return Err("at.each: needs from: with the role whose members they are placed by".into());
+    }
     Ok(Arrival {
         distance: g.qty("distance", Unit::Distance).unwrap_or(0.0).max(0.0),
         bearing: match g.str("bearing") {
@@ -662,6 +669,7 @@ fn arrival(g: Get, roles: &[String]) -> Result<Arrival, String> {
             },
         },
         from,
+        each,
         spread: g.qty("spread", Unit::Distance).unwrap_or(120.0).max(0.0),
         clear: g.qty("clear", Unit::Distance).map(|c| c.max(0.0)),
         hangar: match g.str("hangar") {
@@ -1096,6 +1104,23 @@ impl MissionDef {
                 return Err(format!("roles.{}.orders: return: needs to: or the role's home:", r.name));
             }
         }
+        let hazards = match g.node("hazards") {
+            Some(n) => {
+                let h = super::hazards::Hazards::parse(Get(n)).map_err(|e| format!("missions.{id}: {e}"))?;
+                // Hazards are laid once, at the start: whoever they lie around is there then.
+                for r in h.around() {
+                    match roles.iter().find(|x| x.name == r) {
+                        None => return Err(format!("missions.{id}: hazards: around: unknown role '{r}'")),
+                        Some(x) if x.arrive.is_some() => {
+                            return Err(format!("missions.{id}: hazards: around: '{r}' comes only later (arrive:)"))
+                        }
+                        Some(_) => {}
+                    }
+                }
+                h
+            }
+            None => Default::default(),
+        };
         Ok(MissionDef {
             id: id.to_string(),
             others: Vec::new(),
@@ -1136,10 +1161,7 @@ impl MissionDef {
             objects: ObjectDef::parse_list(g, classes)?,
             starfield_seed: g.num("starfield_seed").unwrap_or(1.0) as u64,
             environment: g.str("environment").map(str::to_string),
-            hazards: match g.node("hazards") {
-                Some(n) => super::hazards::Hazards::parse(Get(n)).map_err(|e| format!("missions.{id}: {e}"))?,
-                None => Default::default(),
-            },
+            hazards,
             sun: vec3(g, "sun", Vec3::new(-0.4, 0.45, -0.8)),
             order: g.num("order").unwrap_or(100.0) as i64,
             pack,
@@ -1266,6 +1288,7 @@ impl MissionDef {
                     bearing: Some([side, 0.0]),
                     // A ward that comes later is not there to stand beside.
                     from: ward.filter(|w| m.roles[*w].arrive.is_none()),
+                    each: false,
                     spread: 0.0,
                     clear: None,
                     hangar: None,
@@ -1306,6 +1329,7 @@ impl MissionDef {
                     distance: spacing * (k / 2 + 1) as f32,
                     bearing: Some([side, 0.0]),
                     from: None,
+                    each: false,
                     spread: 0.0,
                     clear: None,
                     hangar: None,
