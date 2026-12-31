@@ -520,8 +520,15 @@ fn modules_bases_purchases_and_manufacture() {
     assert_eq!(c.stock_of(plasma), 2, "200 work units each at 20 an hour");
     c.sell(&d, 0, d.item("laser").unwrap(), 5).unwrap();
     assert!(c.sell(&d, 0, d.item("laser").unwrap(), 1).is_err());
-    // A second base: within reach of a system with no base.
+    // A second base: within reach of a system with no base. Asking first orders nothing.
+    let (money, bases) = (c.money, c.bases.len());
+    let price = c.can_build_base(&d, 0, 1).unwrap();
+    assert_eq!((c.money, c.bases.len()), (money, bases), "only asked");
+    c.money = price - 1.0;
+    assert!(c.can_build_base(&d, 0, 1).unwrap_err().contains("costs"));
+    c.money = money;
     c.build_base(&d, 0, 1, "Outpost").unwrap();
+    assert_eq!(c.money, money - price);
     assert!(c.build_base(&d, 0, 1, "Again").is_err(), "one base per system");
 }
 

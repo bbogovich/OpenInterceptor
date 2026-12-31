@@ -528,6 +528,30 @@ mod tests {
     }
 
     #[test]
+    fn a_new_bases_star_is_asked_about_at_the_first_click() {
+        let (content, mut s) = screen();
+        let def = content.rules.strategy.as_ref().unwrap();
+        s.campaign.money = 1e7;
+        let star = |s: &StrategyScreen, id: &str| s.campaign.systems.iter().position(|x| x.id == id).unwrap();
+        let (ajax, home, far) = (star(&s, "ajax"), star(&s, "mercury_gate"), star(&s, "marrow"));
+        let click = |s: &mut StrategyScreen, sel| s.map_answer(def, [0.0, 0.0], sel, false, true);
+        s.placing = true;
+        // Beside the stars, at our own base and out of reach: no question, and still choosing.
+        for sel in [None, Some(Sel::System(home)), Some(Sel::System(far))] {
+            assert!(click(&mut s, sel));
+            assert!(s.confirm.is_none() && s.placing && !s.menu_open);
+        }
+        assert!(click(&mut s, Some(Sel::System(ajax))));
+        assert!(!s.menu_open, "the question, not the star's details");
+        assert_eq!(s.campaign.bases.len(), 1, "nothing is built before the answer");
+        let (text, act) = s.confirm.take().unwrap();
+        assert!(text.contains("Ajax") && text.contains("1,800,000"), "{text}");
+        s.act(def, act);
+        assert_eq!(s.campaign.bases.last().unwrap().system, ajax);
+        assert!(!s.placing, "the site is chosen");
+    }
+
+    #[test]
     fn leaving_a_page_with_goods_on_its_form_asks_first() {
         use crate::content::screens::UiAction;
         let (content, mut s) = screen();

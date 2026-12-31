@@ -431,6 +431,31 @@ impl StrategyScreen {
         Some(())
     }
 
+    /// A click on the map while a new base's site is chosen: asks whether to build at that
+    /// star, or says why no base can stand there. `false`: the campaign has several types of
+    /// base, so the star's own menu offers them.
+    pub(super) fn site_chosen(&mut self, def: &StrategyDef, found: Option<Sel>) -> bool {
+        let mut types = def.base_types.iter().enumerate().filter(|(_, t)| t.capital.is_none());
+        let (Some((t, bt)), None) = (types.next(), types.next()) else { return false };
+        // Whatever lies at a star (a mine, a probe, a squadron) stands for the star itself.
+        let Some(s) = found.and_then(|sel| self.system_of(def, sel)) else {
+            self.say("Click a star to build the new base there");
+            return true;
+        };
+        self.sel = Some(Sel::System(s));
+        self.system = Some(s);
+        match self.campaign.can_build_base(def, t, s) {
+            Ok(price) => {
+                let days = (bt.build_time / 24.0).ceil();
+                let place = &self.campaign.systems[s].name;
+                let text = format!("Build a {} at {place}?~Cost: ${}~Ready in {days:.0} days", bt.name, money(price));
+                self.confirm = Some((text, Act::NewBase(t, s)));
+            }
+            Err(why) => self.say(why),
+        }
+        true
+    }
+
     /// Whether the mouse is over the new base's box, whose clicks are not the map's.
     pub(super) fn over_site_box(&self, ui: &Ui, mouse: Vec2) -> bool {
         self.placing && side_box::area(ui, "new_base").is_some_and(|r| contains(r, mouse))

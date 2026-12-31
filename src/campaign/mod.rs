@@ -2188,8 +2188,9 @@ impl Campaign {
         def.map.base_reach <= 0.0 || !self.bases.iter().any(|b| b.ship.is_none()) || self.bases.iter().any(near)
     }
 
-    /// Orders a new base built in a system.
-    pub fn build_base(&mut self, def: &StrategyDef, base_type: usize, system: usize, name: &str) -> Result<(), String> {
+    /// Whether a new base of `base_type` can be ordered in a system now, and its price; the
+    /// error says why not. Nothing is ordered: the map asks this before it asks the player.
+    pub fn can_build_base(&mut self, def: &StrategyDef, base_type: usize, system: usize) -> Result<f64, String> {
         let bt = &def.base_types[base_type];
         if bt.capital.is_some() {
             return Err(format!("{} is bought, not built", bt.name));
@@ -2209,8 +2210,15 @@ impl Campaign {
         self.on_the_chart(def, system)?;
         let price = self.base_price(def, base_type);
         if self.money < price {
-            return Err(format!("A {} base costs {price:.0}; there is {:.0}", bt.name, self.money));
+            return Err(format!("A {} costs {price:.0}; there is {:.0}", bt.name, self.money));
         }
+        Ok(price)
+    }
+
+    /// Orders a new base built in a system.
+    pub fn build_base(&mut self, def: &StrategyDef, base_type: usize, system: usize, name: &str) -> Result<(), String> {
+        let price = self.can_build_base(def, base_type, system)?;
+        let bt = &def.base_types[base_type];
         self.money -= price;
         let ready_at = self.hours + bt.build_time as f64;
         let modules = self

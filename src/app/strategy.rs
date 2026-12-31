@@ -1631,7 +1631,12 @@ impl StrategyScreen {
                 self.base = i;
                 Ok(())
             }
-            Act::NewBase(t, s) => c.build_base(def, t, s, &format!("{} Station", c.systems[s].name)),
+            Act::NewBase(t, s) => {
+                let built = c.build_base(def, t, s, &format!("{} Station", c.systems[s].name));
+                // (Refused, the player may choose another star.)
+                self.placing &= built.is_err();
+                built
+            }
             Act::Research(t) => c.start_research(def, base, t),
             Act::Build(m) => c.build_module(def, base, m),
             Act::BuildAt(m, slot) => c.build_module_at(def, base, m, slot),
@@ -2234,6 +2239,9 @@ impl StrategyScreen {
         }
         if self.redirecting.is_some() {
             self.redirect_to(def, point, found);
+            return true;
+        }
+        if self.placing && set_mode && !def.map.box_clicks && self.site_chosen(def, found) {
             return true;
         }
         let Some(sel) = found else { return false };
