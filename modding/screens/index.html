@@ -9644,6 +9644,9 @@ downlinks (the modules named by <a href="../strategy/#research-and-research_mode
 <span class="nt">                   stop</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">textures/ui_stop_0.png</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">textures/ui_stop_1.png</span><span class="p p-Indicator">],</span><span class="nt"> stop_at</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">271</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">13</span><span class="p p-Indicator">],</span><span class="nt"> stop_tip</span><span class="p">:</span><span class="w"> </span><span class="s">"Stop</span><span class="nv"> </span><span class="s">the</span><span class="nv"> </span><span class="s">work</span><span class="nv"> </span><span class="s">at</span><span class="nv"> </span><span class="s">this</span><span class="nv"> </span><span class="s">base"</span><span class="p p-Indicator">}}</span>
 </code></pre></div>
 <p>A <code>stations</code> widget's <code>rect</code> is the first row. A click on a row makes that base the current one.</p>
+<p>With <code>rows: topics</code> (app 0.22.150) the rows are the topics the current base has in hand, for a campaign with
+<a href="../strategy/#several-topics-at-once-topics"><code>research_model.topics</code></a>. Each shows its name, the time left, its laboratories and
+its keys; a click on a row shows that topic. <code>default</code> uses this; its bases are chosen at the top of the screen.</p>
 <table>
 <thead>
 <tr>
@@ -9682,6 +9685,26 @@ downlinks (the modules named by <a href="../strategy/#research-and-research_mode
 <td><code>stop</code>, <code>stop_at</code>, <code>stop_tip</code></td>
 <td>none</td>
 <td><code>[up, pressed]</code>: stops that base's research.</td>
+</tr>
+<tr>
+<td><code>rows</code></td>
+<td><code>bases</code></td>
+<td><code>bases</code> or <code>topics</code>.</td>
+</tr>
+<tr>
+<td><code>text_width</code></td>
+<td>the row's</td>
+<td>How wide a row's texts can be; longer ones end in dots. <code>rows: topics</code> only.</td>
+</tr>
+<tr>
+<td><code>less</code>, <code>less_at</code>, <code>less_tip</code>; <code>more</code>, <code>more_at</code>, <code>more_tip</code></td>
+<td>none</td>
+<td>The keys that take a laboratory from a topic and give it one more: <code>[up, pressed]</code>, middle, hover help. <code>rows: topics</code> only.</td>
+</tr>
+<tr>
+<td><code>labs_at</code></td>
+<td><code>[0, 0]</code></td>
+<td>The middle of the number of laboratories. <code>rows: topics</code> only.</td>
 </tr>
 <tr>
 <td><code>picture_scale</code></td>

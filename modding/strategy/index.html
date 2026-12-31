@@ -5090,6 +5090,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#several-topics-at-once-topics" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Several topics at once: topics
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#a-second-topic-slots" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -5248,6 +5259,17 @@
     <span class="md-ellipsis">
       
         ambushes
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#craft_damage-battles-one-after-another" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        craft_damage: battles one after another
       
     </span>
   </a>
@@ -7638,6 +7660,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#several-topics-at-once-topics" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Several topics at once: topics
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#a-second-topic-slots" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7796,6 +7829,17 @@
     <span class="md-ellipsis">
       
         ambushes
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#craft_damage-battles-one-after-another" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        craft_damage: battles one after another
       
     </span>
   </a>
@@ -9122,7 +9166,19 @@ raises the alarm when one is wrecked. <code>default</code>: <code>links: researc
 <td><code>mode</code></td>
 <td><code>download</code> / <code>labs</code></td>
 <td><code>download</code></td>
-<td>How it is described: the original's downloads, or staff in labs. The rule is the same: each base works on <strong>one</strong> topic at a time.</td>
+<td>How it is described: the original's downloads, or staff in labs. The rule is the same: each base works on one topic at a time, or on as many as <code>topics</code> allows.</td>
+</tr>
+<tr>
+<td><code>topics</code></td>
+<td>number</td>
+<td>1</td>
+<td>App 0.22.150: how many topics a base can have in hand at once; see <a href="#several-topics-at-once-topics">below</a>.</td>
+</tr>
+<tr>
+<td><code>links</code></td>
+<td>module group</td>
+<td>none</td>
+<td>The modules research comes through: the research screen lists them, and with <code>topics</code> they are what the topics share.</td>
 </tr>
 <tr>
 <td><code>rate</code></td>
@@ -9150,6 +9206,21 @@ raises the alarm when one is wrecked. <code>default</code>: <code>links: researc
 </tr>
 </tbody>
 </table>
+<h4 id="several-topics-at-once-topics">Several topics at once: <code>topics</code><a class="headerlink" href="#several-topics-at-once-topics" title="Permanent link">&para;</a></h4>
+<p><em>App 0.22.150.</em></p>
+<div class="highlight"><pre><span></span><code><span class="nt">research_model</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">rate</span><span class="p">:</span><span class="w"> </span><span class="nv">6 + module_count(laboratory) * 12</span><span class="p p-Indicator">,</span><span class="nt"> links</span><span class="p">:</span><span class="w"> </span><span class="nv">research</span><span class="p p-Indicator">,</span><span class="nt"> topics</span><span class="p">:</span><span class="w"> </span><span class="nv">5</span><span class="p p-Indicator">}</span>
+</code></pre></div>
+<p>Each topic in hand has one or more of the base's working laboratories (the modules of the group <code>links</code>) and gets that share of
+the base's <code>rate</code>. The base does as much in all as with one topic. A base with two laboratories can have two topics.</p>
+<ul>
+<li>A new topic takes a laboratory from the one with the most. When each has only one, the player has to stop a topic first. With
+  one laboratory the new topic replaces the old one, as with <code>topics: 1</code>.</li>
+<li>No laboratory stands idle while there is a topic: one that is built, repaired or set free goes to the topic with the fewest.
+  When laboratories are wrecked, the topics lowest in the list may have to wait.</li>
+<li>With <code>switching: lose_progress</code> only a topic that is replaced loses its progress.</li>
+</ul>
+<p>The research screen shows and shares them with <a href="../screens/#the-research-screen-app-02281"><code>stations: {rows: topics}</code></a>. A save keeps
+the number of each topic's laboratories; an older save's one topic gets them all.</p>
 <h4 id="a-second-topic-slots">A second topic: <code>slots</code><a class="headerlink" href="#a-second-topic-slots" title="Permanent link">&para;</a></h4>
 <p><em>App 0.22.137.</em> Beside the laboratories a base can have rooms for one kind of topic:</p>
 <div class="highlight"><pre><span></span><code><span class="nt">research_model</span><span class="p">:</span>
@@ -9258,6 +9329,12 @@ weapon it carries at any level: <em>derived</em>).</p>
 <td>fraction</td>
 <td>none</td>
 <td>App 0.22.119, with <code>trade.selling</code>: it never fetches less than this share of the <strong>most</strong> that making one can cost (its <code>labour</code>, and every part bought when it is scarcest). <code>105%</code> keeps a product worth making whatever the market does.</td>
+</tr>
+<tr>
+<td><code>sold</code></td>
+<td>list of actions</td>
+<td>none</td>
+<td>App 0.22.150: what follows each one the player sells: <code>relation(vulcan, -6)</code>, <code>intel(&lt;table&gt;)</code> for a message now and then. Such an item is not sold with the rest when a base is given up. <code>default</code>: prisoners.</td>
 </tr>
 <tr>
 <td><code>prod_time</code></td>
@@ -10027,12 +10104,22 @@ which plans its alien missions by the month and adds a terror mission
 <td>Who does it: one whose <code>requires</code> holds, with the raid's <code>mission</code>. Give such a raid <code>chance: 0%</code>, so that it never comes by itself.</td>
 </tr>
 <tr>
+<td><code>missile_use</code></td>
+<td>App 0.22.150: how many of their usual missiles wingmen fire in a flown ambush (100 %; <code>default</code>: 30 %). What they fire is missing at their target if <a href="#craft_damage-battles-one-after-another"><code>craft_damage.rounds_spent</code></a> says so.</td>
+</tr>
+<tr>
 <td><code>title</code>, <code>text</code></td>
 <td>The prompt. <code>{craft}</code>, <code>{enemy}</code> and <code>{place}</code> are filled in.</td>
 </tr>
 </tbody>
 </table>
 <p>Winners go on with their orders; the others turn for home. The attackers are gone afterwards either way.</p>
+<h3 id="craft_damage-battles-one-after-another"><code>craft_damage</code>: battles one after another<a class="headerlink" href="#craft_damage-battles-one-after-another" title="Permanent link">&para;</a></h3>
+<p>A squadron that wins an ambush flies on to the battle it was sent to. <code>craft_damage</code> says in what state:</p>
+<div class="highlight"><pre><span></span><code><span class="nt">craft_damage</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">persist</span><span class="p">:</span><span class="w"> </span><span class="nv">yes</span><span class="p p-Indicator">,</span><span class="nt"> repair_per_day</span><span class="p">:</span><span class="w"> </span><span class="nv">50%</span><span class="p p-Indicator">,</span><span class="nt"> shields_recover</span><span class="p">:</span><span class="w"> </span><span class="nv">yes</span><span class="p p-Indicator">,</span><span class="nt"> parts</span><span class="p">:</span><span class="w"> </span><span class="nv">yes</span><span class="p p-Indicator">,</span><span class="nt"> rounds_spent</span><span class="p">:</span><span class="w"> </span><span class="nv">in_flight</span><span class="p p-Indicator">}</span>
+</code></pre></div>
+<p>In <code>default</code> (app 0.22.150) the hull, armour and parts stay as they were, the missiles fired are gone and the shields recover.
+Everything is repaired at home, half of it a day, and the racks are filled there. Without the key craft are whole for every battle.</p>
 <h3 id="pursuit"><code>pursuit</code><a class="headerlink" href="#pursuit" title="Permanent link">&para;</a></h3>
 <p><em>App 0.22.113.</em> Raiders with a target run for it, and the battle over a place is fought at that place.
 Without this section (<code>interceptor</code>) every meeting is a battle where it happens.</p>
@@ -11116,6 +11203,10 @@ braces is filled in.</p>
 <tr>
 <td><code>lab_early</code></td>
 <td>Not understood yet (app 0.22.137)</td>
+</tr>
+<tr>
+<td><code>lab_free</code>, <code>lab_waits</code></td>
+<td>Room for another topic; Waits for a laboratory (app 0.22.150)</td>
 </tr>
 <tr>
 <td><code>lab_amount</code>, <code>lab_days</code>, <code>lab_hours</code>, <code>lab_minutes</code> (<code>%d</code>), <code>lab_never</code></td>
@@ -12884,7 +12975,15 @@ brackets is what holds without the key. <code>&lt;id&gt;</code> stands for a nam
 </tr>
 <tr>
 <td><code>craft_damage.rounds_spent</code></td>
-<td>missiles fired are gone; landing craft reload from their base's store (off: always full)</td>
+<td>missiles fired are gone; landing craft reload from their base's store (off: always full). <code>in_flight</code> (app 0.22.150): they are missing until the craft is home, and cost nothing</td>
+</tr>
+<tr>
+<td><code>craft_damage.shields_recover</code></td>
+<td>shields are full again before the next battle, away from home too (off; app 0.22.150)</td>
+</tr>
+<tr>
+<td><code>craft_damage.parts</code></td>
+<td>damaged guns, launchers and systems stay damaged until repaired at home, at <code>repair_per_day</code>; a craft whose engine is destroyed is towed home, takes no orders, and starts again when every part is half whole (off; app 0.22.150)</td>
 </tr>
 <tr>
 <td><code>craft_damage.banks_on_landing</code></td>
