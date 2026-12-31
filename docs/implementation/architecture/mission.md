@@ -124,9 +124,10 @@ mission by id). See [Campaign › The stand-in](campaign.md#the-stand-in-a-campa
 
 `spawn_role` hands each member its role's `goal` (an index into `World::groups`) and, for
 `flight: true`, a group of its own with formation slots behind the first member. A draw from
-`personalities` picks the behaviour. `MissionRun::inspect` watches the player's target each
-tick: held within `range` for `time`, it goes on the role's `inspected` list, which the battle
-query `inspected(role)` counts.
+`personalities` picks the behaviour. `MissionRun::inspect` (`mission/inspect.rs`) watches the
+player's target each tick: held within `range` for `time`, it goes on the role's `inspected` list,
+which the battle query `inspected(role)` counts. With `disabled: yes` the nearest stopped member in
+range counts, whatever the target. `MissionRun::inspection_hint` words what is left to do for the screen.
 
 ### AI changes made with missions
 

@@ -1280,6 +1280,31 @@ built from the design: the map preview of the approach, *Latest*, *Flown by*, *M
 intelligence ways. Unit-tested; the page and its popups seen in screenshots; typing and the keyboard are not yet tried by hand
 (MT-6-305 to 309). See [Campaign](../modding/mission-editor.md#campaign).
 
+**Taking the charts off a stopped ship** (app 0.22.150): in *The map maker* and *The Regent's message* the player had to keep the
+stopped ship as the target, which nothing on the screen said. Being within 300 m is enough now, and a line in the upper middle says how
+near to come and how long to stay (manual test MT-6-311).
+
+**The program has an icon** (app 0.22.150): a Comet firing both guns, painted from the game's own model by
+`tools/default_assets/icon.py` into `assets/icon/`. The macOS app and the window on Windows and Linux use it.
+
+**A campaign battle is not flown twice** (app 0.22.150): with the player's craft shot down, the joystick's trigger or a gamepad's A
+started the mission again before its debrief. The new battle did not belong to the campaign: standard weapons, no result, and the
+pause menu led to the launcher. Only Enter or a fresh press of A goes on now, and a campaign battle always ends in its result
+(MT-6-317).
+
+**Selling prisoners** (app 0.22.150, `items.<id>.sold`): the market pays a high price for one. Every corporation's standing with the
+Guard falls by 6 and the pirates' rises by 3; about one sale in three brings a card and a fruit basket. The Archive says that nobody
+is certain where questioned prisoners go (MT-6-316).
+
+**Several research topics at one base** (app 0.22.150, `campaign::labs`): up to five in `default`, each with one or more of the base's
+laboratories; the Lab screen lists them with keys to move laboratories (MT-6-312). The box *From the laboratory* writes a title that
+is too wide a little smaller, and lies over the page that the finished work opened: for a prisoner's talk, what was said. If it opened
+none, the box does not turn to the Archive (MT-6-313).
+
+**Two battles on one flight** (app 0.22.150, `campaign::wear`): after an ambush the squadron meets its target with the hull, parts and
+missiles it has left; shields recover. A craft without an engine is towed home. Wingmen fire about a third of their usual missiles in
+an ambush. Damage is repaired at home, half of it a day, after any battle (MT-6-314, MT-6-315).
+
 **What prisoners leave behind** (app 0.22.149): *Saucer propulsion* and the salvaged hum engine show a new model, a shallow black
 drum with its rings one above another and a green half ball inside. The first talk with anybody from the Dominion opens the topic
 *Dominion capes*; seven more curiosities follow from single answers. They unlock nothing and earn nothing. On the Lab screen the

@@ -255,11 +255,33 @@ raises the alarm when one is wrecked. `default`: `links: research`. A topic's `d
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
-| `mode` | `download` / `labs` | `download` | How it is described: the original's downloads, or staff in labs. The rule is the same: each base works on **one** topic at a time. |
+| `mode` | `download` / `labs` | `download` | How it is described: the original's downloads, or staff in labs. The rule is the same: each base works on one topic at a time, or on as many as `topics` allows. |
+| `topics` | number | 1 | App 0.22.150: how many topics a base can have in hand at once; see [below](#several-topics-at-once-topics). |
+| `links` | module group | none | The modules research comes through: the research screen lists them, and with `topics` they are what the topics share. |
 | `rate` | expression | 10 | Work units per hour at one base, evaluated per base (so `module_count` counts that base's modules). |
 | `switching` | `keep_progress` / `lose_progress` | `keep_progress` | Whether switching a base to another topic keeps the work done on the old one (with `lose_progress` it is lost unless another base is still working on it). |
 | `score_by_level` | list of numbers | none | App 0.22.50: the score a finished topic earns, by its `level` (a level past the list takes the last). `interceptor`: `[250, 250, 500, 750]` (**verified** +250 / +500 / +750 for Levels 1 – 3; Level 0 taking 250 is *derived*). `default`: `[100, 200, 300]`. |
 | `notes_limit` | fraction | 90 % | App 0.22.74: the most of a topic that a story's `advance(topic, share)` can give; the rest has to be researched. |
+
+#### Several topics at once: `topics`
+
+*App 0.22.150.*
+
+```yaml
+research_model: {rate: 6 + module_count(laboratory) * 12, links: research, topics: 5}
+```
+
+Each topic in hand has one or more of the base's working laboratories (the modules of the group `links`) and gets that share of
+the base's `rate`. The base does as much in all as with one topic. A base with two laboratories can have two topics.
+
+- A new topic takes a laboratory from the one with the most. When each has only one, the player has to stop a topic first. With
+  one laboratory the new topic replaces the old one, as with `topics: 1`.
+- No laboratory stands idle while there is a topic: one that is built, repaired or set free goes to the topic with the fewest.
+  When laboratories are wrecked, the topics lowest in the list may have to wait.
+- With `switching: lose_progress` only a topic that is replaced loses its progress.
+
+The research screen shows and shares them with [`stations: {rows: topics}`](screens.md#the-research-screen-app-02281). A save keeps
+the number of each topic's laboratories; an older save's one topic gets them all.
 
 #### A second topic: `slots`
 
@@ -332,6 +354,7 @@ weapon it carries at any level: *derived*).
 | `cost` | number | 0 | Purchase price; 0 = cannot be bought. |
 | `sell_price` | number | 0 | What one fetches on the market; with [`trade.selling`](#making-to-sell) the middle of what it fetches. |
 | `sell_floor` | fraction | none | App 0.22.119, with `trade.selling`: it never fetches less than this share of the **most** that making one can cost (its `labour`, and every part bought when it is scarcest). `105%` keeps a product worth making whatever the market does. |
+| `sold` | list of actions | none | App 0.22.150: what follows each one the player sells: `relation(vulcan, -6)`, `intel(<table>)` for a message now and then. Such an item is not sold with the rest when a base is given up. `default`: prisoners. |
 | `prod_time` | number | 0 | Work units to manufacture one; 0 = bought only. |
 | `components` | mapping resource or component: amount | none | App 0.22.100, with [logistics](#logistics): what one is made from, as for [hulls](#made-from-parts). |
 | `labour` | number | 0 | App 0.22.100, with `components`: the money for the work on one. |
@@ -673,9 +696,21 @@ ambushes:
 |---|---|
 | `chance`, `gap`, `clear` | How often, and where not. |
 | `raids` | Who does it: one whose `requires` holds, with the raid's `mission`. Give such a raid `chance: 0%`, so that it never comes by itself. |
+| `missile_use` | App 0.22.150: how many of their usual missiles wingmen fire in a flown ambush (100 %; `default`: 30 %). What they fire is missing at their target if [`craft_damage.rounds_spent`](#craft_damage-battles-one-after-another) says so. |
 | `title`, `text` | The prompt. `{craft}`, `{enemy}` and `{place}` are filled in. |
 
 Winners go on with their orders; the others turn for home. The attackers are gone afterwards either way.
+
+### `craft_damage`: battles one after another
+
+A squadron that wins an ambush flies on to the battle it was sent to. `craft_damage` says in what state:
+
+```yaml
+craft_damage: {persist: yes, repair_per_day: 50%, shields_recover: yes, parts: yes, rounds_spent: in_flight}
+```
+
+In `default` (app 0.22.150) the hull, armour and parts stay as they were, the missiles fired are gone and the shields recover.
+Everything is repaired at home, half of it a day, and the racks are filled there. Without the key craft are whole for every battle.
 
 ### `pursuit`
 
@@ -1197,6 +1232,7 @@ App 0.22.81 adds the words of the map's [boxes](skins.md#boxes-beside-the-map-ap
 | `new_base_title`, `new_base_text`, `new_base_cost` (`%s`), `new_base_funds` (`%s`), `cancel` | Build new base; Choose location for base; Cost: $%s; Current funds: $%s; Cancel |
 | `lab_none`, `lab_available`, `lab_downloading`, `lab_idle` | Nothing to research; Available; In progress; Nothing in hand |
 | `lab_early` | Not understood yet (app 0.22.137) |
+| `lab_free`, `lab_waits` | Room for another topic; Waits for a laboratory (app 0.22.150) |
 | `lab_amount`, `lab_days`, `lab_hours`, `lab_minutes` (`%d`), `lab_never` | %d units; %d days; %d hours; %d minutes; Never |
 | `lab_no_links` (`%s`), `lab_link`, `lab_link_number` (`%d`), `lab_link_rate` (`%d`) | %s has no laboratory; Laboratory; ` %d: `; %d units a minute |
 | `lab_link_idle`, `lab_link_down`, `lab_link_empty` | Idle; Out of order; Empty |
@@ -2234,7 +2270,9 @@ brackets is what holds without the key. `<id>` stands for a name of yours, `[]` 
 | `auto_resolve.status.base` | of a base |
 | `auto_resolve.status.outpost` | of an outpost |
 | `auto_resolve.status.platform` | of one of its platforms |
-| `craft_damage.rounds_spent` | missiles fired are gone; landing craft reload from their base's store (off: always full) |
+| `craft_damage.rounds_spent` | missiles fired are gone; landing craft reload from their base's store (off: always full). `in_flight` (app 0.22.150): they are missing until the craft is home, and cost nothing |
+| `craft_damage.shields_recover` | shields are full again before the next battle, away from home too (off; app 0.22.150) |
+| `craft_damage.parts` | damaged guns, launchers and systems stay damaged until repaired at home, at `repair_per_day`; a craft whose engine is destroyed is towed home, takes no orders, and starts again when every part is half whole (off; app 0.22.150) |
 | `craft_damage.banks_on_landing` | shields and armour are full as soon as the craft lands (off) |
 | `words.ask_switch` | asked before a topic is left whose progress would be lost, `%s` or {topic}: the topic (empty: not asked) |
 | `words.ask_buy` | asked before a purchase or production order is placed (empty: not asked) |

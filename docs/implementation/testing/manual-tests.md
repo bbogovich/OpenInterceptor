@@ -4838,3 +4838,65 @@ Replaced by MT-6-167: since app 0.22.115 fuel, not a number of systems, decides.
 | **Scenario** | `default` campaign with a brig and a Dominion prisoner |
 | **Steps** | 1. In the Lab, talk to or question the prisoner. 2. Choose *Dominion capes* and finish it. 3. Read its page in the Archive. 4. Look at *Saucer propulsion*. |
 | **Expected** | *New research possible: Dominion capes* appears after the first talk only. The cape turns on its stand, open at the front. Finishing it unlocks nothing and earns no score. *Saucer propulsion* shows a black drum with rings and a green half ball, not a Guard fighter. |
+
+### MT-6-311 — Taking the charts off a stopped survey ship
+
+| | |
+|---|---|
+| **Scenario** | `--mission survey_flight`; then the same with `--mission regents_message` |
+| **Steps** | 1. Shoot the ship down to half its hull. 2. Press **R** so that one of its robots is the target. 3. Fly up to the ship, leave its range once, and come back. |
+| **Expected** | A line in the upper middle says that it has stopped, how near to come and how far it is. Within 300 m it counts down four seconds, whatever the target; leaving starts it again. Then *The charts are ours*, and the mission is won. |
+
+### MT-6-312 — Two topics at one base
+
+| | |
+|---|---|
+| **Scenario** | Campaign `default` |
+| **Preconditions** | A base with two working laboratories and two open topics. |
+| **Steps** | LAB: choose a topic, RESEARCH; choose another, RESEARCH. Press the arrows and the red key on the rows. Let time pass. |
+| **Expected** | Two rows, one laboratory each, with their times. A third topic is refused with a message. After stopping one, the other has both laboratories and half the time left. Hover help names each key. |
+
+### MT-6-313 — What a prisoner said
+
+| | |
+|---|---|
+| **Scenario** | Campaign `default` |
+| **Preconditions** | A brig, a mind scanner and a prisoner. |
+| **Steps** | Question the prisoner and wait. Read the box, then press *New research*. |
+| **Expected** | The title *From the laboratory* is one line inside its frame. The Archive behind it shows what the prisoner said, or is not opened if it was nothing new; never the Comet. |
+
+### MT-6-314 — Damage and missiles after an ambush
+
+| | |
+|---|---|
+| **Scenario** | Campaign `default` |
+| **Preconditions** | A squadron with missiles on its way to a contact, ambushed (`ambushes.chance` can be raised in a mod). |
+| **Steps** | Fire missiles, take hull damage, win. Fly on to the contact and fight. |
+| **Expected** | The same hull, damaged systems and missiles as after the ambush; full shields. Wingmen fired few missiles in the ambush. At home the racks are full and the damage goes within two days. |
+
+### MT-6-315 — An engine lost in an ambush
+
+| | |
+|---|---|
+| **Scenario** | Campaign `default` |
+| **Preconditions** | As MT-6-314, with a wingman (or the player) whose engine is destroyed. |
+| **Steps** | Win the ambush. |
+| **Expected** | A message says that the craft is being towed home. The others fly on under the next leader. The towed craft takes no orders, and cannot be launched until it is half repaired (*Engine out*). |
+
+### MT-6-316 — Selling a prisoner
+
+| | |
+|---|---|
+| **Scenario** | Campaign `default` |
+| **Preconditions** | A prisoner in the brig. |
+| **Steps** | MARKET, *Sell*: sell the prisoner. Look at the companies' standing before and after. |
+| **Expected** | The price is several times that of a blaster. Every company thinks less of the Guard, the pirates a little more. About one time in three a message about a fruit basket appears. |
+
+### MT-6-317 — Shot down with the trigger held
+
+| | |
+|---|---|
+| **Scenario** | Campaign `default`, any battle, a joystick or gamepad |
+| **Preconditions** | Enemies strong enough to shoot the player down. |
+| **Steps** | Keep firing until the craft is destroyed, and go on pressing the trigger. |
+| **Expected** | *YOUR CRAFT WAS DESTROYED*, then the campaign's debriefing. The battle does not start again. |

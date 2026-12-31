@@ -1164,6 +1164,10 @@ bases: {kind: stations, rect: [336, 41, 284, 26], font: body,
 
 A `stations` widget's `rect` is the first row. A click on a row makes that base the current one.
 
+With `rows: topics` (app 0.22.150) the rows are the topics the current base has in hand, for a campaign with
+[`research_model.topics`](strategy.md#several-topics-at-once-topics). Each shows its name, the time left, its laboratories and
+its keys; a click on a row shows that topic. `default` uses this; its bases are chosen at the top of the screen.
+
 | Key of `stations` | Default | Meaning |
 |---|---|---|
 | `step`, `count` | 24, 8 | Row pitch and number of rows. |
@@ -1172,6 +1176,10 @@ A `stations` widget's `rect` is the first row. A click on a row makes that base 
 | `cover` | none | Covers rows without a base (the first picture); on the others the pictures play once, row after row. |
 | `lamp`, `lamp_at` | none | `[dark, lit]`; it blinks where a base stands. |
 | `stop`, `stop_at`, `stop_tip` | none | `[up, pressed]`: stops that base's research. |
+| `rows` | `bases` | `bases` or `topics`. |
+| `text_width` | the row's | How wide a row's texts can be; longer ones end in dots. `rows: topics` only. |
+| `less`, `less_at`, `less_tip`; `more`, `more_at`, `more_tip` | none | The keys that take a laboratory from a topic and give it one more: `[up, pressed]`, middle, hover help. `rows: topics` only. |
+| `labs_at` | `[0, 0]` | The middle of the number of laboratories. `rows: topics` only. |
 | `picture_scale` | 1 | 0.5 for art painted twice as fine. |
 
 An `anim` can take `alarm`: frames shown instead while any base's downlink is wrecked. The words of
