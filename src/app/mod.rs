@@ -145,6 +145,8 @@ pub struct CampaignCarry {
     pub roll: Option<u64>,
     /// The battle's names (`system`, `base`, `corporation` …) for the mission's texts.
     pub names: Vec<(String, String)>,
+    /// Somebody who comes to help (`relations.allies`), drawn when the battle is briefed.
+    pub help: Option<crate::content::mission::Reinforcement>,
 }
 
 /// What the app should do after a screen's frame.

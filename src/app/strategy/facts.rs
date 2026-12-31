@@ -608,8 +608,10 @@ mod tests {
                     .iter()
                     .map(|(p, n)| {
                         s.campaign.buy_plan(def, 0, def.item(p).unwrap_or(i), 1).map_or(0.0, |o| {
+                            // (A company that refuses to sell leaves no offer: then nobody gets the
+                            // parts to make it from, whatever they would cost.)
                             if def.item(p).is_some() && !l.is_resource(p) {
-                                o[0].each * *n as f64
+                                o.first().map_or(0.0, |o| o.each) * *n as f64
                             } else {
                                 (l.trade.material(p) * n) as f64
                             }
@@ -621,6 +623,23 @@ mod tests {
                 assert!(s.campaign.sale_price(def, i) < buy, "{id} at {standing}: no money pump ({buy})");
             }
         }
+    }
+
+    #[test]
+    fn the_market_says_what_nobody_will_sell_and_why() {
+        let (content, mut s) = screen();
+        let def = content.rules.strategy.as_ref().unwrap();
+        let part = def.items[def.item("ray_emitter").unwrap()].name.clone();
+        let row = |s: &mut StrategyScreen| {
+            let rows = super::super::tabs::market(&mut s.campaign, def, 0);
+            let row = rows.into_iter().find(|r| r.cells.iter().any(|c| c.contains(&part))).expect("still listed");
+            format!("{:?} {:?}", row.cells, row.detail)
+        };
+        assert!(!row(&mut s).contains("navailable"));
+        let at = s.campaign.story.standing("vulcan");
+        s.campaign.change_standing(def, "vulcan", -90.0 - at, &mut Vec::new());
+        let now = row(&mut s);
+        assert!(now.contains("UNAVAILABLE") && now.contains("Vulcan Armaments refuses to sell"), "{now}");
     }
 
     #[test]

@@ -118,6 +118,8 @@ pub struct StoryState {
     pub open: Vec<(usize, Option<usize>)>,
     /// How the raids and events with `after:` stand; one that never came is not in it.
     pub offers: Vec<super::offers::OfferState>,
+    /// The invitation to raid with somebody, and the raids flown together (`relations.invites`).
+    pub raids: super::relations::Raids,
 }
 
 /// The aliens' money and tech level (RQ-S-14, strategy README §6.1).
@@ -217,17 +219,10 @@ impl StoryState {
 
 impl Campaign {
     /// Whether raids of `faction` may fly: with dynamic relations, only while it is
-    /// hostile (a bribed or befriended faction stops raiding).
+    /// hostile (a bribed or befriended faction stops raiding), or when it never stops
+    /// ([`Campaign::raid_share`] then says how often).
     pub fn raids_allowed(&self, def: &StrategyDef, faction: &str) -> bool {
-        if self.veiled(def, faction) {
-            return false;
-        }
-        match &def.story.relations {
-            Some(r) if r.dynamic && self.story.standing.iter().any(|(f, _)| f == faction) => {
-                r.stance(self.story.standing(faction)) == "hostile"
-            }
-            _ => true,
-        }
+        self.raid_share(def, faction, false) > 0.0
     }
 
     /// Whether `faction` is still a secret (`veiled:`).
@@ -398,6 +393,9 @@ impl Campaign {
     /// Changes a faction's standing; announces a change of stance.
     pub(crate) fn change_standing(&mut self, def: &StrategyDef, faction: &str, by: f32, events: &mut Vec<Event>) {
         let Some(r) = def.story.relations.as_ref().filter(|r| r.dynamic) else { return };
+        if r.own.as_deref() == Some(faction) {
+            return;
+        }
         let before = self.story.standing(faction);
         let after = (before + by).clamp(-100.0, 100.0);
         match self.story.standing.iter_mut().find(|(f, _)| f == faction) {
@@ -893,11 +891,7 @@ pub fn step(c: &mut Campaign, def: &StrategyDef, dt: f64, events: &mut Vec<Event
     }
     // 3. The month: relations drift; the rival's mood.
     if crossed(720.0) {
-        if let Some(r) = s.relations.as_ref().filter(|r| r.dynamic && r.drift > 0.0) {
-            for (_, v) in &mut c.story.standing {
-                *v = if *v > 0.0 { (*v - r.drift).max(0.0) } else { (*v + r.drift).min(0.0) };
-            }
-        }
+        c.drift_standings(def);
         let st = s.strategist;
         c.story.aggression = if c.story.month_wins >= st.calm_after_wins && st.calm_after_wins > 0 {
             (c.story.aggression - st.down).max(st.min)

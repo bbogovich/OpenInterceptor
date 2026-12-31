@@ -10,6 +10,8 @@
 //!    anything for its own shelves ([`Campaign::parts_wanted`]).
 //! 3. A **raw material** comes by convoy from a corporation's mine.
 //! 4. What nobody on the frontier makes or digs is sent from Earth, dearer and slower.
+//! 5. What is made or dug here, but only by companies that refuse to deal with the player
+//!    (`trade.refuses_below`), does not come at all: the job waits until one of them does.
 //!
 //! All of it is paid for when it leaves, so a job never runs the player into debt. It is
 //! bought for the next [`AHEAD`] units of a job, not for all of a long one at once.
@@ -59,6 +61,8 @@ pub enum Source {
     Made(usize),
     /// They come from Earth, for so much apiece and in so many hours.
     Earth(f64, f64),
+    /// Corporation `k` has them, and sells the player nothing (`trade.refuses_below`).
+    Refused(usize),
     /// Nobody can send any.
     Nobody,
 }
@@ -119,7 +123,7 @@ impl Campaign {
     fn maker_of(&self, l: &LogisticsDef, item: usize) -> Option<usize> {
         (0..self.logistics.facilities.len()).find_map(|f| {
             let k = self.owner_of(f).filter(|&k| !self.logistics.firms.list[k].defected)?;
-            let makes = l.corporations[k].makes.iter().any(|(i, _)| *i == item);
+            let makes = !self.refuses(l, k) && l.corporations[k].makes.iter().any(|(i, _)| *i == item);
             let factory = l.facility_types[self.logistics.facilities[f].ftype].role == Role::Manufacturing;
             (makes && factory && self.facility_works(l, f)).then_some(k)
         })
@@ -127,11 +131,27 @@ impl Campaign {
 
     /// The nearest corporation's mine with some of `goods` to sell to base `b`: the facility.
     fn mine_with(&self, l: &LogisticsDef, b: usize, goods: &str, least: f32) -> Option<usize> {
+        self.mine_of(l, b, goods, least, false)
+    }
+
+    /// The corporation whose mine digs `goods` but that sells the player none, when no other
+    /// company digs them.
+    fn mine_shut(&self, l: &LogisticsDef, b: usize, goods: &str) -> Option<usize> {
+        l.trade.refuses_below?;
+        if self.mine_with(l, b, goods, 0.0).is_some() {
+            return None;
+        }
+        self.owner_of(self.mine_of(l, b, goods, 0.0, true)?)
+    }
+
+    /// The nearest mine with at least `least` of `goods` whose company does (or does not) refuse.
+    fn mine_of(&self, l: &LogisticsDef, b: usize, goods: &str, least: f32, refusing: bool) -> Option<usize> {
         let at = self.base_pos(b);
         (0..self.logistics.facilities.len())
             .filter(|&f| {
                 let x = &self.logistics.facilities[f];
-                self.owner_of(f).is_some_and(|k| !self.logistics.firms.list[k].defected)
+                self.owner_of(f)
+                    .is_some_and(|k| !self.logistics.firms.list[k].defected && self.refuses(l, k) == refusing)
                     && l.facility_types[x.ftype].role == Role::Mining
                     && self.facility_works(l, f)
                     && self.digs(l, f, goods)
@@ -165,6 +185,9 @@ impl Campaign {
         }
         let earth = l.trade.earth_time as f64;
         if l.is_resource(goods) {
+            if let Some(k) = self.mine_shut(l, b, goods) {
+                return Some(Source::Refused(k));
+            }
             return Some(match self.mine_with(l, b, goods, 0.0).and_then(|f| self.owner_of(f)) {
                 Some(k) => Source::Stock(k, self.material_price(l, k, goods)),
                 None => Source::Earth((l.trade.material(goods) * l.trade.earth_price) as f64, earth),
@@ -174,6 +197,9 @@ impl Campaign {
         let offer = self.buy_plan(def, b, item, 1).and_then(|p| p.first().copied());
         if let Some((o, k)) = offer.and_then(|o| Some((o, self.owner_of(o.site?)?))) {
             return Some(Source::Stock(k, o.each));
+        }
+        if let Some(&k) = self.withheld(def, item).first() {
+            return Some(Source::Refused(k));
         }
         Some(match self.maker_of(l, item) {
             Some(k) => Source::Made(k),
@@ -304,7 +330,7 @@ fn buy_raw(c: &mut Campaign, def: &StrategyDef, l: &LogisticsDef, b: usize, good
             owner: Some(k),
             errand: None,
         });
-    } else if c.mine_with(l, b, goods, 0.0).is_none() {
+    } else if c.mine_with(l, b, goods, 0.0).is_none() && c.mine_shut(l, b, goods).is_none() {
         let cost = (l.trade.material(goods) * l.trade.earth_price * n) as f64;
         if pay(c, cost, format!("{n:.0} x {name} from Earth")) {
             let at = c.hours + l.trade.earth_time as f64;
@@ -386,6 +412,40 @@ mod tests {
         };
         assert!(until(&mut c, d, 12, taken_up), "a factory makes them before anything else");
         assert!(until(&mut c, d, 110, |c| c.stock_at(0, ray) >= 6), "{} made", c.stock_at(0, ray));
+    }
+
+    #[test]
+    fn a_job_waits_for_parts_that_nobody_will_sell() {
+        let rules = default_rules();
+        let d = rules.strategy.as_ref().unwrap();
+        let l = d.logistics.as_ref().unwrap();
+        let k = |id: &str| l.corporations.iter().position(|k| k.id == id).unwrap();
+        let (mut c, ray) = ordered(d, 1);
+        let stand = |c: &mut Campaign, id: &str, at: f32| {
+            c.story.standing.iter_mut().find(|(f, _)| f == id).unwrap().1 = at;
+        };
+        stand(&mut c, "vulcan", -90.0);
+        assert_eq!(c.source_of(d, 0, "ray_emitter"), Some(Source::Refused(k("vulcan"))));
+        let money = c.money;
+        step(&mut c, d, l);
+        assert!(!c.deliveries.iter().any(|x| x.product == Product::Item(d.item("ray_emitter").unwrap())));
+        // A mining company the same: not from Earth either, for as long as it digs here.
+        let dug = l
+            .trade
+            .materials
+            .iter()
+            .map(|(g, _)| g.as_str())
+            .find(|g| matches!(c.source_of(d, 0, g), Some(Source::Stock(..))));
+        let dug = dug.expect("somebody digs something").to_string();
+        stand(&mut c, "belt_mining", -90.0);
+        assert_eq!(c.source_of(d, 0, &dug), Some(Source::Refused(k("belt_mining"))));
+        let money_now = c.money;
+        buy_raw(&mut c, d, l, 0, &dug, 5.0);
+        assert!(c.money == money_now && c.money <= money);
+        // Friends again, the job goes on.
+        stand(&mut c, "vulcan", 0.0);
+        stand(&mut c, "belt_mining", 0.0);
+        assert!(until(&mut c, d, 40, |c| c.stock_at(0, ray) > 0));
     }
 
     #[test]

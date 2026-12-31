@@ -399,6 +399,48 @@ impl StrategyScreen {
             .or_else(|| self.survey_prompt(ctx, def, input))
             .or_else(|| self.colony_prompt(ctx, def, input))
             .or_else(|| self.strike_prompt(ctx, def, input))
+            .or_else(|| self.invitation_prompt(ctx, def, input))
+    }
+
+    /// Whether somebody's invitation waits for an answer. (Asked of the campaign, not
+    /// remembered: a loaded game asks again.)
+    pub(super) fn invited(&self) -> bool {
+        self.flying.is_none() && self.campaign.story.raids.invitation.is_some()
+    }
+
+    /// An invitation to raid a corporation (`relations.invites`): to fly with them, or to refuse.
+    fn invitation_prompt(&mut self, ctx: &AppContext, def: &StrategyDef, input: &Input) -> Option<Next> {
+        if !self.invited() {
+            return None;
+        }
+        let i = self.campaign.invite(def)?;
+        // What either answer does, in the percent the player knows reputations by.
+        let rules = &ctx.content.rules;
+        let who = rules.faction_id(&i.faction).map_or(i.faction.as_str(), |f| rules.faction(f).name.as_str());
+        let names = self.campaign.joint_names(def);
+        let victim = names.iter().find(|(k, _)| k == "victim").map_or("", |(_, n)| n.as_str());
+        let points = |standing: f32| format!("{:+.0}%", standing * 0.5);
+        let body = format!(
+            "{}\n\nIf you go, reputation: {who} {}, {victim} {}, everybody else {}. If you refuse: {who} {}.",
+            self.campaign.invitation_text(def),
+            points(i.accepted),
+            points(i.victim),
+            points(i.others),
+            points(i.refused),
+        );
+        // (Esc is no answer: a stray key must not insult pirates.)
+        let quiet = Input { escape: false, ..*input };
+        match ask(ctx, &quiet, "invitation", &i.words.title, &body, &[&i.words.join, &i.words.refuse]) {
+            Some(0) => {
+                if !self.defend(def, PendingBattle::Joint) {
+                    self.campaign.settle_invitation();
+                    self.say("No ready craft: they go without you, and hold no grudge.");
+                }
+            }
+            Some(_) => self.campaign.decline_raid(def),
+            None => {}
+        }
+        Some(Next::Stay)
     }
 
     /// A supply convoy under attack.

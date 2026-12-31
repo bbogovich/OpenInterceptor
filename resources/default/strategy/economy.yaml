@@ -9,7 +9,8 @@ economy:
   repair: 50%                    # of a wrecked module's cost and build time, to repair it
 
 incomes:
-  senate_stipend: {name: Senate stipend, every: 30d, amount: 400000 + 60000 * systems_held + 40000 * colonies - 30000 * prisoners_held - 20000 * prisoners_lost + month_score * 200 + relation(senate) * 3000}
+  # (A Guard that flies with pirates is not what the Senate pays for: `joint_raids` in story.yaml.)
+  senate_stipend: {name: Senate stipend, every: 30d, amount: 400000 + 60000 * systems_held + 40000 * colonies - 30000 * prisoners_held - 20000 * prisoners_lost + month_score * 200 + relation(senate) * 3000 - 100000 * joint_raids}
   cosmium_sales: {name: Cosmium sales, every: 7d, amount: 12000 * module_count(cosmium_refinery)}
 
 # Frontier colonies the Guard protects: each pays monthly from its platforms (exchange rate x
@@ -49,11 +50,11 @@ items:
   # And who flew them: they wait in the brig until somebody has a question for them. Or a price:
   # there is a buyer, and every company hears of it.
   dominion_pilot: {name: Dominion pilot (prisoner), kind: artefact, size: 0.1, sell_price: 120000,
-    sold: ["relation(belt_mining, -6)", "relation(vulcan, -6)", "relation(meridian, -6)", "relation(faraday, -6)", "relation(consortium, -6)", "relation(raiders, 3)", intel(prisoner_sold)]}
+    sold: ["relation(belt_mining, -6)", "relation(vulcan, -6)", "relation(meridian, -6)", "relation(faraday, -6)", "relation(consortium, -6)", "relation(raiders, 5)", intel(prisoner_sold)]}
   dominion_officer: {name: Dominion officer (prisoner), kind: artefact, size: 0.1, sell_price: 220000,
-    sold: ["relation(belt_mining, -6)", "relation(vulcan, -6)", "relation(meridian, -6)", "relation(faraday, -6)", "relation(consortium, -6)", "relation(raiders, 3)", intel(prisoner_sold)]}
+    sold: ["relation(belt_mining, -6)", "relation(vulcan, -6)", "relation(meridian, -6)", "relation(faraday, -6)", "relation(consortium, -6)", "relation(raiders, 8)", intel(prisoner_sold)]}
   comet_pilot: {name: Black Comet pilot (prisoner), kind: artefact, size: 0.1, sell_price: 80000,
-    sold: ["relation(belt_mining, -6)", "relation(vulcan, -6)", "relation(meridian, -6)", "relation(faraday, -6)", "relation(consortium, -6)", "relation(raiders, 3)", intel(prisoner_sold)]}
+    sold: ["relation(belt_mining, -6)", "relation(vulcan, -6)", "relation(meridian, -6)", "relation(faraday, -6)", "relation(consortium, -6)", "relation(raiders, 5)", intel(prisoner_sold)]}
   # Bought ready made for `cost`, or made at a base with a workshop from parts for `labour`:
   # together about half as much, and less than the market usually pays (`sell_price`, which moves
   # with trade.selling in logistics.yaml). So a workshop can live by selling, though a glut or

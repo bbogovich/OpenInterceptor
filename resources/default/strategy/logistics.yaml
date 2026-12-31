@@ -113,7 +113,10 @@ trade:
   peace: 14d                       # nobody attacks them before
   materials: {iron: 200, gold: 3000, cosmium: 1500, dilithium: 1200}
   swing: 30%                       # a price moves so far with stock and demand
-  reputation: 20%                  # and so far with how they feel about the Guard
+  reputation: 40%                  # and so far with how they feel about the Guard
+  # Below this a company sells the Guard nothing. What only such companies make cannot be had at
+  # all, from Earth neither, until they think better of it.
+  refuses_below: 10%
   # What the player sells fetches more while the makers' shelves are empty, and less with every
   # one sold: a full stock's worth fills the market by a fifth, forgotten as demand is.
   selling: {glut: 20%, stock: 10, below_purchase: 95%}

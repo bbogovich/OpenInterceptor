@@ -120,7 +120,11 @@ pub fn mission_of(
     let attacked = carry.attacked.as_ref().filter(|s| m.takes_ship(rules, &s.class));
     let m = m.with_ships(attacked, &carry.escorts, None)?;
     let mates: Vec<(String, String)> = carry.squadron.iter().map(|m| (m.class.clone(), m.name.clone())).collect();
-    let mut m = m.with_squadron(&mates, rules.flight.squadron_spacing);
+    let m = m.with_squadron(&mates, rules.flight.squadron_spacing);
+    let mut m = match &carry.help {
+        Some(help) => m.with_help(help),
+        None => m,
+    };
     m.names.clone_from(&carry.names);
     Ok(match carry.roll {
         Some(seed) => m.settled(seed),
@@ -153,11 +157,18 @@ pub fn ships(rules: &Ruleset, m: &MissionDef, ship: Option<&str>, stances: &[(St
             let Some(id) = own.into_iter().chain(&role.classes).find_map(|c| rules.ship_id(c)) else { break };
             let class = rules.ship(id);
             let faction = role.faction.as_deref().and_then(|f| rules.faction_id(f)).unwrap_or(class.faction);
+            // The mission's own enemies first (`hostile:`): they are that in this battle only.
+            let here = m.hostile.iter().any(|(a, b)| {
+                let pair = (rules.faction_id(a), rules.faction_id(b));
+                let mine = me.map(|me| rules.ship(me).faction);
+                mine.is_some() && (pair == (mine, Some(faction)) || pair == (Some(faction), mine))
+            });
             let hostile = stances
                 .iter()
                 .find(|(f, _)| rules.faction_id(f) == Some(faction))
                 .map(|(_, h)| *h)
-                .unwrap_or_else(|| me.is_none_or(|me| rules.hostile(rules.ship(me).faction, faction)));
+                .filter(|_| !here)
+                .unwrap_or_else(|| here || me.is_none_or(|me| rules.hostile(rules.ship(me).faction, faction)));
             let side = match (class.kind, hostile) {
                 (ShipKind::Station | ShipKind::Ground, _) => Side::Ward,
                 (_, false) if role.protect => Side::Ward,
@@ -231,6 +242,7 @@ impl StrategyScreen {
             carry.roll.get_or_insert(self.campaign.hours.to_bits() ^ sum);
             carry.names = self.battle_names(def);
         }
+        self.draw_help(rules, def, &mut next);
         let Next::CampaignBattle { mission, ship, stances, stand_in, carry, .. } = &next else { return next };
         let Some(screen) = rules.briefing_screen.clone().filter(|s| self.has_screen(rules, Some(s))) else {
             return next;
@@ -253,6 +265,19 @@ impl StrategyScreen {
             h.push(&screen);
         }
         Next::Stay
+    }
+
+    /// Whether somebody comes to help in the battle about to start (`relations.allies`). Drawn
+    /// here, once, from the battle's own seed: the same battle briefed again has the same friends.
+    fn draw_help(&self, rules: &Ruleset, def: &StrategyDef, next: &mut Next) {
+        let Next::CampaignBattle { mission, ship, stand_in, carry, .. } = next else { return };
+        // (Who flies a raid with the player has come already.)
+        if carry.help.is_some() || self.flying == Some(PendingBattle::Joint) {
+            return;
+        }
+        let Some(me) = ship.as_deref().and_then(|s| rules.ship_id(s)).map(|id| rules.ship(id).faction) else { return };
+        let Ok(m) = mission_of(rules, mission, stand_in.as_deref(), carry) else { return };
+        carry.help = self.campaign.help_in(def, rules, &m, &rules.faction(me).id, carry.roll.unwrap_or(0));
     }
 
     /// `--screen <the briefing screen>[:<mission>]`: something to show on it, the named mission
@@ -390,6 +415,7 @@ impl StrategyScreen {
             Some(PendingBattle::Strike(f)) => c.logistics.facilities.get(f).map(|x| x.system),
             Some(PendingBattle::Survey(s)) => c.logistics.surveys.get(s).map(|x| x.system),
             Some(PendingBattle::Colony(k)) => c.colonies.ships.get(k).and_then(|x| nearest(x.pos)),
+            Some(PendingBattle::Joint) => c.raid_place().and_then(nearest),
             Some(PendingBattle::Story) | None => base.map(|b| b.system),
         };
         // (Each system has one owner for its outposts, whether one stands there or not.)
@@ -400,7 +426,12 @@ impl StrategyScreen {
             ("raid", contact.map(|x| def.raids[x.raid].name.clone())),
             ("corporation", owner),
         ];
-        names.into_iter().filter_map(|(key, name)| Some((key.to_string(), name?))).collect()
+        let mut names: Vec<(String, String)> =
+            names.into_iter().filter_map(|(key, name)| Some((key.to_string(), name?))).collect();
+        if self.flying == Some(PendingBattle::Joint) {
+            names.extend(c.joint_names(def).into_iter().filter(|(key, _)| key != "system"));
+        }
+        names
     }
 
     /// Writes the pilots of the player's `squadron` (craft, the player's first) by their ships:
@@ -427,10 +458,11 @@ impl StrategyScreen {
         b.flown = Some(k);
         let Some(pending) = self.flying else { return };
         let Some(Next::CampaignBattle { mission, carry, .. }) = &b.next else { return };
-        let (mission, roll) = (mission.clone(), carry.roll);
+        let (mission, roll, help) = (mission.clone(), carry.roll, carry.help.clone());
         let mut next = self.fly(def, k, mission, pending);
         if let Next::CampaignBattle { carry, .. } = &mut next {
-            carry.roll = roll;
+            (carry.roll, carry.help) = (roll, help);
+            carry.names = self.battle_names(def);
         }
         b.next = Some(next);
     }
@@ -454,7 +486,8 @@ impl StrategyScreen {
             Some(PendingBattle::Strike(f)) => self.strike = Some(f),
             Some(PendingBattle::Survey(s)) => self.survey = Some(s),
             Some(PendingBattle::Colony(k)) => self.colony = Some(k),
-            None => {}
+            // (The invitation still stands in the campaign, which asks again.)
+            Some(PendingBattle::Joint) | None => {}
         }
         self.leave_screen();
         true
@@ -576,6 +609,13 @@ mod tests {
         let peace: Vec<(String, bool)> = rules.factions.iter().map(|f| (f.id.clone(), false)).collect();
         let calm = ships(&rules, &m.settled(5), Some("comet"), &peace);
         assert!(calm.iter().all(|s| s.side != Side::Theirs));
+        // But a mission's own enemies are enemies: the companies' guards in a raid with pirates.
+        let raid = rules.missions.iter().find(|m| m.id == "joint_freighters").unwrap().settled(5);
+        for stances in [&peace[..], &[]] {
+            let list = ships(&rules, &raid, Some("comet"), stances);
+            let side = |class: &str| list.iter().find(|s| s.class.contains(class)).unwrap().side;
+            assert_eq!((side("company_guard"), side("rod")), (Side::Theirs, Side::Ours));
+        }
     }
 
     /// A battle over a base has the base's own guns, and one over something else near it has none

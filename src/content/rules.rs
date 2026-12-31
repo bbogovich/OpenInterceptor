@@ -1355,8 +1355,14 @@ pub fn build_with(
     let music = world::music(&resolved, &mut errors);
     let formations = world::formations(&resolved, &mut errors);
     world::check_formation_names(&formations, &flight.formation, &missions, &mut errors);
-    let battle =
-        Battle { factions: &factions, ships: &ships, missions: &missions, screens: &screens, model_sets: &model_sets };
+    let battle = Battle {
+        factions: &factions,
+        ships: &ships,
+        missions: &missions,
+        screens: &screens,
+        model_sets: &model_sets,
+        voices: &voices,
+    };
     let strategy =
         campaign::strategy_layer(&resolved, &strategy_globals, &battle, &difficulty_levels, scripts, &mut errors);
     if let Some(s) = &strategy {

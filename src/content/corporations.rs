@@ -55,6 +55,9 @@ pub struct TradeRules {
     pub swing: f32,
     /// The discount at the best standing (and the surcharge at the worst).
     pub reputation: f32,
+    /// Below this reputation (0 to 100, as the player sees it) a corporation sells the player
+    /// nothing (`refuses_below:`). `None`: they always sell.
+    pub refuses_below: Option<f32>,
     /// What the player gets for goods moves with the market (`selling:`); `None`: each fetches
     /// its `sell_price`, always.
     pub selling: Option<Selling>,
@@ -247,6 +250,7 @@ impl TradeRules {
                 .collect(),
             swing: share(g, "swing", 0.3).min(0.9),
             reputation: share(g, "reputation", 0.2).min(0.9),
+            refuses_below: g.qty("refuses_below", Unit::Fraction).map(|v| v * 100.0).filter(|v| *v > 0.0),
             selling: g.node("selling").map(|n| {
                 let p = Get(n);
                 Selling {
@@ -380,6 +384,7 @@ pub fn sections() -> Vec<Field> {
                 ),
                 f("swing", share(), "how far stock and demand move a price (30%)"),
                 f("reputation", share(), "the discount at the best standing, and the surcharge at the worst (20%)"),
+                f("refuses_below", share(), "below this reputation a corporation sells the player nothing, and what only such ones make cannot be had (never)"),
                 f(
                     "selling",
                     Ty::Struct(vec![

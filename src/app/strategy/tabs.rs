@@ -129,7 +129,12 @@ pub(super) fn market(c: &mut Campaign, def: &StrategyDef, base: usize) -> Vec<Ro
     for (i, it) in def.items.iter().enumerate() {
         if it.cost > 0.0 && Campaign::sold_ready(def, Product::Item(i)) && c.available(def, &format!("items.{}", it.id))
         {
-            let price = money(c.purchase_cost(def, base, Product::Item(i), 1));
+            // (What only companies sell that refuse the player stays in the list, and says so.)
+            let shut = c.withheld(def, i);
+            let price = match shut.is_empty() {
+                true => money(c.purchase_cost(def, base, Product::Item(i), 1)),
+                false => "UNAVAILABLE".to_string(),
+            };
             let mut row =
                 Row::new(format!("{} - {price} (have {})", it.name, c.stock_of(i)), Act::Buy(Product::Item(i), 1))
                     .with("Buy 5", Act::Buy(Product::Item(i), 5))
@@ -137,7 +142,14 @@ pub(super) fn market(c: &mut Campaign, def: &StrategyDef, base: usize) -> Vec<Ro
                     .order(Product::Item(i))
                     .cells(vec![it.name.clone(), format!("{}", it.size), price, c.stock_at(base, i).to_string()]);
             // Who has it, and what the next one costs when theirs are gone.
-            if let Some(plan) = c.buy_plan(def, base, i, u32::MAX) {
+            if !shut.is_empty() {
+                let verb = if shut.len() == 1 { "refuses" } else { "refuse" };
+                let least = def.logistics.as_ref().and_then(|l| l.trade.refuses_below).unwrap_or(0.0);
+                row = row.detail(format!(
+                    "Unavailable: {} {verb} to sell to you (reputation below {least:.0} %)",
+                    c.firm_names(def, &shut)
+                ));
+            } else if let Some(plan) = c.buy_plan(def, base, i, u32::MAX) {
                 row = row.detail(offers(c, def, &plan));
             }
             rows.push(row);

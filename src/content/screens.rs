@@ -601,6 +601,12 @@ pub struct WidgetDef {
     /// original's); without it the range fits the values.
     pub y_range: Option<[f64; 2]>,
     pub y_steps: usize,
+    /// A relations `graph` (`source: relations`): how many months it shows (`span`; 0: 12),
+    /// the reputations marked with a line across it (`marks`, per cent), and the colours of
+    /// its lines (`palette`, by the order of everyone charted; empty: each one's own colour).
+    pub span: usize,
+    pub marks: Vec<f32>,
+    pub palette: Vec<[f32; 3]>,
     /// The colours of a `graph` or an activity `map` (`chart: {grid, axis, text, mark, levels}`).
     pub chart: ChartColours,
     pub base_portrait_frames: u32,
@@ -775,7 +781,7 @@ pub const WIDGET_KINDS: [(&str, WidgetKind); 18] = [
 
 /// What a `list` can show (`source:`). The strategy screen draws each of them; its tests
 /// check that it knows them all.
-pub const LIST_SOURCES: [&str; 41] = [
+pub const LIST_SOURCES: [&str; 44] = [
     "corporations",
     "base_ships",
     "base_stock",
@@ -804,6 +810,9 @@ pub const LIST_SOURCES: [&str; 41] = [
     "report_xcom",
     "report_outpost",
     "report_player",
+    "report_relations",
+    "report_relations_factions",
+    "report_relations_companies",
     "ships",
     "fit",
     "pilots",
@@ -942,6 +951,15 @@ impl WidgetDef {
                 _ => None,
             },
             y_steps: g.num("y_steps").map_or(0, |v| v.max(1.0) as usize),
+            span: g.num("span").map_or(0, |v| v.max(1.0) as usize),
+            marks: g.nums("marks").unwrap_or_default(),
+            palette: g
+                .node("palette")
+                .and_then(|n| n.as_seq())
+                .unwrap_or(&[])
+                .iter()
+                .filter_map(|n| <[f32; 3]>::try_from(numbers(n)?).ok())
+                .collect(),
             chart: {
                 let mut c = ChartColours::default();
                 if let Some(cg) = g.node("chart").map(Get) {
@@ -1493,6 +1511,9 @@ pub fn schema() -> Ty {
                     f("markers", Ty::Dict(Box::new(Ty::Asset)), "a map's icons: base, ship, alien_base, alien_outpost, freighter, contact (contact_2: in turn with it); with source: battle, a picture per ship class"),
                     f("y_range", Ty::Numbers(2), "a graph's fixed y range (default: fitted to the values)"),
                     f("y_steps", Ty::Num, "a graph's y grid steps (fixed: default 18; fitted: about 6)"),
+                    f("span", Ty::Num, "a relations graph: the months it shows (12)"),
+                    f("marks", Ty::List(Box::new(Ty::Num)), "a relations graph: reputations (per cent) marked with a line"),
+                    f("palette", Ty::List(Box::new(Ty::Numbers(3))), "a relations graph: the lines' colours, by the order of everyone charted (default: each one's own)"),
                     f(
                         "chart",
                         Ty::Struct(vec![

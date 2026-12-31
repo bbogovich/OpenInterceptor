@@ -15,6 +15,7 @@ pub(super) struct Battle<'a> {
     pub(super) missions: &'a [MissionDef],
     pub(super) screens: &'a [ScreenLayout],
     pub(super) model_sets: &'a [ModelSet],
+    pub(super) voices: &'a [VoiceSet],
 }
 
 impl Battle<'_> {
@@ -171,6 +172,7 @@ fn check_campaign(s: &StrategyDef, battle: &Battle, errors: &mut Vec<String>) {
         }
         check_logistics(l, battle, errors);
     }
+    check_relations(s, battle, errors);
     for r in s.colony_ships.iter().flat_map(|c| &c.raiders) {
         if !battle.has_mission(&r.mission) {
             errors.push(format!("colony_ships.raiders: unknown mission '{}'", r.mission));
@@ -219,6 +221,59 @@ fn check_campaign(s: &StrategyDef, battle: &Battle, errors: &mut Vec<String>) {
     for h in &s.hulls {
         if !battle.has_class(&h.id) {
             errors.push(format!("hulls.{}: no ship class with this id", h.id));
+        }
+    }
+}
+
+/// What `relations:` names: factions, ship classes, missions and voices.
+fn check_relations(s: &StrategyDef, battle: &Battle, errors: &mut Vec<String>) {
+    let Some(r) = &s.story.relations else { return };
+    let t = &r.ties;
+    let named = (t.returns.iter().map(|x| ("returns", &x.faction)))
+        .chain(t.raiding.iter().map(|x| ("raiding", &x.faction)))
+        .chain(t.allies.iter().map(|x| ("allies", &x.faction)))
+        .chain(t.invites.iter().map(|x| ("invites", &x.faction)));
+    for (key, faction) in named {
+        // (Without a standing none of it would ever do anything.)
+        if !r.start.iter().any(|(f, _)| f == faction) {
+            errors.push(format!("relations.{key}.{faction}: no such faction in relations.start"));
+        }
+    }
+    for a in &t.allies {
+        let at = format!("relations.allies.{}", a.faction);
+        if !battle.has_class(&a.class) {
+            errors.push(format!("{at}.class: no ship class '{}'", a.class));
+        }
+        if !battle.factions.iter().any(|f| f.id == a.against) {
+            errors.push(format!("{at}.against: no faction '{}'", a.against));
+        }
+        if let Some(v) = a.speaker.as_ref().filter(|v| !battle.voices.iter().any(|x| x.id == **v)) {
+            errors.push(format!("{at}.speaker: no voice set '{v}'"));
+        }
+    }
+    for i in &t.invites {
+        let at = format!("relations.invites.{}", i.faction);
+        if s.logistics.as_ref().is_none_or(|l| l.corporations.is_empty()) {
+            errors.push(format!("{at}: there are no corporations to raid"));
+        }
+        if let Some(m) = i.freighter.as_ref().filter(|m| !battle.has_mission(m)) {
+            errors.push(format!("{at}.freighter: unknown mission '{m}'"));
+        }
+        for (ftype, class) in &i.sites {
+            if !battle.has_class(class) {
+                errors.push(format!("{at}.sites: no ship or object class '{class}'"));
+            }
+            if s.logistics.as_ref().is_some_and(|l| !l.facility_types.iter().any(|t| t.id == *ftype)) {
+                errors.push(format!("{at}.sites: no facility type '{ftype}'"));
+            }
+        }
+        let Some(m) = &i.site else { continue };
+        match battle.missions.iter().find(|x| x.id == *m) {
+            None => errors.push(format!("{at}.site: unknown mission '{m}'")),
+            Some(x) if x.target_role().is_none() => {
+                errors.push(format!("{at}.site: mission '{m}' has no role that is the site (priority: true)"))
+            }
+            Some(_) => {}
         }
     }
 }

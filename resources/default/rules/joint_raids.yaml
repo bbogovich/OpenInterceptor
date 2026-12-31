@@ -1,0 +1,47 @@
+# yaml-language-server: $schema=../../../schemas/rules.schema.json
+# What the raids flown together with the Black Comet need (missions/joint_raids.yaml).
+
+behaviours:
+  # A pirate on his best behaviour: he fights the guards and leaves the goods in one piece.
+  joint_raider:
+    inherit: raider_hotrod
+    prefer: {class:supply_ship: 0, class:supply_pod: 0, class:supply_pd: 0, class:company_mine: 0, class:company_works: 0}
+
+objects:
+  # What the companies' works look like from the wrong side: guns bought by the accounts
+  # department, and walls that stand a good deal of careless shooting.
+  company_turret:
+    inherit: guard_turret
+    faction: company
+    hit_points: 450
+    armor: 100
+    beams: [blaster]
+    behaviour: turned_gunner
+  company_mine:
+    inherit: mining_facility
+    faction: company
+    hit_points: 200000
+    shields: 1500
+    modules:
+      - {slot: turret1, class: company_turret}
+      - {slot: turret2, class: company_turret}
+      - {slot: turret3, class: company_turret}
+  company_works:
+    inherit: manufacturing_center
+    faction: company
+    hit_points: 200000
+    shields: 1500
+    modules:
+      - {slot: turret1, class: company_turret}
+      - {slot: turret2, class: company_turret}
+      - {slot: turret3, class: company_turret}
+      - {slot: turret4, class: company_turret}
+
+ships:
+  company_guard:
+    inherit: comet
+    name: "@ship.company_guard.name"
+    description: "@ship.company_guard.desc"
+    faction: company
+    playable: false
+    behaviour: guard_pilot

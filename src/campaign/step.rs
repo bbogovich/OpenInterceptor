@@ -63,6 +63,9 @@ impl Campaign {
         self.step_probes(def, dt, events);
         self.chart_lanes(def, events);
         story::step(self, def, dt, events);
+        super::relations::step(self, def, dt, events);
+        // (Last, so that the diary has everything this slice did.)
+        self.record_standings(def);
     }
 
     /// A flight that brings a chapter with it (`raids.<id>.fires`) has arrived: it leaves the map,
@@ -579,10 +582,12 @@ impl Campaign {
                 continue;
             }
             let raid = &def.raids[r];
-            // The rival's aggression scales every raid; a faction no longer hostile stops.
-            let chance = raid.chance * self.story.aggression;
+            // The rival's aggression scales every raid; a faction no longer hostile stops, or comes
+            // less often.
+            let share = self.raid_share(def, &raid.faction, false);
+            let chance = raid.chance * self.story.aggression * share;
             if self.bases.is_empty()
-                || !self.raids_allowed(def, &raid.faction)
+                || share <= 0.0
                 || !self.holds(def, raid.requires.as_ref())
                 || !self.may_come(&raid.id, raid.after.as_ref())
                 || !self.has_a_target(def, raid)

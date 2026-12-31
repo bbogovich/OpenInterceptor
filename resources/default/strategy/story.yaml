@@ -107,9 +107,9 @@ events:
     check: monthly
     chance: 30%
     choices:
-      - {text: "Pay the Black Comet 400000 to leave the lanes alone", do: ["money(-400000)", "relation(raiders, 70)"]}
-      - {text: "Refuse", do: ["relation(raiders, -10)"]}
-    do: ["message(The Black Comet gang offers a truce - for a price.)"]
+      - {text: "@choice.raider_bribe.pay", do: ["money(-400000)", "relation(raiders, 70)"]}
+      - {text: "@choice.raider_bribe.refuse", do: ["relation(raiders, -10)"]}
+    do: ["message(@message.raider_bribe)"]
 
   # Side missions the scheduler below picks from (one at most per check).
   stray_scouts:
@@ -167,10 +167,48 @@ plans:
 
 relations:
   dynamic: true
+  own: guard
   start: {senate: 40, cartel: -5, prospectors: 15, raiders: -70, dominion: -100,
           belt_mining: 0, vulcan: 0, meridian: 0, faraday: 0, consortium: 0}
   drift: 2
   stances: {hostile: -40, wary: -10, neutral: 20, friendly: 60}
+  # The Black Comet. Prisoners sold to its friends (economy.yaml) improve its opinion of the
+  # Guard, and time undoes that. It is a gang of pirates all the while: it raids, but the better
+  # the opinion the less often, and hardly ever from an ambush.
+  returns: {raiders: {to: -70, by: 3}}
+  raiding: {raiders: {least: 35%, ambush: 15%}}
+  # From 80 % on it may turn up in a fight with the Dominion, on the Guard's side for once.
+  allies:
+    raiders: {above: 80%, against: dominion, chance: 10%, class: hotrod, count: [2, 4], arrive: 50s, line: "@chat.comet_help", speaker: raider_pilot}
+  # And it asks the Guard along to a robbery. Whatever the answer, somebody is offended.
+  invites:
+    raiders:
+      above: 80%
+      every: 1d
+      chance: 10%
+      rest: 7d
+      stands: 24h
+      refused: -10
+      accepted: 10
+      others: -12
+      victim: -25
+      takes: 60%
+      share: 50%
+      purse: 300000
+      delivery: 24h
+      fades: 90d
+      site: joint_site
+      sites: {mining_facility: company_mine, manufacturing_center: company_works}
+      freighter: joint_freighters
+      words:
+        title: "@invite.comet.title"
+        to_site: "@invite.comet.site"
+        to_freighter: "@invite.comet.freighter"
+        join: "@invite.comet.join"
+        refuse: "@invite.comet.refuse"
+        lapsed: "@invite.comet.lapsed"
+        paid_less: "@invite.comet.paid_less"
+        loot: "@invite.comet.loot"
 
 strategist:
   aggression: {start: 1.0, min: 0.6, max: 1.8, up: 0.1, down: 0.1}

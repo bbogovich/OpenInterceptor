@@ -419,6 +419,9 @@ fn attack(c: &mut Campaign, def: &StrategyDef, r: &ScienceDef, stations: &[usize
         at < 0.0
     });
     let Some(raid) = picked.or(open.last()).map(|(d, _)| *d) else { return };
+    if c.called_off(def, &def.raids[raid].faction, false) {
+        return;
+    }
     match voyage {
         Some(v) => {
             let speed = def.logistics.as_ref().map_or(200.0, |l| l.speed_of(&Some(r.corporation)));

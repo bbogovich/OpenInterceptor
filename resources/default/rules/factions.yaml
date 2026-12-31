@@ -37,6 +37,12 @@ factions:
     name: "@faction.consortium.name"
     called: "@faction.consortium.called"
     color: [0.35, 0.75, 0.95]
+  # The companies' own watchmen, in the only battles where the Guard is on the other side: those
+  # of a raid flown with pirates (missions/joint_raids.yaml).
+  company:
+    name: "@faction.company.name"
+    called: "@faction.company.called"
+    color: [0.95, 0.8, 0.3]
   # Nobody knows. They look for no quarrel, but in a battle they are against everybody.
   visitors:
     name: "@faction.visitors.name"

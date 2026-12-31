@@ -1,0 +1,40 @@
+# yaml-language-server: $schema=../../../../schemas/text.schema.json
+# The Black Comet as a friend: its truce, its invitations, its help and the raids flown with it.
+text:
+  message.raider_bribe: "The Black Comet gang offers a truce - for a price. Its word is good for most of the week: expect fewer raids, not none."
+  choice.raider_bribe.pay: "Pay the Black Comet 400000 to rob you less often"
+  choice.raider_bribe.refuse: "Refuse"
+
+  chat.comet_help: "Black Comet to Guard. We were in the neighbourhood, and we never liked them either. Which ones are yours?"
+
+  invite.comet.title: "The Black Comet has a proposition"
+  invite.comet.site: "A voice on a frequency nobody uses: \"You have always been fair with us, Commander. {victim} has {target} at {system}, and more in its stores than it can guard. Bring your rockets, we bring ours, and we split what is there down the middle.\""
+  invite.comet.freighter: "A voice on a frequency nobody uses: \"You have always been fair with us, Commander. {victim} has {target} under way near {system}, and hardly anybody with it. Bring your rockets, we bring ours, and we split the load down the middle.\""
+  invite.comet.join: "Fly with them"
+  invite.comet.refuse: "Refuse"
+  invite.comet.lapsed: "The Black Comet's proposition has lapsed. The moment has passed, they say, and no hard feelings."
+  invite.comet.paid_less: "The Senate has read who the Guard was seen flying with. The next stipend will be {less} smaller, and it will be some months before the matter is forgotten."
+  invite.comet.loot: "The Black Comet has counted twice and split once. The Guard's half: {loot}. Goods go to {base}."
+
+  ship.company_guard.name: "Company rocket"
+  ship.company_guard.desc: "An older Comet in company colours. Its pilot is paid by the hour and would rather not be shot at in any of them."
+
+  mission.joint_freighters.name: "Other people's freight"
+  mission.joint_freighters.brief: "{victim} has two freighters under way near {system}, with company rockets around them. The Black Comet flies on your side today: its hot-rods show as friends. Drive off the guards, here and those that are called, and the haulers will open their holds. A destroyed freighter is worth nothing to anybody, so mind where you shoot. These people have done nothing to us. Everybody will hear of it."
+  orders.joint_freighters: "Drive off every company guard, and leave the freighters in one piece"
+  chat.joint_hello: "Morning, Guard! You take the ones that shoot back, we'll take the ones that don't. Joking. Mostly."
+  chat.joint_freighter_alarm: "Freighter to base, pirates! And there is a Guard squadron with... Guard, what are you doing? Those are the pirates!"
+  chat.joint_reserves: "More company rockets. Somebody has got through on the telephone."
+  chat.joint_careful: "Hey! That was half ours!"
+  debrief.joint_freighters.win: "The guards are gone and the haulers have opened their holds. The Black Comet counts aloud while it loads, and the Guard looks the other way."
+  debrief.joint_freighters.lose: "Two burning freighters and nothing to share. The Black Comet calls it a waste, and for once it is right."
+
+  mission.joint_site.name: "Down the middle"
+  mission.joint_site.brief: "{victim} has {target} at {system}, with guns of its own and company rockets on watch. The Black Comet flies on your side today: its hot-rods show as friends. Silence the guns, without destroying the place, and see off its guards and whoever comes to help them. Then the doors will open. These people have done nothing to us. Everybody will hear of it."
+  orders.joint_site: "Silence the guns and drive off every company guard, without destroying the site"
+  chat.joint_site_alarm: "Attention, Guard rockets, you are in company space with... Is this an exercise? Tell me this is an exercise!"
+  chat.joint_silenced: "The guns are quiet. Somebody knock."
+  debrief.joint_site.win: "The guns are quiet and the doors are open. The Black Comet brought its own boxes."
+  debrief.joint_site.lose: "There is nothing left of the place, and nothing in it to share. Forty people will look for new work, and every company on the frontier knows whom to thank."
+  debrief.joint.killed: "Your rocket was destroyed, a long way from where anybody will say you were. The Black Comet did not stay."
+  debrief.joint.retreat: "You left, and the Black Comet left faster. There is no loot, and everybody has seen you."

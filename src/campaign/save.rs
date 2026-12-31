@@ -240,7 +240,7 @@ fn write_logistics(l: &logistics::Logistics, def: &StrategyDef) -> Node {
             "firms",
             seq((l.firms.list.iter().enumerate())
                 .map(|(k, x)| {
-                    map(vec![
+                    let mut all = vec![
                         ("id", s(corp(k))),
                         ("money", n(x.money)),
                         ("attacks", n(x.attacks as f64)),
@@ -262,7 +262,12 @@ fn write_logistics(l: &logistics::Logistics, def: &StrategyDef) -> Node {
                                 ])
                             }),
                         ),
-                    ])
+                    ];
+                    // (Written only where it is so: other campaigns keep the save they had.)
+                    if x.refusing {
+                        all.push(("refusing", s(true)));
+                    }
+                    map(all)
                 })
                 .collect()),
         ),
@@ -354,7 +359,7 @@ fn write_logistics(l: &logistics::Logistics, def: &StrategyDef) -> Node {
 }
 
 /// The story state: event counts, arcs, plans, standings, the rival's mood, the ending.
-fn write_story(st: &story::StoryState) -> Node {
+fn write_story(st: &story::StoryState, def: &StrategyDef) -> Node {
     // (Left out when there are none, so that a campaign without offers has the save it always had.)
     let offers = st.offers.iter().map(|o| {
         map(vec![("id", s(&o.id)), ("standing", s(o.standing.word())), ("at", n(o.at)), ("wins", n(o.wins as f64))])
@@ -391,7 +396,55 @@ fn write_story(st: &story::StoryState) -> Node {
         ("open", seq(st.open.iter().map(|(e, m)| nums(&[*e as f64, m.map_or(-1.0, |m| m as f64)])).collect())),
     ];
     all.extend(offers);
+    if st.raids != Default::default() {
+        all.push(("raids", write_raids(&st.raids, def)));
+    }
     map(all)
+}
+
+/// Invitations and joint raids; the victim by its id, a site by its facility type's and its
+/// system's place, as the facilities themselves are written.
+fn write_raids(r: &super::relations::Raids, def: &StrategyDef) -> Node {
+    use super::relations::Target;
+    let corps = def.logistics.iter().flat_map(|l| &l.corporations).collect::<Vec<_>>();
+    let invitation = r.invitation.as_ref().map_or(Node::null(0), |i| {
+        let mut all = vec![
+            ("by", s(&i.by)),
+            ("victim", s(corps.get(i.victim).map_or("", |c| c.id.as_str()))),
+            ("until", n(i.until)),
+        ];
+        match &i.target {
+            Target::Site { ftype, system } => all.push(("site", nums(&[*ftype as f64, *system as f64]))),
+            Target::Freighter { cargo } => all.push(("cargo", store(cargo))),
+        }
+        map(all)
+    });
+    let flown = r.flown.iter().map(|(by, at)| map(vec![("by", s(by)), ("at", n(*at))]));
+    map(vec![("invitation", invitation), ("last", r.last.map_or(Node::null(0), n)), ("flown", seq(flown.collect()))])
+}
+
+/// Reads [`write_raids`]. An invitation that no longer fits the rules is dropped: another comes.
+fn read_raids(node: &Node, def: &StrategyDef) -> super::relations::Raids {
+    use super::relations::{Invitation, Raids, Target};
+    let g = Get(node);
+    let hour = |g: Get, k: &str| g.str(k).and_then(|t| t.parse::<f64>().ok());
+    let l = def.logistics.as_ref();
+    let invitation = g.node("invitation").map(Get).and_then(|i| {
+        let l = l?;
+        let site = i.nums("site").filter(|v| v.len() == 2 && (v[0] as usize) < l.facility_types.len());
+        let target = match site {
+            Some(v) => Target::Site { ftype: v[0] as usize, system: v[1] as usize },
+            None => {
+                let cargo = i.map("cargo").iter().filter_map(|(g, n)| Some((g.clone(), n.as_str()?.parse().ok()?)));
+                Target::Freighter { cargo: cargo.collect() }
+            }
+        };
+        let victim = l.corporations.iter().position(|c| Some(c.id.as_str()) == i.str("victim"))?;
+        Some(Invitation { by: i.str("by")?.to_string(), victim, target, until: hour(i, "until")? })
+    });
+    let flown =
+        list(g, "flown").iter().filter_map(|x| Some((Get(x).str("by")?.to_string(), hour(Get(x), "at")?))).collect();
+    Raids { invitation, last: hour(g, "last"), flown }
 }
 
 fn read_story(node: Option<&Node>, def: &StrategyDef) -> Result<story::StoryState, String> {
@@ -427,6 +480,9 @@ fn read_story(node: Option<&Node>, def: &StrategyDef) -> Result<story::StoryStat
             })
         })
         .collect();
+    if let Some(node) = g.node("raids") {
+        st.raids = read_raids(node, def);
+    }
     st.retries = list(g, "retries")
         .iter()
         .map(numbers)
@@ -549,6 +605,7 @@ fn read_logistics(
                 money: num(x, "money"),
                 attacks: num(x, "attacks") as u32,
                 defected: x.bool("defected").unwrap_or(false),
+                refusing: x.bool("refusing").unwrap_or(false),
                 hangar: x.node("hangar").filter(|n| !n.is_null()).map(Get).map(|h| super::corporations::Hangar {
                     system: num(h, "system") as usize,
                     ready_at: num(h, "ready_at"),
@@ -1019,9 +1076,10 @@ pub fn write(c: &Campaign, def: &StrategyDef, campaign_id: &str, packs: &[PackRe
         ("tracked", nums(&c.tracked.iter().flat_map(|(id, lost)| [*id as f64, *lost as f64]).collect::<Vec<_>>())),
         ("career", map(c.career.iter().map(|(k, v)| (k.as_str(), n(*v as f64))).collect())),
         ("logistics", write_logistics(&c.logistics, def)),
-        ("story", write_story(&c.story)),
+        ("story", write_story(&c.story, def)),
         ("history", seq(c.history.iter().map(|m| nums(&m.to_nums())).collect())),
         ("this_month", nums(&c.this_month.to_nums())),
+        ("standings", write_standings(&c.standings)),
         (
             "outposts",
             seq(c
@@ -1259,6 +1317,8 @@ pub fn read(text: &str, def: &StrategyDef, loaded: &[PackRef]) -> Result<Campaig
         // The reports' history (since app NEXT; older saves have none).
         history: list(g, "history").iter().map(|m| MonthRecord::from_nums(&numbers(m))).collect(),
         this_month: g.node("this_month").map(|m| MonthRecord::from_nums(&numbers(m))).unwrap_or_default(),
+        // The diary of relations (app 0.22.152; an older save's begins now).
+        standings: read_standings(g.node("standings")),
         // The outposts and the month's system scores (app NEXT; older saves have none).
         outposts: list(g, "outposts").iter().map(|o| records::outpost(o, systems_len)).collect(),
         system_scores: list(g, "system_scores").iter().map(records::pair).collect(),
@@ -1352,6 +1412,12 @@ pub fn read(text: &str, def: &StrategyDef, loaded: &[PackRef]) -> Result<Campaig
         campaign.story.retries.retain(|r| story.get(r.event).and_then(|e| e.replayable) != Some(true));
     }
     campaign.restore_missed(def);
+    // (Older versions gave the player's own faction a standing too.)
+    if let Some(own) = def.story.relations.as_ref().and_then(|r| r.own.as_ref()) {
+        campaign.story.standing.retain(|(f, _)| f != own);
+    }
+    // (Where the diary of relations has nothing yet, or is a week behind, it is written now.)
+    campaign.record_standings(def);
     // (A save from before the corporations: they set up now.)
     campaign.found_corporations(def);
     Ok(campaign)
@@ -1377,6 +1443,36 @@ fn module_list(modules: &[super::ModuleInst]) -> Node {
 fn ship_node(x: &super::capital::ShipState) -> Node {
     let duty = if x.duty == super::capital::Duty::Escort { "escort" } else { "station" };
     map(vec![("pos", nums(&[x.pos[0] as f64, x.pos[1] as f64])), ("route", route(&x.route)), ("duty", s(duty))])
+}
+
+/// The diary of relations: the ids once, then one line of text per sample, `hour month
+/// monthly value…` with the values in the ids' order. (A line each keeps a long diary short;
+/// and the save's writer cannot put a list of more than eight numbers inside a list.)
+fn write_standings(st: &super::standings::Standings) -> Node {
+    let one = |x: &super::standings::Sample| {
+        let values: String = x.values.iter().map(|v| format!(" {v}")).collect();
+        s(format!("{} {} {}{values}", x.hour, x.month, x.monthly as u8))
+    };
+    map(vec![("ids", seq(st.ids.iter().map(s).collect())), ("samples", seq(st.samples.iter().map(one).collect()))])
+}
+
+/// Reads [`write_standings`]; a line that does not say when it was taken is left out.
+fn read_standings(node: Option<&Node>) -> super::standings::Standings {
+    let Some(g) = node.map(Get) else { return Default::default() };
+    let samples = g
+        .list("samples")
+        .iter()
+        .filter_map(|line| {
+            let mut words = line.split(' ');
+            Some(super::standings::Sample {
+                hour: words.next()?.parse().ok()?,
+                month: words.next()?.parse().ok()?,
+                monthly: words.next()? != "0",
+                values: words.map(|v| v.parse().unwrap_or(0.0)).collect(),
+            })
+        })
+        .collect();
+    super::standings::Standings { ids: g.list("ids"), samples }
 }
 
 /// What the reports remember. The counts go by the ids of tips and stories, so a pack may

@@ -43,6 +43,7 @@
 //! every action list is checked against [`crate::script::action::EVENT_ACTIONS`] when the
 //! rules load.
 
+use super::relations::Ties;
 use super::schema::{f, quantity, Get, Ty, Unit};
 use crate::formats::yaml::Node;
 use crate::script::{self, action, Expr};
@@ -300,18 +301,28 @@ impl PlanDef {
 #[derive(Debug, Clone, PartialEq)]
 pub struct Relations {
     pub dynamic: bool,
+    /// The player's own faction, which has no opinion of itself: nothing moves or records its
+    /// standing.
+    pub own: Option<String>,
     /// Faction id → starting standing (−100..100).
     pub start: Vec<(String, f32)>,
     /// Standing moved towards 0 each month.
     pub drift: f32,
     /// `(stance, upper bound)` in ascending order; above the last: `allied`.
     pub stances: Vec<(String, f32)>,
+    /// What some factions do besides: `returns`, `raiding`, `allies`, `invites`.
+    pub ties: Ties,
 }
 
 impl Relations {
     /// The stance for a standing.
     pub fn stance(&self, standing: f32) -> &str {
         self.stances.iter().find(|(_, up)| standing <= *up).map(|(s, _)| s.as_str()).unwrap_or("allied")
+    }
+
+    /// The highest standing at which a faction is hostile (-100 if there is no such stance).
+    pub fn hostile_until(&self) -> f32 {
+        self.stances.iter().find(|(s, _)| s == "hostile").map_or(-100.0, |(_, up)| *up)
     }
 }
 
@@ -441,7 +452,7 @@ impl StoryDef {
             }
         }
         let plans = of(defs, "plans").map(|(id, g)| plan(&rd, id, g, raids, errors)).collect();
-        let relations = global("relations").map(|n| relations(&n));
+        let relations = global("relations").map(|n| relations(&n, errors));
         let strategist = global("strategist").map(|n| strategist(&n)).unwrap_or_default();
         let endings = endings(&rd);
         let (victory, defeat) = campaign_end(&rd, global("campaign_end"), &endings, errors);
@@ -706,7 +717,7 @@ fn plan(rd: &Reader, id: &str, g: Get, raids: &[String], errors: &mut Vec<String
 }
 
 /// The `relations:` section.
-fn relations(n: &Node) -> Relations {
+fn relations(n: &Node, errors: &mut Vec<String>) -> Relations {
     let g = Get(n);
     let pairs = |k: &str| -> Vec<(String, f32)> {
         g.map(k).iter().filter_map(|(a, v)| Some((a.clone(), v.as_str()?.trim().parse().ok()?))).collect()
@@ -723,9 +734,11 @@ fn relations(n: &Node) -> Relations {
     stances.sort_by(|a, b| a.1.total_cmp(&b.1));
     Relations {
         dynamic: g.bool("dynamic").unwrap_or(false),
+        own: g.str("own").map(str::to_string),
         start: pairs("start"),
         drift: g.num("drift").unwrap_or(0.0),
         stances,
+        ties: Ties::read(g, errors),
     }
 }
 
@@ -1074,12 +1087,17 @@ pub fn sections() -> Vec<super::schema::Field> {
         ),
         f(
             "relations",
-            Ty::Struct(vec![
-                f("dynamic", Ty::Bool, "standings change with what happens"),
-                f("start", Ty::Dict(Box::new(Ty::Num)), "faction: starting standing (-100..100)"),
-                f("drift", Ty::Num, "monthly drift towards 0"),
-                f("stances", Ty::Dict(Box::new(Ty::Num)), "stance: upper bound"),
-            ]),
+            Ty::Struct({
+                let mut all = vec![
+                    f("dynamic", Ty::Bool, "standings change with what happens"),
+                    f("own", Ty::Name, "the player's own faction, which has no standing"),
+                    f("start", Ty::Dict(Box::new(Ty::Num)), "faction: starting standing (-100..100)"),
+                    f("drift", Ty::Num, "monthly drift towards 0"),
+                    f("stances", Ty::Dict(Box::new(Ty::Num)), "stance: upper bound"),
+                ];
+                all.extend(super::relations::fields());
+                all
+            }),
             "relations with the other factions",
         ),
         f(

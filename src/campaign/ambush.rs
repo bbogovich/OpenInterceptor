@@ -73,6 +73,10 @@ impl Campaign {
                 return;
             }
             let raid = open[((self.roll() * open.len() as f32) as usize).min(open.len() - 1)];
+            // (Raiders who like the player let most squadrons pass.)
+            if self.called_off(def, &def.raids[raid].faction, true) {
+                return;
+            }
             self.strike_squadron(raid, &squad, events);
             return;
         }

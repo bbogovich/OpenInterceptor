@@ -221,6 +221,7 @@ impl StrategyScreen {
             PendingBattle::Survey(_) => l?.survey_mission.clone(),
             PendingBattle::Strike(_) => l?.strikes.as_ref()?.mission.clone(),
             PendingBattle::Colony(k) => self.campaign.colony_mission(def, k),
+            PendingBattle::Joint => self.campaign.joint_mission(def),
             PendingBattle::Contact(_) | PendingBattle::Story => None,
         }
     }
@@ -364,6 +365,13 @@ impl StrategyScreen {
                         }
                         PendingBattle::Colony(k) => {
                             c.colonies.ships.get(k).map(|x| format!("Defend the colony ship {}", x.name))
+                        }
+                        PendingBattle::Joint => {
+                            let names = c.joint_names(def);
+                            let name = |key: &str| {
+                                names.iter().find(|(k, _)| k == key).map_or("", |(_, n)| n.as_str()).to_string()
+                            };
+                            Some(format!("Raid on {} of {}", name("target"), name("victim")))
                         }
                         _ => Some("Escort the supply convoy".into()),
                     }

@@ -53,7 +53,7 @@ impl Site {
     }
 
     /// Adds to the stock of `item` (or takes from it), never below nothing.
-    fn change(&mut self, item: usize, by: i64) {
+    pub(super) fn change(&mut self, item: usize, by: i64) {
         let n = (self.has(item) as i64 + by).max(0) as u32;
         self.stock.retain(|(i, _)| *i != item);
         if n > 0 {
@@ -75,6 +75,8 @@ pub struct Firm {
     pub defected: bool,
     /// The enemy's hangar at one of its sites.
     pub hangar: Option<Hangar>,
+    /// The player has been told that it sells them nothing (`trade.refuses_below`).
+    pub refusing: bool,
 }
 
 /// The enemy's hangar at a site of a corporation that has changed sides. Flights are contacts
@@ -228,8 +230,59 @@ impl Campaign {
         (self.corp_standing(l, k) + 100.0) * 0.5
     }
 
-    fn defected(&self, k: usize) -> bool {
+    pub(super) fn defected(&self, k: usize) -> bool {
         self.logistics.firms.list.get(k).is_some_and(|f| f.defected)
+    }
+
+    /// Whether corporation `k` thinks too little of the player to sell anything
+    /// (`trade.refuses_below`). One that has changed sides is another matter: it is an enemy, and
+    /// Earth sends what it made.
+    pub fn refuses(&self, l: &LogisticsDef, k: usize) -> bool {
+        l.trade.refuses_below.is_some_and(|least| !self.defected(k) && self.reputation(l, k) < least)
+    }
+
+    /// The corporations that keep `item` from the player: everybody who makes it, when all of them
+    /// refuse to sell. Empty: it can be had, from one of them or from Earth.
+    pub fn withheld(&self, def: &StrategyDef, item: usize) -> Vec<usize> {
+        let Some(l) = def.logistics.as_ref().filter(|l| l.trade.refuses_below.is_some()) else { return Vec::new() };
+        let makes = |k: &usize| !self.defected(*k) && l.corporations[*k].makes.iter().any(|(i, _)| *i == item);
+        let makers: Vec<usize> = (0..l.corporations.len()).filter(makes).collect();
+        match makers.iter().all(|&k| self.refuses(l, k)) {
+            true => makers,
+            false => Vec::new(),
+        }
+    }
+
+    /// The names of the corporations `list`, for a sentence: "Vulcan and Faraday".
+    pub fn firm_names(&self, def: &StrategyDef, list: &[usize]) -> String {
+        let Some(l) = &def.logistics else { return String::new() };
+        let names: Vec<&str> = list.iter().map(|&k| l.corporations[k].name.as_str()).collect();
+        super::relations::listed(&names)
+    }
+
+    /// Tells the player, once each time, that a corporation has stopped selling or sells again.
+    fn announce_refusals(&mut self, l: &LogisticsDef, events: &mut Vec<Event>) {
+        let Some(least) = l.trade.refuses_below else { return };
+        for (k, corp) in l.corporations.iter().enumerate() {
+            let refuses = self.refuses(l, k);
+            // (The scientists sell nothing; one that changed sides has been told of already.)
+            let trades = l.science.as_ref().is_none_or(|s| s.corporation != k);
+            if !trades || self.logistics.firms.list[k].refusing == refuses {
+                continue;
+            }
+            self.logistics.firms.list[k].refusing = refuses;
+            if self.defected(k) {
+                continue;
+            }
+            let text = match refuses {
+                true => format!(
+                    "{} sells you nothing any more: your reputation there is below {least:.0} %. What only they make cannot be had. Win battles and defend their sites to win them back.",
+                    corp.name
+                ),
+                false => format!("{} deals with you again.", corp.name),
+            };
+            self.notice(text, NoticeKind::Other, events);
+        }
     }
 
     fn demand(&self, item: usize) -> f32 {
@@ -315,7 +368,7 @@ impl Campaign {
             let have = site.has(item);
             empty += 0.5 - (have as f32 / (*target).max(1) as f32).min(1.0);
             sites += 1;
-            if have > 0 {
+            if have > 0 && !self.refuses(l, site.owner) {
                 cheapest = cheapest.min(self.player_price(def, l, site.owner, item, have));
             }
         }
@@ -327,6 +380,11 @@ impl Campaign {
         }
         if it.sell_floor > 0.0 {
             price = price.max(self.dearest_to_make(def, l, item) * it.sell_floor as f64);
+            // A friend's discount can bring its price below that floor. Buying to sell must not
+            // pay even then (and the discount is on the parts as well).
+            if cheapest > 0.0 {
+                price = price.min(cheapest * s.below_purchase as f64);
+            }
         }
         let step = if price < 10_000.0 { 10.0 } else { 100.0 };
         (price / step).round() * step
@@ -376,7 +434,8 @@ impl Campaign {
 
     /// How `count` of an item bought at `base` would be supplied: first from the corporations'
     /// stocks, the soonest there first, then from Earth. `None` when the campaign has no
-    /// corporations (or for what is not an item): the ordinary price and delivery hold.
+    /// corporations (or for what is not an item): the ordinary price and delivery hold. An empty
+    /// plan: nobody sells it to the player ([`Campaign::withheld`]).
     pub fn buy_plan(&self, def: &StrategyDef, base: usize, item: usize, count: u32) -> Option<Vec<Offer>> {
         let l = def.logistics.as_ref().filter(|l| !l.corporations.is_empty())?;
         let mut offers: Vec<Offer> = Vec::new();
@@ -385,7 +444,7 @@ impl Campaign {
             let have = site.has(item);
             // (Nothing leaves a site under attack.)
             let open = self.facility_works(l, f) && !x.raider.is_some_and(|id| self.besieging(id));
-            if have > 0 && open && !self.defected(site.owner) {
+            if have > 0 && open && !self.defected(site.owner) && !self.refuses(l, site.owner) {
                 let hours = self.transport_way(def, x.system, base) / l.trade.speed + l.trade.unload;
                 let each = self.player_price(def, l, site.owner, item, have);
                 offers.push(Offer { count: have, site: Some(f), each, hours: hours as f64 });
@@ -398,7 +457,7 @@ impl Campaign {
             left -= o.count;
             o.count > 0
         });
-        if left > 0 {
+        if left > 0 && self.withheld(def, item).is_empty() {
             let each = (def.items[item].cost * l.trade.earth_price) as f64;
             offers.push(Offer { count: left, site: None, each, hours: l.trade.earth_time as f64 });
         }
@@ -409,6 +468,11 @@ impl Campaign {
     pub fn purchase_cost(&self, def: &StrategyDef, base: usize, product: Product, count: u32) -> f64 {
         let list = match product {
             Product::Item(i) => match self.buy_plan(def, base, i, count) {
+                // (What nobody sells keeps a price to show: nothing must look as if it were free.)
+                Some(plan) if plan.is_empty() && count > 0 => {
+                    let earth = def.logistics.as_ref().map_or(1.0, |l| l.trade.earth_price);
+                    return (def.items[i].cost * earth) as f64 * count as f64;
+                }
                 Some(plan) => return plan.iter().map(|o| o.each * o.count as f64).sum(),
                 None => def.items[i].cost,
             },
@@ -557,6 +621,7 @@ pub(super) fn step(c: &mut Campaign, def: &StrategyDef, l: &LogisticsDef, dt: f6
     if l.corporations.is_empty() {
         return;
     }
+    c.announce_refusals(l, events);
     for f in 0..c.logistics.facilities.len() {
         if c.owner_of(f).is_some() {
             receive_imports(c, l, f);
@@ -623,8 +688,11 @@ fn work(c: &mut Campaign, def: &StrategyDef, l: &LogisticsDef, f: usize, dt: f32
             pick = Some((item, target, full));
         }
     }
-    // What the player's workshops wait for goes before all of that.
-    let wanted = corp.makes.iter().map(|&(i, target)| (i, target, c.parts_wanted(def, i)));
+    // What the player's workshops wait for goes before all of that. (Not for one that would not
+    // sell it to them.)
+    let owner = site.owner;
+    let wanted =
+        corp.makes.iter().filter(|_| !c.refuses(l, owner)).map(|&(i, target)| (i, target, c.parts_wanted(def, i)));
     let wanted = wanted.filter(|(_, _, n)| *n > 0).max_by_key(|(_, _, n)| *n);
     if let Some((item, target, _)) = wanted {
         pick = Some((item, target, 0.0));
@@ -1005,7 +1073,9 @@ fn hire_pirates(c: &mut Campaign, def: &StrategyDef, l: &LogisticsDef, k: usize,
         return;
     }
     let grudge = c.corp_standing(l, k) < p.below || c.defected(k);
-    let ours = grudge && c.raids_allowed(def, &def.raids[band].faction) && c.roll() < p.against_player && !c.calm(def);
+    // (Pirates who like the player take fewer of these jobs, but they take them.)
+    let share = c.raid_share(def, &def.raids[band].faction, false);
+    let ours = grudge && share > 0.0 && c.roll() < p.against_player * share && !c.calm(def);
     let rivals = !ours && c.hours >= l.trade.peace as f64 && c.roll() < p.against_rivals;
     if !ours && !rivals {
         return;
@@ -1161,6 +1231,145 @@ relations: {dynamic: true, start: {diggers: 0, smiths: 0}}
     fn works(c: &Campaign, d: &StrategyDef) -> (usize, usize) {
         let f = (0..c.logistics.facilities.len()).find(|&f| c.owner_of(f) == Some(1)).unwrap();
         (f, d.item("laser").unwrap())
+    }
+
+    /// The world above, where a corporation refuses below 10 %.
+    fn proud() -> (StrategyDef, Campaign) {
+        let (mut d, c) = world();
+        d.logistics.as_mut().unwrap().trade.refuses_below = Some(10.0);
+        (d, c)
+    }
+
+    fn stand(c: &mut Campaign, faction: &str, at: f32) {
+        c.story.standing.iter_mut().find(|(f, _)| f == faction).unwrap().1 = at;
+    }
+
+    #[test]
+    fn a_corporation_that_refuses_keeps_its_goods_from_earth_too() {
+        let (d, mut c) = proud();
+        let l = d.logistics.as_ref().unwrap();
+        let (_, laser) = works(&c, &d);
+        c.money = 1.0e6;
+        // At 10 % exactly it still sells, dearly.
+        stand(&mut c, "smiths", -80.0);
+        assert!(!c.refuses(l, 1) && c.withheld(&d, laser).is_empty());
+        c.buy(&d, 0, Product::Item(laser), 1).unwrap();
+        stand(&mut c, "smiths", -81.0);
+        assert_eq!(c.withheld(&d, laser), [1]);
+        assert_eq!(c.buy_plan(&d, 0, laser, 9), Some(vec![]));
+        let money = c.money;
+        let e = c.buy(&d, 0, Product::Item(laser), 1).unwrap_err();
+        assert!(e.contains("unavailable: Smiths refuses"), "{e}");
+        assert!(c.money == money && c.purchase_cost(&d, 0, Product::Item(laser), 2) > 0.0, "never for nothing");
+        // What nobody here makes comes from Earth as ever, and so do craft.
+        let other = (0..d.items.len()).find(|&i| i != laser && d.items[i].cost > 0.0);
+        if let Some(i) = other {
+            assert!(c.withheld(&d, i).is_empty() && !c.buy_plan(&d, 0, i, 1).unwrap().is_empty());
+        }
+        // One that has changed sides is an enemy: then Earth sends what it made.
+        c.logistics.firms.list[1].defected = true;
+        assert!(c.withheld(&d, laser).is_empty());
+        assert_eq!(c.buy_plan(&d, 0, laser, 1).unwrap()[0].site, None);
+        // Without the key they always sell.
+        let (d, mut c) = world();
+        stand(&mut c, "smiths", -99.0);
+        assert!(!c.refuses(d.logistics.as_ref().unwrap(), 1));
+        assert!(c.buy_plan(&d, 0, laser, 1).unwrap()[0].site.is_some());
+    }
+
+    #[test]
+    fn a_second_maker_who_sells_is_enough() {
+        let (mut d, c0) = proud();
+        let laser = d.item("laser").unwrap();
+        let l = d.logistics.as_mut().unwrap();
+        l.corporations[0].makes = vec![(laser, 2)];
+        let mut c = c0;
+        stand(&mut c, "smiths", -90.0);
+        assert!(c.withheld(&d, laser).is_empty(), "the other has none now, but would sell");
+        assert_eq!(c.buy_plan(&d, 0, laser, 1).unwrap()[0].site, None, "so Earth sends it");
+        stand(&mut c, "diggers", -90.0);
+        assert_eq!(c.withheld(&d, laser), [0, 1]);
+        assert_eq!(c.firm_names(&d, &[0, 1]), "Diggers and Smiths");
+    }
+
+    #[test]
+    fn the_player_is_told_once_and_can_always_win_them_back() {
+        let (d, mut c) = proud();
+        let l = d.logistics.as_ref().unwrap();
+        let said = |c: &mut Campaign, hours: u32| {
+            let mut all = Vec::new();
+            for _ in 0..hours {
+                all.extend(c.advance(&d, 1.0));
+            }
+            let about = |e: &Event| matches!(e, Event::Notice(t, _) if t.contains("sells you nothing") || t.contains("deals with you again"));
+            all.iter().filter(|e| about(e)).count()
+        };
+        assert_eq!(said(&mut c, 5), 0);
+        stand(&mut c, "smiths", -95.0);
+        assert_eq!(said(&mut c, 5), 1, "once");
+        // It is saved, so a loaded game does not say it again.
+        let text = crate::campaign::save::write(&c, &d, "t", &[]);
+        assert!(crate::campaign::save::read(&text, &d, &[]).unwrap().logistics.firms.list[1].refusing);
+        // Nothing but battles won, as in any week. (They do not sell, but they hear of it.)
+        let mut won = 0;
+        while c.refuses(l, 1) {
+            c.corps_hear_of_battle(&d, "win");
+            won += 1;
+            assert!(won < 100, "trust comes back");
+        }
+        assert_eq!(won, (15.0 / l.trade.battle_won).ceil() as i32);
+        assert_eq!(said(&mut c, 5), 1, "and once when it is over");
+        // Defending one of their sites is worth many such battles.
+        stand(&mut c, "smiths", -95.0);
+        c.move_corp(&d, 1, l.trade.defended);
+        c.move_corp(&d, 1, l.trade.defended);
+        assert!(!c.refuses(l, 1));
+    }
+
+    #[test]
+    fn a_corporation_that_changed_sides_keeps_its_standing() {
+        let (mut d, mut c) = world();
+        let r = d.story.relations.as_mut().unwrap();
+        r.drift = 5.0;
+        // Even one with a place of its own to go back to.
+        r.ties.returns = vec![crate::content::relations::Returns { faction: "smiths".into(), to: 0.0, by: 9.0 }];
+        stand(&mut c, "smiths", -100.0);
+        stand(&mut c, "diggers", -50.0);
+        c.logistics.firms.list[1].defected = true;
+        (0..3).for_each(|_| c.drift_standings(&d));
+        assert_eq!((c.story.standing("smiths"), c.story.standing("diggers")), (-100.0, -35.0));
+        c.logistics.firms.list[1].defected = false;
+        c.drift_standings(&d);
+        assert_eq!(c.story.standing("smiths"), -91.0, "before that it goes back");
+    }
+
+    /// The same with the default campaign's numbers, and time alone does it too: a grudge fades.
+    #[test]
+    fn in_the_default_campaign_a_refusal_never_lasts_for_ever() {
+        let rules = crate::content::Content::load(&crate::content::ContentConfig {
+            pack_dirs: crate::content::checkout_dirs(),
+            no_original: true,
+            ..Default::default()
+        })
+        .unwrap()
+        .rules;
+        let d = rules.strategy.as_ref().unwrap();
+        let l = d.logistics.as_ref().unwrap();
+        assert_eq!((l.trade.reputation, l.trade.refuses_below), (0.4, Some(10.0)));
+        for k in 0..l.corporations.len() {
+            let id = l.corporations[k].id.clone();
+            let mut c = Campaign::new(d, 0, 2);
+            stand(&mut c, &id, -95.0);
+            assert!(c.refuses(l, k));
+            (0..15).for_each(|_| c.corps_hear_of_battle(d, "win"));
+            assert!(!c.refuses(l, k), "{id}: fifteen battles");
+            stand(&mut c, &id, -95.0);
+            (0..2).for_each(|_| c.move_corp(d, k, l.trade.defended));
+            assert!(!c.refuses(l, k), "{id}: two defences");
+            stand(&mut c, &id, -95.0);
+            (0..8).for_each(|_| c.drift_standings(d));
+            assert!(!c.refuses(l, k), "{id}: eight months");
+        }
     }
 
     #[test]

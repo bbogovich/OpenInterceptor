@@ -21,7 +21,8 @@ impl Campaign {
     /// * a raid that `stays`: a hidden outpost, a prison, a place of the story;
     /// * a place of the rival's that the player's own craft are on their way to attack;
     /// * a visitor passing through, until it falls on something;
-    /// * one of a faction that is not hostile, where the campaign's relations can change.
+    /// * one of a faction that is not hostile, where the campaign's relations can change (and
+    ///   that does not raid all the same, `relations.raiding`).
     fn is_threat(&self, def: &StrategyDef, c: &Contact) -> bool {
         // (`get`, not `[…]`: a contact whose raid is unknown is no reason to stop the game.)
         let Some(raid) = def.raids.get(c.raid) else { return false };
@@ -31,14 +32,8 @@ impl Campaign {
         if self.is_visitor(c.id) && !self.besieging(c.id) {
             return false;
         }
-        // The same rule as for the sides in a battle: a faction without a standing is an enemy.
-        match &def.story.relations {
-            Some(r) if r.dynamic => {
-                let standing = self.story.standing.iter().find(|(f, _)| *f == raid.faction);
-                standing.is_none_or(|(_, v)| r.stance(*v) == "hostile")
-            }
-            _ => true,
-        }
+        // The same rule as for the sides in a battle.
+        self.is_enemy(def, &raid.faction)
     }
 }
 
@@ -127,7 +122,10 @@ mod tests {
         let d = rules.strategy.as_ref().unwrap();
         let mut c = with(d, "comet_ambush");
         c.story.standing.iter_mut().find(|(f, _)| f == "raiders").unwrap().1 = 50.0;
-        assert!(!c.enemy_in_sight(d));
+        assert!(c.enemy_in_sight(d), "these raid whatever they think of the player");
+        let mut peaceful = d.clone();
+        peaceful.story.relations.as_mut().unwrap().ties.raiding.clear();
+        assert!(!c.enemy_in_sight(&peaceful));
         c.story.standing.retain(|(f, _)| f != "raiders");
         assert!(c.enemy_in_sight(d), "one nobody has relations with is an enemy");
     }

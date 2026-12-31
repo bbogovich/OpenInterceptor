@@ -298,7 +298,7 @@ missions:
       win: count(saucers) == 0 and arrived(second) and count(second) == 0
     optional: {both_home: count(patrol) == 2}
     outcomes:
-      win: [score(raiders_destroyed), "relation(guard, +5)"]
+      win: [score(raiders_destroyed)]
     chatter:
       - {when: "time > 2s", line: "@chat.storm_hello", speaker: guard_pilot}
       - {when: arrived(second), line: "@chat.storm_second", speaker: guard_pilot}
@@ -402,7 +402,7 @@ missions:
       win: destroyed_all(traitor)
       secured: captured_any(traitor)
     outcomes:
-      win: [score(courier_caught), "relation(guard, +5)"]
+      win: [score(courier_caught)]
       lose: [score(courier_escaped)]
     chatter:
       - {when: "time > 2s", line: "@chat.traitor_seen", speaker: guard_pilot}

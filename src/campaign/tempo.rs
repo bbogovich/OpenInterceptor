@@ -62,6 +62,11 @@ impl Campaign {
         // (Without anything great to fly yet, it is an ordinary one.)
         if let Some(r) = self.pick_raid(def, list).or_else(|| self.pick_raid(def, None)) {
             self.tempo.last = Some(r);
+            // Raiders who like the player leave some of theirs out: nobody else takes the place
+            // of these, or a friend among the pirates would mean more attacks by the others.
+            if self.called_off(def, &def.raids[r].faction, false) {
+                return;
+            }
             self.alarmed();
             self.launch(def, r);
         }

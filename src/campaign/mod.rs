@@ -45,10 +45,12 @@ pub mod outposts;
 pub mod probes;
 pub mod production;
 pub mod pursuit;
+pub mod relations;
 pub mod reports;
 pub mod save;
 pub mod science;
 mod slots;
+pub mod standings;
 mod step;
 pub mod story;
 pub mod supplies;
@@ -436,6 +438,9 @@ pub enum Event {
     /// A colony ship (index into `colonies.ships`) is under attack: fly its defence or let
     /// it be ([`Campaign::colony_result`]). It waits until then.
     Colony { ship: usize },
+    /// Somebody invites the player to a raid ([`relations`]). It waits in the campaign's state
+    /// (`story.raids.invitation`) until it is answered or lapses.
+    Invitation,
 }
 
 /// What a campaign craft flies into battle with (from [`Campaign::loadout`]).
@@ -549,6 +554,8 @@ pub struct Campaign {
     pub history: Vec<MonthRecord>,
     /// The month running now (folded into `history` at the month's end).
     pub this_month: MonthRecord,
+    /// The diary of relations the reports chart ([`standings`]).
+    pub standings: standings::Standings,
     /// The activity reports' counts (§14.7): per month, grid cell and side, how many alien
     /// incursions (sightings the player was alerted to) or X-COM incursions (missions
     /// launched) happened there. Only non-zero cells are kept.
@@ -743,6 +750,7 @@ impl Context for Cx<'_> {
             q::FIGHTERS_OWNED => {
                 Value::Num((0..c.craft.len()).filter(|&k| !c.is_transport(self.def, k)).count() as f32)
             }
+            q::JOINT_RAIDS => Value::Num(c.joint_raids(self.def)),
             q::BATTLES_WON => Value::Num(c.story.battles_won as f32),
             q::ALIEN_TECH => Value::Num(c.story.alien.tech.max(1) as f32),
             q::TOLD => Value::Num(c.told(name()) as f32),
@@ -861,6 +869,7 @@ impl Campaign {
             story: story::StoryState::new(def),
             history: Vec::new(),
             this_month: MonthRecord::default(),
+            standings: Default::default(),
             activity: Vec::new(),
             outposts: Vec::new(),
             system_scores: Vec::new(),
@@ -962,6 +971,7 @@ impl Campaign {
         }
         c.chart_lanes(def, &mut Vec::new());
         c.log(format!("Campaign begins: {}", def.start.date));
+        c.record_standings(def);
         c
     }
 
@@ -2245,6 +2255,13 @@ impl Campaign {
         // (A thing without a price is one that nobody sells.)
         if matches!(product, Product::Item(i) if def.items[i].cost <= 0.0) {
             return Err("nobody sells this".into());
+        }
+        if let Product::Item(i) = product {
+            let shut = self.withheld(def, i);
+            if !shut.is_empty() {
+                let verb = if shut.len() == 1 { "refuses" } else { "refuse" };
+                return Err(format!("unavailable: {} {verb} to sell to you", self.firm_names(def, &shut)));
+            }
         }
         self.cut_off(def)?;
         let total = self.purchase_cost(def, base, product, count);
@@ -4182,6 +4199,7 @@ pub fn autoplay_run(def: &StrategyDef, o: &Autoplay, mut c: Campaign, days: f64)
         c.battle_rules = BattleRules::of(r);
     }
     let mut battles = c.story.battles_won;
+    let mut invited = 0;
     while c.hours < days * 24.0 {
         // A mission that waits is flown at once, with the same results as an offered one.
         if let Some(mission) = c.story.assignments.first().cloned() {
@@ -4320,6 +4338,16 @@ pub fn autoplay_run(def: &StrategyDef, o: &Autoplay, mut c: Campaign, days: f64)
                 Event::Strike { facility } => c.strike_result(def, facility, None),
                 Event::Survey { survey } => c.survey_result(def, survey, None),
                 Event::Colony { ship } => c.colony_result(def, ship, None),
+                // Yes and no in turn, and of the raids flown two in three are won.
+                Event::Invitation => {
+                    invited += 1;
+                    if invited % 2 == 0 {
+                        c.decline_raid(def);
+                    } else {
+                        battles += 1;
+                        c.joint_result(def, battles % 3 != 0, 0);
+                    }
+                }
                 Event::Battle { contact } => {
                     battles += 1;
                     if def.auto_resolve.is_none() || rules.is_none() {

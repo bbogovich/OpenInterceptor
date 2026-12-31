@@ -45,6 +45,7 @@ pub mod orders;
 pub mod overlay;
 pub mod pack;
 pub mod reach;
+pub mod relations;
 pub mod rules;
 pub mod scenario;
 pub mod schema;
@@ -926,6 +927,12 @@ fn resolve_text(t: &text::TextTable, rules: &mut rules::Ruleset, scenarios: &mut
         }
         for e in &mut story.endings {
             fix(&mut e.text, &format!("endings.{}", e.id));
+        }
+        // What factions that like the player say: their help and their invitations.
+        if let Some(r) = &mut story.relations {
+            for t in r.ties.texts_mut() {
+                fix(t, "relations");
+            }
         }
         for e in &mut story.encyclopaedia {
             fix(&mut e.title, &format!("encyclopaedia.{}.title", e.id));

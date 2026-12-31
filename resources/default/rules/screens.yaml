@@ -456,6 +456,7 @@ screens:
       report_alien: {kind: button, rect: [152, 31, 66, 18], images: {up: textures/ui_plate_up.png, hover: textures/ui_plate_hover.png, down: textures/ui_plate_on.png}, label: DOMINION, font: body, group: tabs, action: replace(report_alien)}
       report_xcom: {kind: button, rect: [221, 31, 66, 18], images: {up: textures/ui_plate_up.png, hover: textures/ui_plate_hover.png, down: textures/ui_plate_on.png}, label: GUARD, font: body, group: tabs, action: replace(report_xcom)}
       report_player: {kind: button, rect: [290, 31, 66, 18], images: {up: textures/ui_plate_up.png, hover: textures/ui_plate_hover.png, down: textures/ui_plate_on.png}, label: RECORD, font: body, group: tabs, action: replace(report_player)}
+      report_relations: {kind: button, rect: [359, 31, 76, 18], images: {up: textures/ui_plate_up.png, hover: textures/ui_plate_hover.png, down: textures/ui_plate_on.png}, label: RELATIONS, font: body, group: tabs, action: replace(report_relations)}
       earlier: {kind: button, rect: [466, 32, 16, 16], images: {up: textures/ui_arrow_left.png, down: textures/ui_arrow_left_on.png}, action: period(prev), tip: "The month before"}
       period: {kind: value, value: period, rect: [486, 31, 100, 18], font: body, at: [536, 40], align: centre}
       later: {kind: button, rect: [590, 32, 16, 16], images: {up: textures/ui_arrow_right.png, down: textures/ui_arrow_right_on.png}, action: period(next), tip: "The month after"}
@@ -497,6 +498,27 @@ screens:
       later:
       graph:
       report: {kind: list, source: report_player, rect: [24, 58, 590, 260], font: body, style: compact, bar: [0.62, 0.20, 0.12]}
+
+  # Reputation with the factions and, on the other page, with the corporations. The graph's
+  # `marks` are drawn across it; `palette` colours the lines by their place among everyone
+  # (the factions first), as several factions' own colours are alike.
+  report_relations:
+    inherit: reports
+    widgets:
+      reports: {selected: false}
+      report_relations: {selected: true}
+      graph: {source: relations_factions, rect: [18, 52, 604, 176], span: 12, marks: [10, 80], palette: [[1.0, 0.85, 0.35], [0.45, 0.9, 0.45], [0.35, 0.78, 1.0], [1.0, 0.36, 0.3], [0.72, 0.48, 1.0], [1.0, 0.62, 0.22], [1.0, 0.5, 0.78], [0.45, 0.85, 1.0], [0.82, 0.58, 1.0], [0.93, 0.96, 1.0]]}
+      factions: {kind: button, rect: [22, 246, 74, 18], images: {up: textures/ui_plate_up.png, hover: textures/ui_plate_hover.png, down: textures/ui_plate_on.png}, label: FACTIONS, font: body, group: sides, selected: true, action: replace(report_relations)}
+      companies: {kind: button, rect: [22, 268, 74, 18], images: {up: textures/ui_plate_up.png, hover: textures/ui_plate_hover.png, down: textures/ui_plate_on.png}, label: COMPANIES, font: body, group: sides, action: replace(report_companies)}
+      report: {kind: list, source: report_relations_factions, rect: [106, 232, 514, 88], header: 14, title_font: body, font: body, style: compact, bar: [0.62, 0.20, 0.12], columns: "  ~NAME                           ~REPUTATION  ~STANCE                ~CHANGE"}
+
+  report_companies:
+    inherit: report_relations
+    widgets:
+      factions: {selected: false}
+      companies: {selected: true}
+      graph: {source: relations_companies}
+      report: {source: report_relations_companies}
 
   briefing:
     design: [640, 360]

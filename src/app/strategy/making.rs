@@ -85,6 +85,7 @@ fn whence(c: &Campaign, def: &StrategyDef, b: usize, id: &str) -> Option<String>
         Source::Stock(k, each) => format!("from {}, {} each", firm(k), money(each)),
         Source::Made(k) => format!("{} is making it", firm(k)),
         Source::Earth(each, h) => format!("from Earth, {} each, {}", money(each), time(h as f32)),
+        Source::Refused(k) => format!("unavailable: {} refuses to sell to you", firm(k)),
         Source::Nobody => "not to be had: it must be captured".into(),
     })
 }

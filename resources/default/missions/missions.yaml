@@ -31,7 +31,7 @@ missions:
       station_untouched: hull(station) > 90%
       no_losses: count(wing) == 2
     outcomes:
-      win: [score(station_defended), salvage, "relation(guard, +5)"]
+      win: [score(station_defended), salvage]
       lose: [lose(guard_station), score(station_lost)]
       retreat: [score(station_abandoned)]
     chatter:
@@ -266,7 +266,7 @@ missions:
       win: arrived(raiders) and count(raiders) == 0
     optional: {colony_untouched: hull(colony) > 90%}
     outcomes:
-      win: [score(colony_defended), "relation(guard, +5)"]
+      win: [score(colony_defended)]
       lose: [lose(guard_colony), score(colony_lost)]
     chatter:
       - {when: "time > 3s", line: "@chat.colony_inbound", voice: sounds/radio_status.wav, speaker: colony_control}
@@ -439,7 +439,7 @@ missions:
       win: retreated_all(agent)
     optional: {hunters_down: destroyed_all(hunters)}
     outcomes:
-      win: [score(agent_saved), intel(dominion_files), "relation(guard, +5)"]
+      win: [score(agent_saved), intel(dominion_files)]
       lose: [score(agent_lost)]
     chatter:
       - {when: "time > 2s", line: "@chat.agent_hello", speaker: civilian_ship}

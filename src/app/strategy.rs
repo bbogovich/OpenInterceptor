@@ -54,6 +54,7 @@ mod places;
 mod popup;
 mod probes;
 mod prompts;
+mod relations;
 mod report;
 mod saving;
 mod starmap;
@@ -99,6 +100,9 @@ pub enum Tab {
     /// One of the original's six status reports (D-27): income, finance, alien activity,
     /// X-COM activity, outposts, player status.
     Report(u8),
+    /// The reports' graph and list of reputation with factions and corporations (see
+    /// `relations`).
+    Relations(relations::Group),
     /// The management screens' own lists (see `forms`): the current base's craft, the items
     /// for the chosen hard point, the roster, the recruits, and its store to sell or send.
     Ships,
@@ -179,6 +183,7 @@ impl Tab {
             Tab::Report(3) => "Our activity",
             Tab::Report(4) => "Outposts",
             Tab::Report(_) => "Player status",
+            Tab::Relations(_) => "Relations",
             Tab::Ships => "Ships",
             Tab::Fit => "Fit",
             Tab::Pilots => "Pilots",
@@ -370,6 +375,8 @@ struct Row {
     shows: Option<String>,
     /// Chosen, in a list where several can be: drawn with the bar, and a click acts.
     marked: Option<bool>,
+    /// A small square of this colour at the row's left (the key to a graph's line).
+    swatch: Option<[f32; 3]>,
     /// A heading over a group of rows: not chosen, not acted on.
     heading: bool,
 }
@@ -514,6 +521,9 @@ fn tab_of(source: &str) -> Option<Tab> {
     if let Some(k) = REPORTS.iter().position(|r| *r == source) {
         return Some(Tab::Report(k as u8));
     }
+    if let Some(group) = relations::Group::of_list(source) {
+        return Some(Tab::Relations(group));
+    }
     let management = [
         Tab::Launch,
         Tab::Configs,
@@ -550,6 +560,8 @@ pub enum PendingBattle {
     Survey(usize),
     /// The defence of a colony ship (index into `colonies.ships`).
     Colony(usize),
+    /// The raid somebody has invited the player to (`story.raids.invitation`).
+    Joint,
 }
 
 /// What a campaign battle hands back (filled in by the flight screen).
@@ -606,6 +618,10 @@ pub struct StrategyScreen {
     tab: Tab,
     /// The open panel's list: scroll position and selected row.
     list: ListView,
+    /// What the factions and corporations are called and painted (read once from the pack),
+    /// and the RELATIONS graph's own colours, if its screen gives any.
+    faces: Vec<relations::Face>,
+    palette: Vec<[f32; 3]>,
     /// The map's zoom (1 = the whole map fits) and pan (map units from the centre).
     zoom: f32,
     pan: Vec2,
@@ -1044,6 +1060,8 @@ impl StrategyScreen {
             speed: 0,
             tab: Tab::Bases,
             list: ListView::default(),
+            faces: Vec::new(),
+            palette: Vec::new(),
             zoom: 1.0,
             pan: Vec2::ZERO,
             look: None,
@@ -1224,6 +1242,8 @@ impl StrategyScreen {
         factions.dedup();
         factions.into_iter().for_each(|f| self.campaign.encountered(f));
         let lead = self.flying_craft.take();
+        // (Before the losses change the craft's numbers.)
+        let home_base = lead.and_then(|k| self.campaign.craft.get(k)).map_or(self.base, |k| k.base);
         if let Some(k) = lead {
             if let Some(v) = report.condition {
                 self.campaign.set_condition(def, k, v);
@@ -1340,6 +1360,12 @@ impl StrategyScreen {
                 let what = chapter.as_deref().unwrap_or("Mission");
                 self.banner = Some(format!("{what}: {} ({} destroyed)", report.result.to_uppercase(), report.kills));
             }
+            Some(PendingBattle::Joint) => {
+                let won = report.result == "win";
+                self.campaign.joint_result(def, won, home_base);
+                self.banner =
+                    Some(format!("Joint raid: {} ({} destroyed)", report.result.to_uppercase(), report.kills));
+            }
             None => {}
         }
         self.campaign.ships_result(def, &report.ships);
@@ -1358,10 +1384,9 @@ impl StrategyScreen {
     /// The relations a battle uses: each faction with a standing, hostile or not
     /// (dynamic relations only; otherwise the factions' own hostility stands).
     fn stances(&self, def: &StrategyDef) -> Vec<(String, bool)> {
+        let c = &self.campaign;
         match &def.story.relations {
-            Some(r) if r.dynamic => {
-                self.campaign.story.standing.iter().map(|(f, v)| (f.clone(), r.stance(*v) == "hostile")).collect()
-            }
+            Some(r) if r.dynamic => c.story.standing.iter().map(|(f, _)| (f.clone(), c.is_enemy(def, f))).collect(),
             _ => Vec::new(),
         }
     }
@@ -1481,10 +1506,21 @@ impl StrategyScreen {
                     rows.push(Row::new(format!("-- {} --", Tab::Report(k).title(def)), Act::None));
                     rows.extend(report_rows(c, def, k, None));
                 }
+                // (Only where relations change.)
+                let group = relations::Group::All;
+                let sides = relations::sides(c, def, &self.faces, &self.palette, group);
+                if !sides.is_empty() {
+                    rows.push(Row::new(format!("-- {} --", Tab::Relations(group).title(def)), Act::None));
+                    rows.extend(relations::rows(c, def, &sides, None));
+                }
             }
             // Built by `fact_rows`.
             Tab::Databank => {}
             Tab::Report(k) => rows = report_rows(c, def, k, self.period.month(c.history.len())),
+            Tab::Relations(group) => {
+                let sides = relations::sides(c, def, &self.faces, &self.palette, group);
+                rows = relations::rows(c, def, &sides, self.period.month(c.history.len()));
+            }
             Tab::Debug => rows = tabs::debug(c, def),
             Tab::Messages => rows = tabs::messages(c, def),
         }
@@ -1676,7 +1712,8 @@ impl StrategyScreen {
             PendingBattle::Strike(f) => (None, c.logistics.facilities.get(f).map(|x| at(x.system)), false),
             PendingBattle::Survey(s) => (None, c.logistics.surveys.get(s).map(|x| at(x.system)), false),
             PendingBattle::Colony(k) => (None, c.colonies.ships.get(k).map(|x| x.pos), true),
-            PendingBattle::Story => (None, None, false),
+            // (The Guard's own capital ships have no part in a raid with pirates.)
+            PendingBattle::Joint | PendingBattle::Story => (None, None, false),
         };
         let near = place.map(|p| c.escorts_near(def, p, convoy)).unwrap_or_default();
         let escorts = near.into_iter().filter(|b| Some(*b) != attacked);
@@ -1691,6 +1728,7 @@ impl StrategyScreen {
             PendingBattle::Strike(f) => self.campaign.strike_stand_in(def, f),
             PendingBattle::Survey(_) => Some(self.campaign.survey_stand_in(def)),
             PendingBattle::Contact(id) => self.campaign.prey_stand_in(def, id),
+            PendingBattle::Joint => self.campaign.joint_stand_in(def),
             _ => None,
         };
         self.flying = Some(pending);
@@ -1731,6 +1769,7 @@ impl StrategyScreen {
             squadron,
             roll: None,
             names: Vec::new(),
+            help: None,
         });
         Next::CampaignBattle {
             mission,
@@ -2277,6 +2316,9 @@ impl StrategyScreen {
         // lives in `self`, so the two borrows never overlap.)
         let Some(def) = ctx.content.rules.strategy.as_ref() else { return Next::Launcher };
         let input = ctx.input;
+        if self.faces.is_empty() {
+            self.faces = relations::faces(&ctx.content, def);
+        }
         let missions = &ctx.content.rules.missions;
         let name = |id: &String| missions.iter().find(|m| &m.id == id).map_or(id.clone(), |m| m.name.clone());
         if self.assignments.len() != self.campaign.story.assignments.len() {
@@ -2318,7 +2360,8 @@ impl StrategyScreen {
                 && (self.convoy.is_some()
                     || self.strike.is_some()
                     || self.survey.is_some()
-                    || self.colony.is_some()))
+                    || self.colony.is_some()
+                    || self.invited()))
             || self.saving.is_some()
             || self.game_menu
             || self.menu_open
@@ -2554,6 +2597,8 @@ impl StrategyScreen {
                     }
                     Event::Survey { .. } | Event::Colony { .. } if std::mem::take(&mut told_now) => self.untell(),
                     Event::Convoy { .. } | Event::Survey { .. } | Event::Colony { .. } => {}
+                    // (So does this one, from the campaign's state.)
+                    Event::Invitation => {}
                 }
             }
             // A video takes the whole screen; the campaign waits here.
@@ -3330,6 +3375,12 @@ impl StrategyScreen {
                 WHITE
             };
             ui.draw_glyphs(sheet, &glyphs, layout, tint);
+            if let Some([cr, cg, cb]) = row.swatch {
+                let side = (size - 2).clamp(1, 7);
+                let at = [rr[0] + 3, rr[1] + (size - side) / 2, side, side];
+                let b = layout.rect(at.map(|v| v as f32));
+                draw_rectangle(b[0], b[1], b[2], b[3], Color::new(cr, cg, cb, 1.0));
+            }
         }
         if scroll && bar_w > 0 {
             let track = [body[0] + body[2] - bar_w, first_y, bar_w, (visible as i32 - 1) * pitch + size];
@@ -3749,12 +3800,15 @@ impl StrategyScreen {
     /// also draws the low and high lines (labelled by `legend`) — over the closed months
     /// and the month running now, in the widget's rect (the report's panel).
     fn draw_graph(
-        &self,
+        &mut self,
         ctx: &AppContext,
         def: &StrategyDef,
         wd: &crate::content::screens::WidgetDef,
         layout: &crate::hud::Layout,
     ) {
+        if let Some(group) = wd.source.as_deref().and_then(relations::Group::of_graph) {
+            return self.draw_relations(ctx, def, wd, group, layout);
+        }
         let ui = &ctx.ui;
         let c = &self.campaign;
         let source = wd.source.as_deref().unwrap_or("income");

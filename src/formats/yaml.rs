@@ -716,8 +716,10 @@ fn write_node(n: &Node, indent: usize, out: &mut String, top: bool) {
             if !top {
                 out.push('\n');
             }
-            for i in items {
-                out.push_str(&format!("{pad}- "));
+            for (k, i) in items.iter().enumerate() {
+                // (A list inside a list begins on its parent's line: `- - a`.)
+                let p = if top && k == 0 { "" } else { pad.as_str() };
+                out.push_str(&format!("{p}- "));
                 write_node(i, indent + 2, out, true);
             }
         }
@@ -871,5 +873,18 @@ mod tests {
     fn empty_and_scalar_documents() {
         assert!(parse("# nothing\n").unwrap().is_null());
         assert_eq!(s(&parse("hello\n").unwrap()), "hello");
+    }
+
+    /// A long list inside a list is written over several lines, and has to come back the same.
+    #[test]
+    fn long_lists_inside_lists_survive_writing() {
+        let row = |n: usize| format!("[{}]", (0..n).map(|k| k.to_string()).collect::<Vec<_>>().join(", "));
+        let doc = parse(&format!("a: [{}, {}, {}]\nb: 1\n", row(9), row(3), row(12))).unwrap();
+        let text = doc.to_yaml();
+        let back = parse(&text).unwrap_or_else(|e| panic!("{e}\n{text}"));
+        assert_eq!(back.to_yaml(), text);
+        let rows = back.get("a").unwrap().as_seq().unwrap();
+        let sizes: Vec<_> = rows.iter().map(|r| r.as_seq().unwrap().len()).collect();
+        assert_eq!(sizes, [9, 3, 12]);
     }
 }

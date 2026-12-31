@@ -27,7 +27,7 @@
 //!     optional: {untouched: "hull(station) > 90%"}
 //!     timer: {after: 10min, then: draw}
 //!     outcomes:
-//!       win: [score(station_defended), salvage, "relation(guard, +5)"]
+//!       win: [score(station_defended), salvage, "relation(senate, +5)"]
 //!       lose: [lose(station)]
 //!     chatter:
 //!       - {when: arrived(late), line: "@chat.more_saucers"}
@@ -1206,6 +1206,47 @@ impl MissionDef {
         self.roles.iter().position(|r| r.protect)
     }
 
+    /// The index of the role a campaign object under *attack by the player* stands in for: the
+    /// first that the mission turns on (`priority: true`).
+    pub fn target_role(&self) -> Option<usize> {
+        self.roles.iter().position(|r| r.priority)
+    }
+
+    /// The mission with help on its way: a flight that jumps in some time after the start and
+    /// fights for the player, with its radio line. The briefing does not know of it.
+    pub fn with_help(&self, help: &Reinforcement) -> MissionDef {
+        let after = |seconds: f32| {
+            let time = Box::new(Expr::Query(crate::script::battle::id::TIME, Vec::new()));
+            Expr::Binary(crate::script::Op::Gt, time, Box::new(Expr::Num(seconds)))
+        };
+        let mut m = self.clone();
+        m.roles.push(RoleDef {
+            name: "help".into(),
+            classes: vec![help.class.clone()],
+            count: (help.count, help.count),
+            faction: Some(help.faction.clone()),
+            surprise: true,
+            flight: true,
+            speed: 150.0,
+            at: Arrival { distance: 3000.0, bearing: None, spread: 200.0, ..Default::default() },
+            arrive: Some(after(help.arrive)),
+            ..RoleDef::empty()
+        });
+        if let Some(line) = &help.line {
+            // (A moment later: first they are seen, then heard.)
+            m.chatter.push(ChatterDef {
+                when: after(help.arrive + 2.0),
+                after: 0.0,
+                line: line.clone(),
+                voice: None,
+                voice_clip: None,
+                speaker: help.speaker.clone(),
+                speaker_set: help.speaker_set,
+            });
+        }
+        m
+    }
+
     /// A copy of this mission with a campaign object standing in for its first protected
     /// role (see [`MissionDef::stand_in_role`]): a struck construction site (its
     /// facility's class and construction stage) or an attacked survey ship (its class,
@@ -1214,7 +1255,10 @@ impl MissionDef {
     /// A copy, not an edit: the mission in the ruleset is shared by every battle that
     /// flies it, so the change must not leak into the next one.
     pub fn with_stand_in(&self, s: &StandIn) -> Result<MissionDef, String> {
-        let r = self.stand_in_role().ok_or_else(|| format!("mission '{}' has no protected role", self.id))?;
+        let r = match s.target {
+            true => self.target_role().ok_or_else(|| format!("mission '{}' has no priority role", self.id))?,
+            false => self.stand_in_role().ok_or_else(|| format!("mission '{}' has no protected role", self.id))?,
+        };
         let mut m = self.clone();
         let role = &mut m.roles[r];
         if let Some(c) = &s.class {
@@ -1494,6 +1538,25 @@ pub struct StandIn {
     pub freighters: Option<u32>,
     /// And of its `guards` role.
     pub guards: Option<u32>,
+    /// It is what the player attacks: it takes the first `priority` role, not the first
+    /// protected one.
+    pub target: bool,
+}
+
+/// Ships of a friendly power that come to the player's help in a campaign battle
+/// (`relations.allies`): see [`MissionDef::with_help`].
+#[derive(Debug, Clone, PartialEq)]
+pub struct Reinforcement {
+    pub class: String,
+    pub count: u32,
+    /// The faction they count for in this battle: the player's.
+    pub faction: String,
+    /// Seconds from the start of the battle.
+    pub arrive: f32,
+    pub line: Option<String>,
+    /// The voice set that says it, and its index in the rules' `voices`.
+    pub speaker: Option<String>,
+    pub speaker_set: Option<usize>,
 }
 
 #[cfg(test)]

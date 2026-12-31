@@ -1,0 +1,81 @@
+# yaml-language-server: $schema=../../../schemas/rules.schema.json
+# Raids flown together with the Black Comet (`relations.invites` in strategy/story.yaml). The
+# hot-rods count for the Guard here, and the companies' own guards against it, in these battles
+# only. Won, both sides split what the company really had there; the campaign counts it out.
+# Their ships and guns are in rules/joint_raids.yaml.
+
+missions:
+  joint_freighters:
+    name: "@mission.joint_freighters.name"
+    briefing: "@mission.joint_freighters.brief"
+    orders: "@orders.joint_freighters"
+    order: 43
+    starfield_seed: 151
+    player: {class: choose}
+    hostile: [[guard, company]]
+    cargo: freighters
+    jump_points: [{distance: 5km, from: freighters, bearing: random}]
+    roles:
+      freighters: {class: supply_ship, faction: company, ai: enemy, priority: true, count: 2, speed: 47, heading: [40, 0], spare: "time >= 0s", at: {distance: 3.5km, bearing: [0, 0], spread: 400m, clear: 200m}}
+      escorts:
+        class: company_guard
+        flight: true
+        goal: {guard: freighters, respond: 3km, leash: 4km}
+        count: {per_level: [2, 3, 4, 5]}
+        at: {distance: 700m, from: freighters, bearing: [180, 0], spread: 200m}
+      comets: {class: [hotrod, patched_rod], faction: guard, ai: enemy, behaviour: joint_raider, count: {per_level: [3, 3, 3, 4]}, flight: true, heading: [0, 0], speed: 200, at: {distance: 900m, bearing: [-50, 4], spread: 200m}}
+      # Somebody pays the company's guards for coming when they are called.
+      reserves:
+        class: company_guard
+        flight: true
+        goal: {guard: freighters, respond: 4km, leash: 5km}
+        count: {per_level: [1, 2, 2, 3]}
+        arrive: gone(escorts)
+        delay: 12s
+        at: {jump_point: other, from: freighters}
+    objectives:
+      lose: destroyed_all(freighters)
+      win: gone(escorts) and gone(reserves)
+    chatter:
+      - {when: "time > 3s", line: "@chat.joint_hello", speaker: raider_pilot}
+      - {when: "time > 9s", line: "@chat.joint_freighter_alarm"}
+      - {when: arrived(reserves), line: "@chat.joint_reserves", speaker: raider_pilot}
+      - {when: destroyed_any(freighters), line: "@chat.joint_careful", speaker: raider_pilot}
+    debrief: {win: "@debrief.joint_freighters.win", lose: "@debrief.joint_freighters.lose", killed: "@debrief.joint.killed", retreat: "@debrief.joint.retreat"}
+
+  # In the campaign the site is the kind of works the company really has there (`sites:`).
+  joint_site:
+    name: "@mission.joint_site.name"
+    briefing: "@mission.joint_site.brief"
+    orders: "@orders.joint_site"
+    order: 44
+    starfield_seed: 152
+    player: {class: choose}
+    hostile: [[guard, company]]
+    jump_points: [{distance: 6km, from: site, bearing: random}]
+    roles:
+      site: {class: company_mine, ai: enemy, priority: true, at: {distance: 4km, bearing: [0, 0]}, spare: armed(site) == 0}
+      watch:
+        class: company_guard
+        flight: true
+        goal: {guard: site, respond: 3km, leash: 4km}
+        count: {per_level: [1, 2, 3, 4]}
+        at: {distance: 1.6km, from: site, bearing: random, spread: 200m}
+      comets: {class: [hotrod, patched_rod], faction: guard, ai: enemy, behaviour: joint_raider, count: {per_level: [4, 4, 4, 5]}, flight: true, heading: [0, 0], speed: 200, at: {distance: 900m, bearing: [-50, 4], spread: 200m}}
+      reserves:
+        class: company_guard
+        flight: true
+        goal: {guard: site, respond: 4km, leash: 5km}
+        count: {per_level: [1, 1, 2, 2]}
+        arrive: "time > 90s"
+        delay: [0s, 30s]
+        at: {jump_point: other, from: site}
+    objectives:
+      lose: destroyed_all(site)
+      win: armed(site) == 0 and gone(watch) and gone(reserves)
+    chatter:
+      - {when: "time > 3s", line: "@chat.joint_hello", speaker: raider_pilot}
+      - {when: "time > 9s", line: "@chat.joint_site_alarm"}
+      - {when: arrived(reserves), line: "@chat.joint_reserves", speaker: raider_pilot}
+      - {when: armed(site) == 0, line: "@chat.joint_silenced", speaker: raider_pilot}
+    debrief: {win: "@debrief.joint_site.win", lose: "@debrief.joint_site.lose", killed: "@debrief.joint.killed", retreat: "@debrief.joint.retreat"}
