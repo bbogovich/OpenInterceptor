@@ -8218,6 +8218,26 @@ menu's <em>Load game</em> page (<a href="../presentation/#the-main-menu-and-cred
 <td>App 0.22.148: missions that say themselves how the campaign offers them.</td>
 </tr>
 <tr>
+<td><code>Campaign::raid_share</code>, <code>is_enemy</code></td>
+<td><code>campaign/relations.rs</code></td>
+<td>App 0.22.152: how many of a faction's raids still come, and whether it is an enemy in battles and on the map. Everything that launches raids asks the first</td>
+</tr>
+<tr>
+<td><code>Campaign::help_in</code></td>
+<td><code>campaign/relations.rs</code></td>
+<td>App 0.22.152: who comes to help in a battle. Drawn from a copy of the dice, so asking changes nothing</td>
+</tr>
+<tr>
+<td><code>story.raids</code>, <code>Campaign::joint_result</code></td>
+<td><code>campaign/relations.rs</code></td>
+<td>App 0.22.152: the invitation that waits, and what a joint raid costs and brings</td>
+</tr>
+<tr>
+<td><code>Campaign::refuses</code>, <code>withheld</code></td>
+<td><code>campaign/corporations.rs</code></td>
+<td>App 0.22.152: which corporations sell the player nothing, and what cannot be had because of it</td>
+</tr>
+<tr>
 <td><code>Campaign::enemy_in_sight</code></td>
 <td><code>campaign/alert.rs</code></td>
 <td>App 0.22.137: whether the star map's music is tense</td>

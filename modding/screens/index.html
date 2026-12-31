@@ -5204,6 +5204,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#the-relations-report-app-022152" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The relations report (app 0.22.152)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#zoom-levels" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7410,6 +7421,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#the-relations-report-app-022152" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The relations report (app 0.22.152)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#zoom-levels" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8035,6 +8057,24 @@ and kept; one that cannot be loaded is reported on standard error once
 <td>A <code>graph</code>'s fixed y range in that many grid steps (the original's income report: <code>[0, 18000]</code>, 18); without it the range fits the values (app 0.22.22).</td>
 </tr>
 <tr>
+<td><code>span</code></td>
+<td>number</td>
+<td>12</td>
+<td>The months a relations graph shows (<a href="#the-relations-report-app-022152">The relations report</a>, app 0.22.152).</td>
+</tr>
+<tr>
+<td><code>marks</code></td>
+<td>list of numbers</td>
+<td>none</td>
+<td>Reputations, per cent, that a relations graph marks with a dashed line across it, named at the right (app 0.22.152).</td>
+</tr>
+<tr>
+<td><code>palette</code></td>
+<td>list of <code>[r, g, b]</code></td>
+<td>each one's own colour</td>
+<td>A relations graph's line colours, by place among everyone charted: factions first (in <code>relations.start</code> order), then the corporations. The list beside it takes the same colours (app 0.22.152).</td>
+</tr>
+<tr>
 <td><code>chart</code></td>
 <td><code>{grid, axis, text, mark, levels}</code></td>
 <td>the original's greens</td>
@@ -8134,7 +8174,7 @@ and kept; one that cannot be loaded is reported on standard error once
 </tr>
 <tr>
 <td><code>list</code></td>
-<td>One of the strategy screen's lists with its rows and buttons, as in the testbed layout: <code>bases</code>, <code>research</code>, <code>build</code>, <code>market</code>, <code>factory</code>, <code>hangar</code>, <code>contacts</code>, <code>supply</code>, <code>archive</code>, <code>reports</code>, <code>messages</code>; since app 0.22.17 also <code>databank</code> (the topics researched, each with its description, then the encyclopaedia's unlocked entries) and the six status reports <code>report_income</code>, <code>report_finance</code>, <code>report_alien</code>, <code>report_xcom</code>, <code>report_outpost</code>, <code>report_player</code>; since app 0.22.81 <code>debriefing</code> (<a href="#briefing-and-debriefing-displays-app-02281">the table</a>).</td>
+<td>One of the strategy screen's lists with its rows and buttons, as in the testbed layout: <code>bases</code>, <code>research</code>, <code>build</code>, <code>market</code>, <code>factory</code>, <code>hangar</code>, <code>contacts</code>, <code>supply</code>, <code>archive</code>, <code>reports</code>, <code>messages</code>; since app 0.22.17 also <code>databank</code> (the topics researched, each with its description, then the encyclopaedia's unlocked entries) and the six status reports <code>report_income</code>, <code>report_finance</code>, <code>report_alien</code>, <code>report_xcom</code>, <code>report_outpost</code>, <code>report_player</code>; since app 0.22.152 <code>report_relations</code>, <code>report_relations_factions</code> and <code>report_relations_companies</code>; since app 0.22.81 <code>debriefing</code> (<a href="#briefing-and-debriefing-displays-app-02281">the table</a>).</td>
 </tr>
 <tr>
 <td><code>map</code></td>
@@ -8150,7 +8190,7 @@ and kept; one that cannot be loaded is reported on standard error once
 </tr>
 <tr>
 <td><code>graph</code></td>
-<td>A status report's line graph of a month-by-month <code>source</code> (app 0.22.21, <a href="#report-graphs">Report graphs</a>).</td>
+<td>A status report's line graph of a month-by-month <code>source</code> (app 0.22.21, <a href="#report-graphs">Report graphs</a>), or of relations over time (app 0.22.152, <a href="#the-relations-report-app-022152">The relations report</a>).</td>
 </tr>
 <tr>
 <td><code>knob</code></td>
@@ -8973,6 +9013,64 @@ colour, with the four <code>legend</code> texts under it, cut with "..." where o
 right edge. The months and the grid come from the campaign's history, which saves keep.</p>
 <p><strong>Derived:</strong> the panels, the other graphs' fitted ranges, the series line's colour (<code>colour</code>,
 default green), and the activity colours and tint.</p>
+<h3 id="the-relations-report-app-022152">The relations report (app 0.22.152)<a class="headerlink" href="#the-relations-report-app-022152" title="Permanent link">&para;</a></h3>
+<p>Reputation with each faction and corporation over time: a <code>graph</code> with a line each, and a <code>list</code>
+saying who stands where. Reputation is the standing shown as a percentage, (standing + 100) / 2:
+50 % is neutral. Only a campaign with <a href="../story/#relations">dynamic relations</a> has anything to show.</p>
+<table>
+<thead>
+<tr>
+<th>Graph <code>source</code></th>
+<th>List <code>source</code></th>
+<th>Who is shown</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>relations</code></td>
+<td><code>report_relations</code></td>
+<td>Factions, then corporations.</td>
+</tr>
+<tr>
+<td><code>relations_factions</code></td>
+<td><code>report_relations_factions</code></td>
+<td>The factions of <code>relations.start</code> (and any met since).</td>
+</tr>
+<tr>
+<td><code>relations_companies</code></td>
+<td><code>report_relations_companies</code></td>
+<td>The <code>corporations:</code>.</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>The graph runs from 0 to 100 %, a column a month, up to <code>span</code> months ending now, at least
+  three wide. <code>marks</code>, <code>palette</code>, <code>chart</code> (<code>grid</code>, <code>axis</code>, <code>text</code>; <code>mark</code> for the marked levels),
+  <code>font</code> and <code>months</code> apply.</li>
+<li>The list's columns are, in order: a colour mark, the name, the reputation, the stance
+  (<code>relations.stances</code>, or <em>with the enemy</em>) and the change since a month before. Give the
+  first column of <code>columns</code> a title of spaces only, as the colour mark stands in it.</li>
+<li>The line of the list's selected row is drawn thicker, brighter and on top.</li>
+<li><code>period(prev)</code> and <code>period(next)</code> end the graph at an earlier month; the list then gives that
+  month's last figures and the change during it.</li>
+<li>A faction that is still <code>veiled:</code> is not shown.</li>
+<li>Names are the factions' and corporations' <code>name</code>, never their ids.</li>
+</ul>
+<div class="highlight"><pre><span></span><code><span class="c1"># resources/default/rules/screens.yaml (shortened)</span>
+<span class="nt">report_relations</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">inherit</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">reports</span>
+<span class="w">  </span><span class="nt">widgets</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">graph</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">source</span><span class="p">:</span><span class="w"> </span><span class="nv">relations_factions</span><span class="p p-Indicator">,</span><span class="nt"> rect</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">18</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">52</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">604</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">176</span><span class="p p-Indicator">],</span><span class="nt"> span</span><span class="p">:</span><span class="w"> </span><span class="nv">12</span><span class="p p-Indicator">,</span><span class="nt"> marks</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">10</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">80</span><span class="p p-Indicator">]}</span>
+<span class="w">    </span><span class="nt">companies</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="nv">button</span><span class="p p-Indicator">,</span><span class="nt"> rect</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">22</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">268</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">74</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">18</span><span class="p p-Indicator">],</span><span class="nt"> label</span><span class="p">:</span><span class="w"> </span><span class="nv">COMPANIES</span><span class="p p-Indicator">,</span><span class="nt"> action</span><span class="p">:</span><span class="w"> </span><span class="nv">replace(report_companies)</span><span class="p p-Indicator">}</span>
+<span class="w">    </span><span class="nt">report</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="nv">list</span><span class="p p-Indicator">,</span><span class="nt"> source</span><span class="p">:</span><span class="w"> </span><span class="nv">report_relations_factions</span><span class="p p-Indicator">,</span><span class="nt"> rect</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">106</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">232</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">514</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">88</span><span class="p p-Indicator">],</span><span class="nt"> header</span><span class="p">:</span><span class="w"> </span><span class="nv">14</span><span class="p p-Indicator">,</span>
+<span class="nt">             style</span><span class="p">:</span><span class="w"> </span><span class="nv">compact</span><span class="p p-Indicator">,</span><span class="nt"> columns</span><span class="p">:</span><span class="w"> </span><span class="s">"</span><span class="nv">  </span><span class="s">~NAME</span><span class="nv">                  </span><span class="s">~REPUTATION</span><span class="nv">  </span><span class="s">~STANCE</span><span class="nv">      </span><span class="s">~CHANGE"</span><span class="p p-Indicator">}</span>
+<span class="nt">report_companies</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">inherit</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">report_relations</span>
+<span class="w">  </span><span class="nt">widgets</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">graph</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">source</span><span class="p">:</span><span class="w"> </span><span class="nv">relations_companies</span><span class="p p-Indicator">}</span>
+<span class="w">    </span><span class="nt">report</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">source</span><span class="p">:</span><span class="w"> </span><span class="nv">report_relations_companies</span><span class="p p-Indicator">}</span>
+</code></pre></div>
+<p><code>marks</code> only draws lines: they do not change any rule.</p>
 <h3 id="zoom-levels">Zoom levels<a class="headerlink" href="#zoom-levels" title="Permanent link">&para;</a></h3>
 <p><code>zoom_levels: [45, 30]</code> on a <code>map</code> (app 0.22.21) replaces free zoom by the original CSD's levels
 (<code>unknowns-2026-11.md</code> §1.1, §13.4, §14.4, <strong>verified</strong>): level 0 shows 45 map units a pixel,

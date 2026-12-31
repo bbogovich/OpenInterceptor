@@ -5729,6 +5729,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#refusal" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Refusal
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -8299,6 +8310,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#refusal" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Refusal
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -8666,6 +8688,11 @@ names it. Difficulty level ids are constants as well (<code>difficulty &gt;= vet
 <td><code>fighters_owned</code></td>
 <td>number</td>
 <td>App 0.22.148: the same without transports.</td>
+</tr>
+<tr>
+<td><code>joint_raids</code></td>
+<td>number</td>
+<td>App 0.22.152: raids flown with a faction that invited the player, each fading from 1 to 0 (<a href="../story/#invitations"><code>relations.invites</code></a>).</td>
 </tr>
 <tr>
 <td><code>encounters(faction)</code></td>
@@ -12349,7 +12376,12 @@ a corporation's mine by convoy, or from Earth when nobody here digs them. The it
 <tr>
 <td><code>reputation</code></td>
 <td>20%</td>
-<td>The discount at the best standing, and the surcharge at the worst</td>
+<td>The discount at the best standing, and the surcharge at the worst. <code>default</code> has 40% (app 0.22.152)</td>
+</tr>
+<tr>
+<td><code>refuses_below</code></td>
+<td>never</td>
+<td>App 0.22.152: below this reputation a corporation sells the player nothing, see <a href="#refusal">Refusal</a></td>
 </tr>
 <tr>
 <td><code>selling</code></td>
@@ -12543,6 +12575,13 @@ the first of these that has it:</p>
 to come will cost, and each waiting job says where they come from.</p>
 <p><strong>Standing.</strong> It is a <a href="../story/">relation</a> under the corporation's id, from -100 to 100. The player
 sees it as a reputation of 0 to 100, with 50 neutral. At 0 the corporation changes sides for good.</p>
+<h4 id="refusal">Refusal<a class="headerlink" href="#refusal" title="Permanent link">&para;</a></h4>
+<p><em>App 0.22.152.</em> With <code>trade: {refuses_below: 10%}</code> a corporation whose reputation (0 to 100 %) is lower sells the player nothing. An item is
+<strong>unavailable</strong> when <em>every</em> corporation that makes it refuses: Earth does not send it either, as an order or as a part for a workshop. The
+market says <em>UNAVAILABLE</em> and who refuses, and a waiting job names the company. A raw material is unavailable while the only mines here that dig it belong to
+companies that refuse. As before: items no corporation makes, craft, and what a corporation makes that has <strong>changed sides</strong> (Earth
+sends it). The player is told once when a corporation stops selling and once when it starts again. Battles won, sites defended and the
+monthly drift all bring trust back. Without the key they always sell.</p>
 <p><strong>The hangar</strong> of one that changed sides: <code>raid</code> stands for it on the map (give it <code>stays:</code> and
 a mission to destroy it; winning removes the hangar and the site), <code>transfer</code> is the flight that brings craft,
 <code>attack</code> and <code>base_attack</code> are the raids it sends. <code>time</code> is how long it takes to build, <code>every</code> and <code>trip</code> how

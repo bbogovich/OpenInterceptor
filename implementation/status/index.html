@@ -8963,6 +8963,21 @@ intelligence ways. Unit-tested; the page and its popups seen in screenshots; typ
 <p><strong>Taking the charts off a stopped ship</strong> (app 0.22.150): in <em>The map maker</em> and <em>The Regent's message</em> the player had to keep the
 stopped ship as the target, which nothing on the screen said. Being within 300 m is enough now, and a line in the upper middle says how
 near to come and how long to stay (manual test MT-6-311).</p>
+<p><strong>The relations report</strong> (app 0.22.152): REPORTS has a RELATIONS tab in the default skin, with reputation with every faction and
+corporation over time (a graph and a list, factions and companies on two pages). The record behind it is <code>campaign::standings</code>
+(weekly and at each month's change, at most 600, saved; no random numbers), the screen <code>app::strategy::relations</code>; new screen keys
+<code>span</code>, <code>marks</code>, <code>palette</code>, sources <code>relations*</code> / <code>report_relations*</code>. The X-COM skin has no such tab. Unit-tested; seen in
+screenshots of a new and a 17-month campaign (manual test MT-6-324).</p>
+<p><strong>The humming ring defends its scholars</strong> (app 0.22.151; branch <code>ring-defences</code>): each research ship has robot sentinels and a cluster of
+laser mines of its own, and help is called when a ship is below 90 % of its hull, not when it is lost. Saucers, frigates and
+carrier keep their order, ten seconds or more apart. New for every mission: the condition <code>hurt(role, share)</code>, <code>at: {each: yes}</code> and
+<code>around:</code> for minefields and rocks. Unit-tested; the battle flown by the computer only (MT-6-318).</p>
+<p><strong>Relations that do something</strong> (app 0.22.152): the pirates' standing falls back by itself (<code>relations.returns</code>); they raid whatever they
+think of the player, less often the better (<code>raiding</code>); above 80 % they may help against the Dominion (<code>allies</code>) and invite the player to
+raid a company (<code>invites</code>, with two new missions and a split of what is really there). Companies' prices move by 40 % with their
+reputation, and below 10 % they refuse to sell: their goods are unavailable (<code>trade.refuses_below</code>). All of it is data, and off without its keys: <code>interceptor</code> has none
+of them. <code>campaign/relations.rs</code>, <code>content/relations.rs</code>. Unit-tested; the missions flown by the computer; the prompt, the market and the
+battles are not yet tried by hand (MT-6-319 to 323).</p>
 <p><strong>The program has an icon</strong> (app 0.22.150): a Comet firing both guns, painted from the game's own model by
 <code>tools/default_assets/icon.py</code> into <code>assets/icon/</code>. The macOS app and the window on Windows and Linux use it.</p>
 <p><strong>A campaign battle is not flown twice</strong> (app 0.22.150): with the player's craft shot down, the joystick's trigger or a gamepad's A

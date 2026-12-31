@@ -5113,6 +5113,67 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="relations">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#a-faction-that-forgets" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A faction that forgets
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#a-faction-that-never-stops-raiding" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A faction that never stops raiding
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#help-in-battle" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Help in battle
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#invitations" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Invitations
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#the-record-of-relations-app-022152" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The record of relations (app 0.22.152)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -6936,6 +6997,67 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="relations">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#a-faction-that-forgets" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A faction that forgets
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#a-faction-that-never-stops-raiding" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A faction that never stops raiding
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#help-in-battle" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Help in battle
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#invitations" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Invitations
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#the-record-of-relations-app-022152" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The record of relations (app 0.22.152)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -7406,10 +7528,16 @@ only the plan does.</p>
 <td>Starting standings; an unlisted faction is 0.</td>
 </tr>
 <tr>
+<td><code>own</code></td>
+<td>faction</td>
+<td>–</td>
+<td>The player's own faction (app 0.22.152). It has no standing: <code>relation(&lt;own&gt;, …)</code> does nothing, and the RELATIONS report leaves it out.</td>
+</tr>
+<tr>
 <td><code>drift</code></td>
 <td>number</td>
 <td>0</td>
-<td>Each month every standing moves this much towards 0.</td>
+<td>Each month every standing moves this much towards 0. A corporation that has changed sides keeps its standing (app 0.22.152).</td>
 </tr>
 <tr>
 <td><code>stances</code></td>
@@ -7417,14 +7545,40 @@ only the plan does.</p>
 <td>hostile −40, wary −10, neutral 20, friendly 60</td>
 <td>Stance names and the highest standing each covers, sorted by bound; above the last bound a faction is <code>allied</code>.</td>
 </tr>
+<tr>
+<td><code>returns</code></td>
+<td>mapping</td>
+<td>none</td>
+<td>App 0.22.152: <a href="#a-faction-that-forgets">a standing that goes back to a place of its own</a>.</td>
+</tr>
+<tr>
+<td><code>raiding</code></td>
+<td>mapping</td>
+<td>none</td>
+<td>App 0.22.152: <a href="#a-faction-that-never-stops-raiding">a faction that never stops raiding</a>.</td>
+</tr>
+<tr>
+<td><code>allies</code></td>
+<td>mapping</td>
+<td>none</td>
+<td>App 0.22.152: <a href="#help-in-battle">help in the player's battles</a>.</td>
+</tr>
+<tr>
+<td><code>invites</code></td>
+<td>mapping</td>
+<td>none</td>
+<td>App 0.22.152: <a href="#invitations">an invitation to raid a corporation</a>.</td>
+</tr>
 </tbody>
 </table>
+<p>The player sees a standing as a <strong>reputation</strong> of 0 to 100 %: (standing + 100) / 2, so 50 % is neutral and 80 % is a
+standing of 60. Keys in per cent below mean the reputation; changes (<code>refused: -10</code>) are standings.</p>
 <p>With <code>dynamic: true</code>:</p>
 <ul>
 <li><code>relation(faction, n)</code> moves a standing; a change of stance stops the clock with <em>Relations:
   X are now Y (were Z)</em>.</li>
 <li><strong>Raids stop</strong>: a raid of a faction that has a standing flies only while that faction is
-  <code>hostile</code>.</li>
+  <code>hostile</code>, unless <code>raiding</code> lists it.</li>
 <li><strong>Battles follow the stances</strong> (app 0.10.3): when a campaign battle starts, every faction with
   a standing is made hostile to the player's faction if its stance is <code>hostile</code>, and not
   hostile otherwise — in that battle's own copy of the rules. A faction befriended stops
@@ -7432,8 +7586,178 @@ only the plan does.</p>
 <li><code>relation(&lt;faction&gt;)</code> in a condition reads the standing, and expressions may use it — the
   default campaign's Senate stipend adds <code>relation(senate) * 3000</code>.</li>
 </ul>
-<p>Not built yet: allied factions fighting at the player's side, relation effects on prices and
-trade, the design's <code>relation_rules</code>, and standings between factions other than the player.</p>
+<p>Corporations' prices follow their standing, and one that is badly offended sells nothing: see
+<a href="../strategy/#corporations-and-trade-other-builders"><code>trade.reputation</code> and <code>trade.refuses_below</code></a>.</p>
+<p>Not built yet: the design's <code>relation_rules</code>, and standings between factions other than the player.</p>
+<h3 id="a-faction-that-forgets">A faction that forgets<a class="headerlink" href="#a-faction-that-forgets" title="Permanent link">&para;</a></h3>
+<p><em>App 0.22.152.</em> <code>returns: {raiders: {to: -70, by: 3}}</code>: each month the standing of <code>raiders</code> moves <code>by</code> (default 2)
+towards <code>to</code> (default 0) instead of <code>drift</code> towards 0. What the player does for them has to be repeated.</p>
+<h3 id="a-faction-that-never-stops-raiding">A faction that never stops raiding<a class="headerlink" href="#a-faction-that-never-stops-raiding" title="Permanent link">&para;</a></h3>
+<p><em>App 0.22.152.</em> <code>raiding: {raiders: {least: 35%, ambush: 15%}}</code>: its raids come whatever its stance. All of them come while it is
+hostile; from the bound of <code>hostile</code> the share falls evenly to <code>least</code> (default 35 %) at a standing of 100. <code>ambush</code>
+(default: as <code>least</code>) is the same for <a href="../strategy/#ambushes">ambushes</a>. A raid that is called off is not replaced by somebody else's. It holds for
+planned months (<code>tempo:</code>), raids with dice of their own, ambushes, pirates hired by a corporation and attacks on science stations.
+Such a faction stays an enemy in battles and on the map.</p>
+<h3 id="help-in-battle">Help in battle<a class="headerlink" href="#help-in-battle" title="Permanent link">&para;</a></h3>
+<p><em>App 0.22.152.</em> A faction that likes the player may join a battle with somebody else, some time after it has begun:</p>
+<div class="highlight"><pre><span></span><code><span class="nt">relations</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">allies</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">raiders</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">above</span><span class="p">:</span><span class="w"> </span><span class="nv">80%</span><span class="p p-Indicator">,</span><span class="nt"> against</span><span class="p">:</span><span class="w"> </span><span class="nv">dominion</span><span class="p p-Indicator">,</span><span class="nt"> chance</span><span class="p">:</span><span class="w"> </span><span class="nv">10%</span><span class="p p-Indicator">,</span><span class="nt"> class</span><span class="p">:</span><span class="w"> </span><span class="nv">hotrod</span><span class="p p-Indicator">,</span><span class="nt"> count</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">2</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">4</span><span class="p p-Indicator">],</span><span class="nt"> arrive</span><span class="p">:</span><span class="w"> </span><span class="nv">50s</span><span class="p p-Indicator">,</span>
+<span class="nt">              line</span><span class="p">:</span><span class="w"> </span><span class="s">"@chat.comet_help"</span><span class="p p-Indicator">,</span><span class="nt"> speaker</span><span class="p">:</span><span class="w"> </span><span class="nv">raider_pilot</span><span class="p p-Indicator">}</span>
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>above</code></td>
+<td>80%</td>
+<td>The reputation it takes</td>
+</tr>
+<tr>
+<td><code>against</code></td>
+<td>required</td>
+<td>A battle qualifies when it has enemies of this faction</td>
+</tr>
+<tr>
+<td><code>chance</code></td>
+<td>10%</td>
+<td>How likely help is in such a battle</td>
+</tr>
+<tr>
+<td><code>class</code>, <code>count</code></td>
+<td>required, 2</td>
+<td>What comes, and how many: a number or <code>[min, max]</code></td>
+</tr>
+<tr>
+<td><code>arrive</code></td>
+<td>60s</td>
+<td>When they jump in, from the start</td>
+</tr>
+<tr>
+<td><code>line</code>, <code>speaker</code></td>
+<td>none</td>
+<td>What they say then, and the voice set that says it</td>
+</tr>
+</tbody>
+</table>
+<p>They count for the player's faction in that battle, and the briefing does not know of them. Nobody comes when ships of the same faction are
+in the battle, or over a planet when the class cannot fly there (<code>atmospheric: no</code>). The lot belongs to the battle: called off and
+briefed again, the answer is the same. Battles that are auto-resolved get no help.</p>
+<h3 id="invitations">Invitations<a class="headerlink" href="#invitations" title="Permanent link">&para;</a></h3>
+<p><em>App 0.22.152.</em> Now and then a faction asks the player to raid a <a href="../strategy/#corporations-and-trade-other-builders">corporation</a> with it. The target is real: a
+working site, or a freighter under way to one, that the player knows of. Never the science corporation's, nor one that has
+changed sides, nor a convoy with something the player has paid for.</p>
+<div class="highlight"><pre><span></span><code><span class="nt">relations</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">invites</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">raiders</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">above</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">80%</span>
+<span class="w">      </span><span class="nt">chance</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">10%</span><span class="w">              </span><span class="c1"># a day, once `rest` is over</span>
+<span class="w">      </span><span class="nt">refused</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">-10</span><span class="w">             </span><span class="c1"># with them</span>
+<span class="w">      </span><span class="nt">accepted</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">10</span><span class="w">             </span><span class="c1"># with them</span>
+<span class="w">      </span><span class="nt">others</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">-12</span><span class="w">              </span><span class="c1"># with every other faction in `start`</span>
+<span class="w">      </span><span class="nt">victim</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">-25</span><span class="w">              </span><span class="c1"># with the corporation raided</span>
+<span class="w">      </span><span class="nt">site</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">joint_site</span><span class="w">         </span><span class="c1"># missions</span>
+<span class="w">      </span><span class="nt">freighter</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">joint_freighters</span>
+<span class="w">      </span><span class="nt">sites</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">mining_facility</span><span class="p">:</span><span class="w"> </span><span class="nv">company_mine</span><span class="p p-Indicator">}</span>
+<span class="w">      </span><span class="nt">words</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">title</span><span class="p">:</span><span class="w"> </span><span class="s">"@invite.comet.title"</span><span class="p p-Indicator">,</span><span class="nt"> to_site</span><span class="p">:</span><span class="w"> </span><span class="s">"@invite.comet.site"</span><span class="p p-Indicator">}</span>
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>above</code></td>
+<td>80%</td>
+<td>The reputation it takes</td>
+</tr>
+<tr>
+<td><code>every</code>, <code>chance</code></td>
+<td>1d, 8%</td>
+<td>How often it is rolled for, and how likely it is then</td>
+</tr>
+<tr>
+<td><code>rest</code></td>
+<td>7d</td>
+<td>The least time from one to the next</td>
+</tr>
+<tr>
+<td><code>stands</code></td>
+<td>24h</td>
+<td>How long it stands. One that lapses, or whose target is gone, costs nothing</td>
+</tr>
+<tr>
+<td><code>refused</code>, <code>accepted</code></td>
+<td>−10, 10</td>
+<td>Changes of standing with the faction that asks</td>
+</tr>
+<tr>
+<td><code>others</code>, <code>victim</code></td>
+<td>−12, −25</td>
+<td>Saying yes: with every other faction that has a standing, and with the victim instead</td>
+</tr>
+<tr>
+<td><code>takes</code>, <code>share</code></td>
+<td>60%, 50%</td>
+<td>How much of the site's stock and store is taken (a freighter: all of it), and how much of that is the player's</td>
+</tr>
+<tr>
+<td><code>purse</code></td>
+<td>150000</td>
+<td>The most money taken besides; never more than the victim has</td>
+</tr>
+<tr>
+<td><code>delivery</code></td>
+<td>24h</td>
+<td>Until the player's part of the finished goods is at the base. Raw materials come back with the squadron</td>
+</tr>
+<tr>
+<td><code>fades</code></td>
+<td>90d</td>
+<td>How long the query <code>joint_raids</code> remembers a raid</td>
+</tr>
+<tr>
+<td><code>site</code>, <code>freighter</code></td>
+<td>none</td>
+<td>The missions; at least one. In <code>site</code> the first role with <code>priority: true</code> is the site</td>
+</tr>
+<tr>
+<td><code>sites</code></td>
+<td>the type's <code>hub</code></td>
+<td><code>facility type: class</code> that stands for the site in that battle, with guns to suit</td>
+</tr>
+<tr>
+<td><code>words</code></td>
+<td>plain ones</td>
+<td><code>title</code>, <code>to_site</code>, <code>to_freighter</code>, <code>join</code>, <code>refuse</code>, <code>lapsed</code>, <code>paid_less</code> (<code>{less}</code>), <code>loot</code> (<code>{loot}</code>, <code>{base}</code>). The invitations know <code>{victim}</code>, <code>{target}</code> and <code>{system}</code>; so do the missions' briefings</td>
+</tr>
+</tbody>
+</table>
+<p>It comes only in quiet hours (<code>tempo: {gap:}</code>), with a craft ready and nothing else being asked. The clock stops until the player has
+answered. Yes opens the launch dialog, and what it costs is booked <strong>when the battle is over</strong>, whatever the result: a launch
+or briefing called off costs nothing, and the invitation asks again. Only a battle won brings loot; what does not divide is paid
+in money. The missions' own <code>outcomes:</code> are not used, and a raid is not one of the player's <code>battles_won</code>.</p>
+<p><code>joint_raids</code> in an expression counts the raids flown, each fading evenly from 1 to 0 over <code>fades</code>. The default campaign's
+stipend subtracts <code>100000 * joint_raids</code>; when a raid lowers the next payments, <code>paid_less</code> says by how much.</p>
+<p>Make the pirates friends with <code>faction: guard</code> on their role, and give the defenders a faction of their own that is an enemy in this
+battle only: <code>hostile: [[guard, company]]</code> (<code>missions/joint_raids.yaml</code>).</p>
+<h3 id="the-record-of-relations-app-022152">The record of relations (app 0.22.152)<a class="headerlink" href="#the-record-of-relations-app-022152" title="Permanent link">&para;</a></h3>
+<p>A campaign with <code>dynamic: true</code> notes every faction's and corporation's standing when it begins,
+at every change of month and a week after the last note. <a href="../screens/#the-relations-report-app-022152">The relations report</a>
+draws it. Saves keep it (<code>standings:</code>); a save from before this version starts its record when it
+is loaded. At most 600 notes are kept (about ten years of weeks): past that the oldest weekly ones
+go first and each month's beginning stays. Keeping it uses none of the campaign's random numbers
+and there is no key to set.</p>
 <h2 id="strategist"><code>strategist</code><a class="headerlink" href="#strategist" title="Permanent link">&para;</a></h2>
 <p>The rival's mood (a global section). Its <strong>aggression</strong> multiplies the chance of <strong>every raid</strong>.</p>
 <table>
@@ -7950,14 +8274,15 @@ the <a href="../../definition/campaigns/default-campaign/">campaign definition</
   of <code>fitted()</code> and <code>lost()</code>.</li>
 <li><strong>Side events</strong>: the Cartel's offers (monthly, 40 %, <code>once: false</code>, <code>cooldown: 60d</code>), the Belt
   Prospectors' tithe to friends (monthly while <code>relation(prospectors) &gt;= 20</code>) and the Black
-  Comet's truce, a choice that can buy the raiders off (standing +70 → neutral, so they stop
-  raiding and stop attacking in battle).</li>
+  Comet's truce, a choice that can buy the raiders off (standing +70 → neutral: since app 0.22.152 they raid less often,
+  and are still enemies in battle).</li>
 <li><strong>Plan <code>eclipse_engine</code></strong>: Lens, Coils and Heart, six components each; starts with
   <code>eclipse_known</code>, or on day 45 if chapter 3 was lost; a shipment every 9 days at 70 % as the raid <code>eclipse_shipment</code>
   (<code>intercept_scouts</code>, <code>chance: 0%</code>); warnings at 33 %, 66 % and 90 %; complete =
   <code>defeat(engine_lit)</code>.</li>
 <li><strong>Relations</strong>: dynamic; Senate 40, Cartel −5, Prospectors 15, raiders −70, Dominion −100;
-  drift 2 a month; the default stances. The Senate stipend follows the Senate's standing.</li>
+  drift 2 a month; the default stances. The Senate stipend follows the Senate's standing. The raiders use <code>returns</code>, <code>raiding</code>,
+  <code>allies</code> and <code>invites</code> (app 0.22.152).</li>
 <li><strong>Strategist</strong>: aggression 1.0 (0.6 – 1.8, ±0.1 a month), calm after 3 wins.</li>
 <li><strong>Endings</strong>: <code>engine_destroyed</code> (victory, set by <code>eclipse_assault</code>'s win), <code>engine_lit</code>,
   <code>last_base</code> (no bases left) and <code>senate_recognises</code> (<code>relation(senate) &lt;= -60</code>).</li>

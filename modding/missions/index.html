@@ -7410,7 +7410,7 @@ definitions), <code>src/mission/</code> (the runtime, <a href="../../implementat
 <span class="w">      </span><span class="nt">station_untouched</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">hull(station) &gt; 90%</span>
 <span class="w">      </span><span class="nt">no_losses</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">count(wing) == 2</span>
 <span class="w">    </span><span class="nt">outcomes</span><span class="p">:</span>
-<span class="w">      </span><span class="nt">win</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">score(station_defended)</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">salvage</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="s">"relation(guard,</span><span class="nv"> </span><span class="s">+5)"</span><span class="p p-Indicator">]</span>
+<span class="w">      </span><span class="nt">win</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">score(station_defended)</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">salvage</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="s">"relation(senate,</span><span class="nv"> </span><span class="s">+5)"</span><span class="p p-Indicator">]</span>
 <span class="w">      </span><span class="nt">lose</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">lose(guard_station)</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">score(station_lost)</span><span class="p p-Indicator">]</span>
 <span class="w">      </span><span class="nt">retreat</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">score(station_abandoned)</span><span class="p p-Indicator">]</span>
 <span class="w">    </span><span class="nt">chatter</span><span class="p">:</span>
@@ -7855,6 +7855,12 @@ definitions), <code>src/mission/</code> (the runtime, <a href="../../implementat
 <td>role name</td>
 <td>the player's start</td>
 <td>Place it relative to a role (the centre of its surviving members).</td>
+</tr>
+<tr>
+<td><code>each</code></td>
+<td>yes/no</td>
+<td>no</td>
+<td>App 0.22.151, with <code>from</code>: the members are shared out among the members of that role, each placed <code>distance</code> and <code>bearing</code> from its own one (a <code>random</code> bearing is drawn for each). <code>spread</code> then holds between those with the same one. Escorts for every ship: <code>count: 6, at: {from: scholars, each: yes, distance: 250m, bearing: random}</code>.</td>
 </tr>
 <tr>
 <td><code>spread</code></td>
@@ -8742,6 +8748,13 @@ flies as before.</p>
 <span class="w">  </span><span class="nt">minefields</span><span class="p">:</span>
 <span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">class</span><span class="p">:</span><span class="w"> </span><span class="nv">space_mine</span><span class="p p-Indicator">,</span><span class="nt"> count</span><span class="p">:</span><span class="w"> </span><span class="nv">8</span><span class="p p-Indicator">,</span><span class="nt"> radius</span><span class="p">:</span><span class="w"> </span><span class="nv">500m</span><span class="p p-Indicator">,</span><span class="nt"> center</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">-2000</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">0</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">-3000</span><span class="p p-Indicator">]}</span>
 </code></pre></div>
+<p><strong>Round a role</strong> (App 0.22.151). An entry of <code>minefields:</code> or <code>asteroid_fields:</code> with <code>around: role</code> lays one such
+field round <em>each</em> member of that role; <code>center</code> is then measured from the member. The role has to be there from the start
+(no <code>arrive:</code>), and a scenario, which has no roles, cannot use it.</p>
+<div class="highlight"><pre><span></span><code><span class="nt">hazards</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">minefields</span><span class="p">:</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">class</span><span class="p">:</span><span class="w"> </span><span class="nv">laser_mine</span><span class="p p-Indicator">,</span><span class="nt"> around</span><span class="p">:</span><span class="w"> </span><span class="nv">scholars</span><span class="p p-Indicator">,</span><span class="nt"> count</span><span class="p">:</span><span class="w"> </span><span class="nv">6</span><span class="p p-Indicator">,</span><span class="nt"> radius</span><span class="p">:</span><span class="w"> </span><span class="nv">900m</span><span class="p p-Indicator">}</span><span class="w">   </span><span class="c1"># three scholars: 18 mines</span>
+</code></pre></div>
 <p>Hazards are placed <strong>last</strong>, after every role (and in a scenario after every object), so the
 asteroids and mines keep clear of everyone. Stations and other objects that never move are not
 pulled by a black hole. Choosing numbers: a black hole's pull at distance d is
@@ -8917,6 +8930,11 @@ misspelled role is an error with file and line. Difficulty level names are const
 <td>App 0.22.127: how many are in the battle and at work: not disabled, broken down or beaten.</td>
 </tr>
 <tr>
+<td><code>hurt(role, share)</code></td>
+<td>number</td>
+<td>App 0.22.151: how many of the role have less than that share of their hull left, or are out of the fight altogether (disabled, destroyed or away), so a ship destroyed after it was hurt still counts once. Help that comes ship by ship: <code>arrive: "hurt(scholars, 90%) &gt;= 2"</code>.</td>
+</tr>
+<tr>
 <td><code>stolen(role)</code>, <code>stranded(role)</code>, <code>retaken(role)</code></td>
 <td>number</td>
 <td>App 0.22.127, with <a href="#ships-that-can-be-boarded"><code>boarding:</code></a>: how many have been taken over so far and not won back; how many of those are stopped and still there; how many have been won back.</td>
@@ -9015,7 +9033,7 @@ got away, and the battle does not end. When driving them off is enough, write
 <code>win: arrived(raiders) and count(raiders) == 0</code>; otherwise add a <code>draw:</code> for it or a time limit.</p>
 </div>
 <h2 id="actions">Actions<a class="headerlink" href="#actions" title="Permanent link">&para;</a></h2>
-<p><code>outcomes</code> lists <strong>actions</strong>, written as calls: <code>score(station_defended)</code>, <code>relation(guard, +5)</code>,
+<p><code>outcomes</code> lists <strong>actions</strong>, written as calls: <code>score(station_defended)</code>, <code>relation(senate, +5)</code>,
 or a bare name (<code>salvage</code>). They are checked when the rules load — an unknown action or a wrong
 argument is an error. <strong>Battle</strong> actions run in the battle; <strong>campaign</strong> actions are listed on
 the debrief now and will be applied by the strategy layer (Stage 4).</p>
@@ -9063,7 +9081,7 @@ the debrief now and will be applied by the strategy layer (Stage 4).</p>
 <td><code>relation(faction, n)</code></td>
 <td>id, number</td>
 <td>campaign</td>
-<td>Change the player's standing with a faction (applied by the strategy layer since app 0.12.1, campaigns with dynamic relations only; a faction not in <code>relations.start</code> starts from 0 — the default campaign's <code>relation(guard, +5)</code> gives the player's own faction a standing nothing reads).</td>
+<td>Change the player's standing with a faction (applied by the strategy layer since app 0.12.1, campaigns with dynamic relations only; a faction not in <code>relations.start</code> starts from 0 — the default campaign's <code>relation(senate, +5)</code> gives the player's own faction a standing nothing reads).</td>
 </tr>
 <tr>
 <td><code>salvage</code></td>
@@ -9165,7 +9183,7 @@ that a saved game draws the same again; without a <code>one_of</code> nothing is
 a battle flown without a campaign shows the call as written. For a lot that hands out each thing
 only once, use an <a href="../story/#intelligence">intelligence table</a> with <code>intel(table)</code>.</p>
 <p>Quote an action that contains a comma, a colon or a <code>+</code> sign in a YAML flow list:
-<code>[score(x), "relation(guard, +5)"]</code>.</p>
+<code>[score(x), "relation(senate, +5)"]</code>.</p>
 <h2 id="the-missions-shipped">The missions shipped<a class="headerlink" href="#the-missions-shipped" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -9292,8 +9310,8 @@ only once, use an <a href="../story/#intelligence">intelligence table</a> with <
 </tr>
 <tr>
 <td><code>strange_ring</code></td>
-<td>stops a ring's research ships, far apart in a ball of laser mines (app 0.22.144), within ten minutes; the first one lost calls saucers in three waves, the second two frigates, the third a carrier (app 0.22.144)</td>
-<td><code>arrive: "members(scholars) - active(scholars) &gt;= 1"</code>, <code>waves:</code> with <code>times: 2</code>, <code>hazards: minefield</code>, <code>secured</code>, <code>jump_only</code>, <code>timer</code></td>
+<td>stops a ring's research ships within ten minutes; they are far apart in a ball of laser mines, each with a cluster of mines and robots of its own; the first one hurt calls saucers in three waves, the second two frigates, the third a carrier (app 0.22.151)</td>
+<td><code>arrive: "hurt(scholars, 90%) &gt;= 2 and arrived(saucers)"</code>, <code>at: {from:, each: yes}</code>, <code>minefields: [{around:}]</code>, <code>waves:</code> with <code>times: 2</code>, <code>secured</code>, <code>jump_only</code>, <code>timer</code></td>
 </tr>
 <tr>
 <td><code>survey_flight</code></td>
