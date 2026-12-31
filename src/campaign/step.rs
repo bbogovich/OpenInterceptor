@@ -128,14 +128,20 @@ impl Campaign {
 
     /// Advances every base's research; a topic that reaches its size is learnt.
     fn advance_research(&mut self, def: &StrategyDef, now: f64, dt: f64, events: &mut Vec<Event>) {
-        // Research: each base works on its topic at its rate.
+        // Research: each base works on its topics at its rate.
         for b in 0..self.bases.len() {
             if self.bases[b].ready_at > now {
                 continue;
             }
-            if let Some(t) = self.bases[b].research {
+            if !self.bases[b].studies.is_empty() {
+                self.settle_labs(def, b);
                 let rate = self.research_rate(def, b);
-                self.study_topic(def, t, rate * dt as f32, events);
+                // (Worked out before any of it is done: a finished topic leaves the list.)
+                let topics = self.bases[b].studies.iter().map(|s| s.topic);
+                let work: Vec<(usize, f32)> = topics.map(|t| (t, self.lab_rate(def, b, t, rate))).collect();
+                for (t, rate) in work {
+                    self.study_topic(def, t, rate * dt as f32, events);
+                }
             }
             for s in 0..def.research_model.slots.len() {
                 if let Some(t) = self.bases[b].slot(s) {
@@ -165,7 +171,10 @@ impl Campaign {
                     self.log(text);
                     events.push(Event::Report(r));
                 }
-                None => self.notice(text, NoticeKind::ResearchComplete, events),
+                None => {
+                    self.notice(text, NoticeKind::ResearchComplete, events);
+                    events.push(Event::Learnt { topic: t, entry: None });
+                }
             }
         }
     }
@@ -467,6 +476,7 @@ impl Campaign {
         if let Some(cd) = def.craft_damage {
             let mend = cd.repair_per_day * (dt / 24.0) as f32;
             for c in self.craft.iter_mut().filter(|c| c.away.is_none()) {
+                c.mend_parts(mend);
                 if let Some(v) = c.condition.as_mut() {
                     // (`[hull, shield fore, aft, armour fore, aft]`: some campaigns only mend the
                     // hull by the hour and make the rest good on landing.)

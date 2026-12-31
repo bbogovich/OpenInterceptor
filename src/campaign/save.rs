@@ -841,7 +841,12 @@ pub fn write(c: &Campaign, def: &StrategyDef, campaign_id: &str, packs: &[PackRe
                         ("modules", module_list(&b.modules)),
                         ("parts", module_list(&b.parts)),
                         ("ship", b.ship.as_ref().map_or(Node::null(0), ship_node)),
-                        ("research", b.research.map_or(Node::null(0), |t| n(t as f64))),
+                        // (`research` is what a version before 0.22.150 reads: the first topic.)
+                        ("research", b.research().map_or(Node::null(0), |t| n(t as f64))),
+                        (
+                            "studies",
+                            seq(b.studies.iter().map(|s| seq(vec![n(s.topic as f64), n(s.labs as f64)])).collect()),
+                        ),
                         ("slots", seq(b.slots.iter().map(|t| t.map_or(Node::null(0), |t| n(t as f64))).collect())),
                         (
                             "jobs",
@@ -888,6 +893,15 @@ pub fn write(c: &Campaign, def: &StrategyDef, campaign_id: &str, packs: &[PackRe
                                 .collect()),
                         ),
                         ("bare", seq(k.bare.iter().map(s).collect())),
+                        (
+                            "wear",
+                            seq(k
+                                .wear
+                                .iter()
+                                .map(|(id, x)| map(vec![("part", s(id)), ("left", n(*x as f64))]))
+                                .collect()),
+                        ),
+                        ("adrift", s(k.adrift)),
                         ("fuel", k.fuel.map_or(Node::null(0), |h| n(h as f64))),
                         ("patrol", k.patrol.map_or(Node::null(0), |p| nums(&[p[0] as f64, p[1] as f64]))),
                         ("leads", s(k.leads)),

@@ -196,10 +196,15 @@ impl FlightSession {
             if !self.captured.is_empty() {
                 draw_centered(&format!("Captured: {}", self.captured.join(", ")), screen.y * 0.4 + 36.0, 24.0, GOLD);
             }
-            draw_centered("Enter: fly again    Esc: menu", screen.y * 0.4 + 70.0, 22.0, WHITE);
+            if self.mission.is_none() {
+                draw_centered("Enter: fly again    Esc: menu", screen.y * 0.4 + 70.0, 22.0, WHITE);
+            }
         } else if !alive {
             draw_centered("SHIP DESTROYED", screen.y * 0.4, 40.0, RED);
-            draw_centered("Enter: try again    Esc: menu", screen.y * 0.4 + 40.0, 22.0, WHITE);
+            // (After a mission the debrief says what the keys do.)
+            if self.mission.is_none() {
+                draw_centered("Enter: try again    Esc: menu", screen.y * 0.4 + 40.0, 22.0, WHITE);
+            }
         }
         if let Some(menu) = &self.radio_menu {
             let ink = Color::new(0.35, 1.0, 0.45, 0.9);
@@ -236,6 +241,10 @@ impl FlightSession {
             && self.world.may_jump(self.player)
         {
             draw_centered(&format!("Press {key} to jump out"), screen.y * 0.22 + 34.0, 22.0, LIGHTGRAY);
+        }
+        // Something to be taken off a stopped craft: how near, and how long (`inspect:`).
+        if let Some(hint) = self.mission.as_ref().and_then(|m| m.inspection_hint(&self.world)) {
+            draw_centered(&hint, screen.y * 0.22, 24.0, YELLOW);
         }
         let how_to_leave = |verdict: &str| {
             let sky = self.world.sky_exit().is_some();

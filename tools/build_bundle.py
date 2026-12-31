@@ -134,10 +134,12 @@ def main():
     shutil.copytree(ROOT / "resources" / "default", resources / "resources" / "default")
     shutil.copytree(ROOT / "packs", resources / "packs")
     shutil.copy2(ROOT / "LICENSE", resources / "LICENSE")
+    shutil.copy2(ROOT / "assets" / "icon" / "icon.icns", resources / "icon.icns")  # tools/default_assets/icon.py
     with open(contents / "Info.plist", "wb") as file:
         plistlib.dump({
             "CFBundleDevelopmentRegion": "en",
             "CFBundleExecutable": "openinterceptor",
+            "CFBundleIconFile": "icon",
             "CFBundleIdentifier": "io.github.bbogovich.openinterceptor",
             "CFBundleInfoDictionaryVersion": "6.0",
             "CFBundleName": "OpenInterceptor",

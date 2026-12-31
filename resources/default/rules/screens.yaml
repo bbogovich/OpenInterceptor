@@ -369,12 +369,16 @@ screens:
               down: {rect: [486, 304, 14, 14], images: [textures/ui_arrow_down.png, textures/ui_arrow_down_on.png]}}
       previous: {kind: button, rect: [506, 262, 54, 18], images: {up: textures/ui_plate_up.png, hover: textures/ui_plate_hover.png, down: textures/ui_plate_on.png}, label: "PREV", font: body, action: topic(prev), tip: "The topic before"}
       next: {kind: button, rect: [564, 262, 54, 18], images: {up: textures/ui_plate_up.png, hover: textures/ui_plate_hover.png, down: textures/ui_plate_on.png}, label: "NEXT", font: body, action: topic(next), tip: "The topic after"}
-      assign: {kind: button, rect: [506, 290, 112, 22], images: {up: textures/ui_bar_up.png, hover: textures/ui_bar_hover.png, down: textures/ui_bar_on.png}, label: RESEARCH, font: body, action: topic(assign), tip: "Set the chosen base to work on this topic"}
-      # The bases, each with its lamp and the key that stops its work.
+      assign: {kind: button, rect: [506, 290, 112, 22], images: {up: textures/ui_bar_up.png, hover: textures/ui_bar_hover.png, down: textures/ui_bar_on.png}, label: RESEARCH, font: body, action: topic(assign), tip: "Give this topic a laboratory of the chosen base"}
+      # The topics the base has in hand, each with its laboratories, its lamp and the key that stops it.
+      # (Another base: at the top of the screen.)
       bases: {kind: stations, rect: [336, 41, 284, 26], font: body,
-              stations: {step: 28, count: 5, name_at: [6, 7], topic_at: [14, 19], bar: [0.36, 0.12, 0.08, 1], picture_scale: 0.5,
+              stations: {rows: topics, step: 28, count: 5, name_at: [6, 7], topic_at: [14, 19], text_width: 194, bar: [0.36, 0.12, 0.08, 1], picture_scale: 0.5,
+                         less: [textures/ui_arrow_left.png, textures/ui_arrow_left_on.png], less_at: [204, 13], less_tip: "Take a laboratory from this topic",
+                         more: [textures/ui_arrow_right.png, textures/ui_arrow_right_on.png], more_at: [236, 13], more_tip: "Give this topic one more laboratory",
+                         labs_at: [220, 13],
                          lamp: [textures/ui_lamp_0.png, textures/ui_lamp_1.png], lamp_at: [252, 13],
-                         stop: [textures/ui_stop_0.png, textures/ui_stop_1.png], stop_at: [271, 13], stop_tip: "Stop the work at this base"}}
+                         stop: [textures/ui_stop_0.png, textures/ui_stop_1.png], stop_at: [271, 13], stop_tip: "Stop the work on this topic"}}
       # The chosen base's laboratories.
       link_1: {kind: value, value: link_1, rect: [336, 190, 200, 12], at: [338, 196], font: body}
       link_2: {kind: value, value: link_2, rect: [336, 202, 200, 12], at: [338, 208], font: body}

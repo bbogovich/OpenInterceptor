@@ -87,7 +87,7 @@ impl Campaign {
             let near = |p: [f32; 2]| distance(p, pos) < a.clear;
             let safe =
                 self.systems.iter().any(|s| near(s.pos)) || (0..self.bases.len()).any(|b| near(self.base_pos(b)));
-            if safe || self.fighting(id) {
+            if safe || self.fighting(id) || self.craft[k].adrift {
                 continue;
             }
             // Those that fly together: the same orders, at the same place. (Everyone on the way
@@ -144,12 +144,13 @@ impl Campaign {
         }
         self.sprung = None;
         self.contacts.retain(|c| c.id != id);
+        self.tow_home(party);
         for &k in party {
             let Some(o) = self.craft[k].resumes.take() else { continue };
             let Some((_, pos)) = self.craft[k].away else { continue };
             // What they were after may have gone in the meantime.
             let goes_on = o.patrol.is_some() || o.target == u32::MAX || self.contact(o.target).is_some();
-            if won && goes_on {
+            if won && goes_on && !self.craft[k].adrift {
                 let c = &mut self.craft[k];
                 (c.away, c.patrol, c.route) = (Some((o.target, pos)), o.patrol, o.route);
             } else {

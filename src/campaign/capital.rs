@@ -173,7 +173,7 @@ impl Campaign {
                 .collect(),
             parts: Vec::new(),
             slots: Vec::new(),
-            research: None,
+            studies: Vec::new(),
             jobs: Vec::new(),
             stock: Vec::new(),
             ready_at,

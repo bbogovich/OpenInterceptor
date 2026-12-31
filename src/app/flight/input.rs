@@ -16,6 +16,14 @@ use crate::input::{Command, RawInput, View};
 use crate::sim::Controls;
 use macroquad::prelude::*;
 
+/// Whether the player answers "go on" once the battle is over for them: Enter, or a gamepad's A
+/// pressed this frame. Not the joystick control that stands for A in the menus: that is the
+/// trigger, and whoever is shot down is pulling it.
+fn goes_on(raw: &RawInput) -> bool {
+    let a = |p: &crate::input::gamepad::PadState| p.button(crate::input::gamepad::Button::A);
+    raw.pressed.contains("enter") || (raw.pad.as_ref().is_some_and(a) && !raw.pad_previous.as_ref().is_some_and(a))
+}
+
 impl FlightSession {
     /// Reads this frame's devices, with the pad standing in for keys on the screens that
     /// read only keys, and the tablet console's input merged in.
@@ -145,6 +153,7 @@ impl FlightSession {
                 gunnery: self.world.ships.get(self.player.index as usize).map_or([0; 4], |s| s.gunnery),
                 met: super::squadron::met(&self.world),
                 parts: super::squadron::parts_lost(&self.world, self.player),
+                wear: super::squadron::wear(&self.world, self.player),
                 condition: self.condition(),
                 squadron: self.squadron_report(),
                 ..Default::default()
@@ -170,12 +179,12 @@ impl FlightSession {
             // A campaign battle: any key returns to the campaign with the result.
             // (at once when it has a debriefing screen of its own).
             let screen = ctx.content.rules.debriefing_screen.is_some() && ctx.content.rules.strategy_screen.is_some();
-            if screen || raw.pressed.contains("enter") || raw.pressed.contains("escape") {
+            if screen || goes_on(raw) || raw.pressed.contains("escape") {
                 self.report_campaign_result(ctx);
                 return Some(Next::Strategy);
             }
         } else if self.debrief_shown() {
-            if raw.pressed.contains("enter") {
+            if goes_on(raw) {
                 return Some(self.again());
             }
             if raw.pressed.contains("escape") || raw.pressed.contains("l") {
@@ -220,6 +229,7 @@ impl FlightSession {
                 gunnery: self.world.ships.get(self.player.index as usize).map_or([0; 4], |s| s.gunnery),
                 met: super::squadron::met(&self.world),
                 parts: super::squadron::parts_lost(&self.world, self.player),
+                wear: super::squadron::wear(&self.world, self.player),
                 condition: self.condition().filter(|_| !d.player_lost),
                 squadron: self.squadron_report(),
                 ships: d.ships.clone(),
@@ -257,11 +267,8 @@ impl FlightSession {
             return self.pause_menu_input(ctx, raw);
         } else {
             self.battle_commands(ctx, commands);
-            if !alive
-                && (raw.pressed.contains("enter")
-                    || raw.pad_pressed(crate::input::gamepad::Button::A)
-                    || raw.pad.is_some_and(|p| p.button(crate::input::gamepad::Button::A)))
-            {
+            // (A mission has its debrief for that, which knows whether it belongs to a campaign.)
+            if !alive && self.mission.is_none() && goes_on(raw) {
                 return Some(self.again());
             }
         }
@@ -312,6 +319,7 @@ impl FlightSession {
                 gunnery: self.world.ships.get(self.player.index as usize).map_or([0; 4], |s| s.gunnery),
                 met: super::squadron::met(&self.world),
                 parts: super::squadron::parts_lost(&self.world, self.player),
+                wear: super::squadron::wear(&self.world, self.player),
                 credit: super::squadron::credit(&self.world, self.player),
                 missiles: super::squadron::missiles_left(&self.world, self.player),
                 condition: self.condition().filter(|_| !self.leaving_costs_the_craft()),
@@ -428,5 +436,27 @@ impl FlightSession {
                 None
             }
         };
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::input::gamepad::{Button, PadState};
+
+    #[test]
+    fn the_trigger_does_not_start_a_battle_again() {
+        let mut raw = RawInput::default();
+        assert!(!goes_on(&raw));
+        raw.menu_pad.insert(Button::A); // a joystick's trigger
+        assert!(!goes_on(&raw));
+        // A gamepad's A counts when it goes down, not while it is held from the fight.
+        let held = Some(PadState { buttons: Button::A.bit().unwrap(), ..Default::default() });
+        raw.pad = held;
+        assert!(goes_on(&raw));
+        raw.pad_previous = held;
+        assert!(!goes_on(&raw));
+        raw.pressed.insert("enter".into());
+        assert!(goes_on(&raw));
     }
 }

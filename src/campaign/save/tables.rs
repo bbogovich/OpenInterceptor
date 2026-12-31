@@ -178,6 +178,7 @@ pub(super) fn translate(doc: &mut Node, def: &StrategyDef) -> Result<(), String>
     for b in each(doc, "bases") {
         number_at(table("base_types"), b, "type")?;
         number_at(research, b, "research")?;
+        each(b, "studies").filter_map(first).try_for_each(|t| research.number(t))?;
         each(b, "slots").filter(|t| !t.is_null()).try_for_each(|t| research.number(t))?;
         for key in ["modules", "parts"] {
             for m in each(b, key) {

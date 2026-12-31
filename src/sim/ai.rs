@@ -170,6 +170,8 @@ pub struct AiState {
     pub pilot: Option<PilotStats>,
     /// The pilot's own missile lock (`lock_cone`): when the aim came within the cone.
     pub lock_start: Option<f64>,
+    /// The share of its chances to fire a missile that this pilot takes (1: all of them).
+    pub missile_use: f32,
     /// When this pilot last fired a missile (world time; −∞ = never).
     pub last_missile: f64,
     /// Turrets: the accuracy (0..1) this turret rolled when it first fired.
@@ -261,6 +263,7 @@ impl AiState {
             script_warned: false,
             pilot: None,
             lock_start: None,
+            missile_use: 1.0,
             last_missile: f64::NEG_INFINITY,
             turret_accuracy: None,
             next_shot: 0.0,
@@ -1600,14 +1603,15 @@ pub(super) fn attack(w: &World, me: ShipId, target: ShipId, st: &mut AiState, p:
             && w.time - st.last_missile >= p.missile_interval as f64
             && dist <= missile_reach;
         if ready && next_random(&mut st.rng) < p.missile_chance {
-            c.fire_missile = true;
-            c.guide_missile = true;
+            // (One it lets go by counts like one fired: the next chance is an interval away.)
+            c.fire_missile = spends_missile(st);
+            c.guide_missile = c.fire_missile;
             st.last_missile = w.time;
         }
     } else if p.missile_interval > 0.0 && ship.lock.locked && st.missile_timer <= 0.0 && dist <= missile_reach {
         // The engine's own rule: on a full sensor lock, each interval varying by ±25 %
         // so a flight's launches do not arrive together.
-        c.fire_missile = true;
+        c.fire_missile = spends_missile(st);
         st.missile_timer = p.missile_interval * (0.75 + 0.5 * next_random(&mut st.rng));
     }
     let near = 120.0 + class.max_speed * 0.15;
@@ -2362,6 +2366,12 @@ pub fn wing_status(w: &World, leader: ShipId, who: Option<ShipId>) -> Vec<String
         ));
     }
     out
+}
+
+/// Whether a pilot with a chance to fire a missile takes it ([`AiState::missile_use`]). The dice
+/// are only thrown for one that saves them, so that everybody else's battles stay the same.
+fn spends_missile(st: &mut AiState) -> bool {
+    st.missile_use >= 1.0 || next_random(&mut st.rng) < st.missile_use
 }
 
 #[cfg(test)]

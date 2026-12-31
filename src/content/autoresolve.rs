@@ -287,7 +287,7 @@ impl StationDef {
 
 /// `craft_damage: {persist: true, repair_per_day: 10%}`: battle damage stays on a craft
 /// and heals by this share of each bank's maximum a day (RQ-C-20).
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub struct CraftDamage {
     pub repair_per_day: f32,
     /// Shields and armour are made good as soon as the craft is home; only the hull takes time.
@@ -295,9 +295,24 @@ pub struct CraftDamage {
     /// Missiles fired in a battle are gone: a craft that lands is loaded again from its base's
     /// store, as far as that goes.
     pub rounds_spent: bool,
+    /// Or they are only gone until it lands, and cost nothing (`rounds_spent: in_flight`).
+    pub rounds_until_home: bool,
+    /// The shields are full again before the next battle, even away from home.
+    pub shields_recover: bool,
+    /// Damaged guns, launchers and systems stay damaged too, and a craft whose engine is
+    /// destroyed is towed home ([`crate::campaign::wear`]).
+    pub parts: bool,
 }
 
 impl CraftDamage {
+    /// What a craft keeps of the state `v` it leaves a battle in (`None`: it is whole).
+    pub fn after_battle(&self, mut v: [f32; 5]) -> Option<[f32; 5]> {
+        if self.shields_recover {
+            v[1..3].fill(1.0);
+        }
+        v.iter().any(|x| *x < 1.0).then_some(v)
+    }
+
     /// Reads how craft come back damaged; `None` if it is not set.
     pub fn parse(g: Option<Get>) -> Option<CraftDamage> {
         let g = g?;
@@ -308,6 +323,9 @@ impl CraftDamage {
             repair_per_day: g.qty("repair_per_day", Unit::Fraction).unwrap_or(0.1).clamp(0.0, 1.0),
             banks_on_landing: g.bool("banks_on_landing").unwrap_or(false),
             rounds_spent: g.bool("rounds_spent").unwrap_or(false),
+            rounds_until_home: g.str("rounds_spent") == Some("in_flight"),
+            shields_recover: g.bool("shields_recover").unwrap_or(false),
+            parts: g.bool("parts").unwrap_or(false),
         })
     }
 
@@ -318,8 +336,14 @@ impl CraftDamage {
             f("repair_per_day", Ty::Qty(Unit::Fraction), "share of each bank's maximum repaired a day (10 %)"),
             f(
                 "rounds_spent",
+                Ty::Either(Box::new(Ty::Bool), Box::new(Ty::Enum(&["in_flight"]))),
+                "missiles fired are gone; landing craft reload from their base's store, or with in_flight for nothing (off: always full)",
+            ),
+            f("shields_recover", Ty::Bool, "shields are full again before the next battle, away from home too (off)"),
+            f(
+                "parts",
                 Ty::Bool,
-                "missiles fired are gone; landing craft reload from their base's store (off: always full)",
+                "damaged guns, launchers and systems stay damaged until repaired, and a craft without an engine is towed home (off)",
             ),
             f("banks_on_landing", Ty::Bool, "shields and armour are full as soon as the craft lands (off)"),
         ])

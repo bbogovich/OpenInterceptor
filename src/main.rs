@@ -16,6 +16,7 @@ fn window_conf(fullscreen: bool) -> macroquad::conf::Conf {
             high_dpi: true,
             fullscreen,
             sample_count: 4,
+            icon: window_icon(),
             ..Default::default()
         },
         // Station models are large; give the batcher room for them in one draw.
@@ -23,6 +24,19 @@ fn window_conf(fullscreen: bool) -> macroquad::conf::Conf {
         draw_call_index_capacity: 30_000,
         ..Default::default()
     }
+}
+
+/// The window's icon on Windows and Linux: 16, 32 and 64 pixels of raw RGBA, one after another
+/// (`tools/default_assets/icon.py` paints them). `include_bytes!` puts the file into the program
+/// when it is compiled. On macOS the app's own icon is sharper, so there is none here.
+fn window_icon() -> Option<macroquad::miniquad::conf::Icon> {
+    if cfg!(target_os = "macos") {
+        return None;
+    }
+    let (small, rest) = include_bytes!("../assets/icon/icon.rgba").split_first_chunk()?;
+    let (medium, rest) = rest.split_first_chunk()?;
+    let (big, _) = rest.split_first_chunk()?;
+    Some(macroquad::miniquad::conf::Icon { small: *small, medium: *medium, big: *big })
 }
 
 /// Handles everything that does not need a window. Returns `Some(exit code)` if the

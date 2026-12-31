@@ -701,10 +701,10 @@ fn a_remembered_craft_is_followed_as_others_are_lost() {
 fn a_topic_finished_by_other_means_frees_the_base_and_tells_the_story() {
     let (d, mut c) = sample();
     let t = d.topic("plasma").unwrap();
-    c.bases[0].research = Some(t);
+    c.bases[0].studies = vec![labs::Study { topic: t, labs: 0 }];
     c.learn(t);
     assert!(c.known[t] && c.story.research_pending);
-    assert_eq!(c.bases[0].research, None);
+    assert_eq!(c.bases[0].research(), None);
 }
 
 #[test]
@@ -1015,6 +1015,7 @@ fn interceptions_are_fought_off_screen_by_the_hour() {
         repair_per_day: 0.1,
         banks_on_landing: false,
         rounds_spent: false,
+        ..Default::default()
     });
     let c = super::autoplay_with(&def, Some(&content.rules), Campaign::new(&def, 1, 11), 120.0);
     let fought = c.messages.iter().filter(|m| m.text.starts_with("Auto-resolved battle")).count();
@@ -1201,7 +1202,7 @@ fn assert_consistent(def: &StrategyDef, c: &Campaign) {
     for b in &c.bases {
         assert!(b.system < c.systems.len() && b.base_type < def.base_types.len());
         assert!(b.modules.iter().all(|m| m.module < def.modules.len()));
-        assert!(b.research.is_none_or(|t| t < def.research.len()));
+        assert!(b.studies.iter().all(|s| s.topic < def.research.len()));
     }
     for k in &c.contacts {
         assert!(k.raid < def.raids.len() && k.target_base.is_none_or(|b| b < c.bases.len()));
@@ -1640,7 +1641,7 @@ fn a_topic_left_behind_loses_its_progress() {
     let mut c = Campaign::new(&d, 0, 1);
     let now = c.researchable(&d)[0];
     let old = (0..d.research.len()).find(|t| *t != now).expect("the sample has two topics");
-    c.bases[0].research = Some(old);
+    c.bases[0].studies = vec![labs::Study { topic: old, labs: 0 }];
     assert_eq!(c.lost_by_switching(&d, 0, now), None, "not begun yet");
     c.progress[old] = 5.0;
     assert_eq!(c.lost_by_switching(&d, 0, old), None, "the same topic");
@@ -1823,6 +1824,7 @@ fn fired_missiles_are_replaced_from_the_store() {
         repair_per_day: 1.0,
         banks_on_landing: true,
         rounds_spent: true,
+        ..Default::default()
     });
     let i = d.item("laser").unwrap();
     d.items[i].rounds = 5;

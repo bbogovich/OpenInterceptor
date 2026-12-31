@@ -5,6 +5,7 @@
 research_model:
   mode: labs
   rate: 6 + module_count(laboratory) * 12
+  topics: 5         # at once at one base, each with a laboratory or more
   switching: keep_progress
   links: research   # the module group the laboratory screen lists
   # Prisoners are questioned in a room of their own, once there is a mind scanner to do it with:

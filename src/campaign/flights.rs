@@ -214,6 +214,9 @@ impl Campaign {
     /// Whether craft `k` can be given orders in flight: it has fuel, and its base can reach it.
     pub fn can_order(&self, def: &StrategyDef, k: usize) -> Result<(), String> {
         let c = self.craft.get(k).ok_or("no such craft")?;
+        if c.adrift {
+            return Err("it has no engine and is being towed home".into());
+        }
         if c.fuel.is_some_and(|h| h <= 0.0) {
             return Err("it is out of fuel and must return to base".into());
         }
@@ -229,7 +232,7 @@ impl Campaign {
     /// Sends craft from their bases to patrol the point `to`.
     pub fn patrol(&mut self, def: &StrategyDef, craft: &[usize], to: [f32; 2]) -> Result<(), String> {
         let ready = |k: &usize| {
-            self.craft.get(*k).is_some_and(|c| c.away.is_none())
+            self.craft.get(*k).is_some_and(|c| c.away.is_none() && !c.adrift)
                 && self.pilots.iter().any(|p| p.craft == Some(*k) && p.state == PilotState::Ready)
         };
         let squad: Vec<usize> = craft.iter().copied().filter(ready).collect();

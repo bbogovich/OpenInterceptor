@@ -415,6 +415,7 @@ fn outpost_and_model_fields() -> Vec<Field> {
                     "the most of a topic that advance(topic, share) can give (90%)",
                 ),
                 f("links", Ty::Name, "the module group research comes through, listed on a research screen"),
+                f("topics", Ty::Num, "how many topics a base can have in hand at once, one of its links each at least (1)"),
                 f("switching", Ty::Enum(&["keep_progress", "lose_progress"]), "switching topics"),
                 f(
                     "slots",
@@ -451,6 +452,7 @@ fn hardware_fields() -> Vec<Field> {
                 f("cost", Ty::Num, "purchase price"),
                 f("sell_price", Ty::Num, "sale price"),
                 f("sell_floor", Ty::Qty(Unit::Fraction), "with trade.selling: the least it fetches, of the most that making one can cost (none)"),
+                f("sold", Ty::List(Box::new(Ty::Text)), "campaign actions that follow each one the player sells"),
                 f("prod_time", Ty::Num, "work units to manufacture (0: bought only)"),
                 f("components", nums(), "logistics: resources and components a main base makes one from, in place of its cost"),
                 f("labour", Ty::Num, "with components: money to make one (0)"),
@@ -880,6 +882,7 @@ fn rule_fields() -> Vec<Field> {
                 f("gap", Ty::Qty(Unit::Time), "how long after one there is no other (3d)"),
                 f("clear", Ty::Num, "how far from every system and base they strike, in map units (300)"),
                 f("raids", Ty::List(Box::new(Ty::Name)), "who lies in wait: one of these raids whose requires: holds"),
+                f("missile_use", Ty::Qty(Unit::Fraction), "how many of their usual missiles wingmen fire there (100%)"),
                 f("title", Ty::Text, "the prompt's title"),
                 f("text", Ty::Text, "the prompt; {craft}, {enemy} and {place} are filled in"),
             ]),

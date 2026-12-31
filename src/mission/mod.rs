@@ -38,6 +38,7 @@ mod after;
 mod boarding;
 mod gates;
 mod helpless;
+mod inspect;
 mod jump;
 mod orders;
 mod passenger;
@@ -1065,37 +1066,6 @@ impl MissionRun {
         Ok(n as usize)
     }
 
-    /// Inspections (`roles.<id>.inspect`): the player's target, held within range long
-    /// enough, is inspected. Losing the range or the target starts the wait again.
-    fn inspect(&mut self, w: &World, lines: &mut Vec<String>) {
-        let me = w.get(self.player);
-        let target = me.and_then(|p| p.target.map(|t| (p.position, t)));
-        for (r, def) in self.roles.iter_mut().zip(&self.def.roles) {
-            let Some(how) = &def.inspect else { continue };
-            let held = target.filter(|(at, t)| {
-                r.members.contains(t)
-                    && !r.inspected.contains(t)
-                    && w.get(*t).is_some_and(|s| s.position.distance(*at) <= how.range && (s.disabled || !how.disabled))
-            });
-            let Some((_, t)) = held else {
-                r.inspecting = None;
-                continue;
-            };
-            let since = match r.inspecting {
-                Some((ship, since)) if ship == t => since,
-                _ => {
-                    r.inspecting = Some((t, w.time));
-                    w.time
-                }
-            };
-            if w.time - since >= how.time as f64 {
-                r.inspecting = None;
-                r.inspected.push(t);
-                lines.push(how.line.replace("{name}", &w.ships[t.index as usize].name));
-            }
-        }
-    }
-
     /// Members shot down to their role's `yields:` give up, once each.
     fn give_up(&self, w: &mut World, lines: &mut Vec<String>) {
         let rules = w.rules.clone();
@@ -1437,7 +1407,7 @@ mod tests {
     use crate::formats::yaml;
     use crate::sim::test_support::{rules, shapes};
 
-    fn mission(text: &str) -> (World, MissionRun) {
+    pub(super) fn mission(text: &str) -> (World, MissionRun) {
         let r = rules();
         let classes: Vec<String> = r.ships.iter().map(|c| c.id.clone()).collect();
         let doc = yaml::parse(text).unwrap();
@@ -1648,7 +1618,7 @@ mod tests {
         crate::sim::combat::apply_damage(w, id, 1e9, Vec3::ZERO);
     }
 
-    fn run(w: &mut World, m: &mut MissionRun, secs: f32) -> Vec<String> {
+    pub(super) fn run(w: &mut World, m: &mut MissionRun, secs: f32) -> Vec<String> {
         let mut out = Vec::new();
         for _ in 0..(secs / crate::sim::TICK) as usize {
             w.step();

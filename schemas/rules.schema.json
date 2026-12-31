@@ -960,10 +960,10 @@
                     "near_me": {"description": "with guard: enemies nearer to the guard than this come first, then those nearest its charge", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]}
                   }},
                 "inspect": {"description": "the player can inspect its members: conditions ask inspected(role)", "type": "object", "additionalProperties": false, "properties": {
-                    "range": {"description": "how near the player must hold it as the target (400 m)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+                    "range": {"description": "how near the player must stay (400 m)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
                     "time": {"description": "for how long (2 s)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h|d)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h|d)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
                     "line": {"description": "the message when it is done; {name}: the craft", "type": "string"},
-                    "disabled": {"description": "only a disabled craft can be inspected (no)", "type": "boolean"}
+                    "disabled": {"description": "only a disabled craft can be inspected, and it need not be the target (no)", "type": "boolean"}
                   }},
                 "yields": {"description": "a member shot down to this gives up: it is disabled for good", "type": "object", "additionalProperties": false, "properties": {
                     "hull": {"description": "the hull below which it gives up (50 %)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
@@ -1299,10 +1299,10 @@
                             "near_me": {"description": "with guard: enemies nearer to the guard than this come first, then those nearest its charge", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]}
                           }},
                         "inspect": {"description": "the player can inspect its members: conditions ask inspected(role)", "type": "object", "additionalProperties": false, "properties": {
-                            "range": {"description": "how near the player must hold it as the target (400 m)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+                            "range": {"description": "how near the player must stay (400 m)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
                             "time": {"description": "for how long (2 s)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h|d)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h|d)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
                             "line": {"description": "the message when it is done; {name}: the craft", "type": "string"},
-                            "disabled": {"description": "only a disabled craft can be inspected (no)", "type": "boolean"}
+                            "disabled": {"description": "only a disabled craft can be inspected, and it need not be the target (no)", "type": "boolean"}
                           }},
                         "yields": {"description": "a member shot down to this gives up: it is disabled for good", "type": "object", "additionalProperties": false, "properties": {
                             "hull": {"description": "the hull below which it gives up (50 %)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
@@ -1923,6 +1923,15 @@
                       "cover": {"description": "covers rows without a base (the first); played once on the others", "type": "array", "items": {"type": "string"}},
                       "lamp": {"description": "the lamp, [dark, lit]: it blinks where a base stands", "type": "array", "items": {"type": "string"}},
                       "lamp_at": {"description": "the lamp's middle, from the row's corner", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+                      "rows": {"description": "what the rows are: the bases (default), or the topics the current base has in hand (research_model.topics)", "enum": ["bases", "topics"]},
+                      "text_width": {"description": "how wide a row's texts can be (default: to the row's end)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                      "less": {"description": "rows: topics: the key that takes a laboratory from a topic, [up, pressed]", "type": "array", "items": {"type": "string"}},
+                      "less_at": {"description": "its middle, from the row's corner", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+                      "less_tip": {"description": "its hover help, text or @key", "type": "string"},
+                      "more": {"description": "the key that gives a topic one more, [up, pressed]", "type": "array", "items": {"type": "string"}},
+                      "more_at": {"description": "its middle, from the row's corner", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+                      "more_tip": {"description": "its hover help, text or @key", "type": "string"},
+                      "labs_at": {"description": "the number of a topic's laboratories (its middle), from the row's corner", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
                       "stop": {"description": "the button that stops a base's research, [up, pressed]", "type": "array", "items": {"type": "string"}},
                       "stop_at": {"description": "its middle, from the row's corner", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
                       "stop_tip": {"description": "its hover help, text or @key", "type": "string"},
@@ -2305,6 +2314,15 @@
                     "cover": {"description": "covers rows without a base (the first); played once on the others", "type": "array", "items": {"type": "string"}},
                     "lamp": {"description": "the lamp, [dark, lit]: it blinks where a base stands", "type": "array", "items": {"type": "string"}},
                     "lamp_at": {"description": "the lamp's middle, from the row's corner", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+                    "rows": {"description": "what the rows are: the bases (default), or the topics the current base has in hand (research_model.topics)", "enum": ["bases", "topics"]},
+                    "text_width": {"description": "how wide a row's texts can be (default: to the row's end)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                    "less": {"description": "rows: topics: the key that takes a laboratory from a topic, [up, pressed]", "type": "array", "items": {"type": "string"}},
+                    "less_at": {"description": "its middle, from the row's corner", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+                    "less_tip": {"description": "its hover help, text or @key", "type": "string"},
+                    "more": {"description": "the key that gives a topic one more, [up, pressed]", "type": "array", "items": {"type": "string"}},
+                    "more_at": {"description": "its middle, from the row's corner", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+                    "more_tip": {"description": "its hover help, text or @key", "type": "string"},
+                    "labs_at": {"description": "the number of a topic's laboratories (its middle), from the row's corner", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
                     "stop": {"description": "the button that stops a base's research, [up, pressed]", "type": "array", "items": {"type": "string"}},
                     "stop_at": {"description": "its middle, from the row's corner", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
                     "stop_tip": {"description": "its hover help, text or @key", "type": "string"},
@@ -3223,6 +3241,7 @@
         "rate": {"description": "work units per hour at one base", "type": "string"},
         "notes_limit": {"description": "the most of a topic that advance(topic, share) can give (90%)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
         "links": {"description": "the module group research comes through, listed on a research screen", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+        "topics": {"description": "how many topics a base can have in hand at once, one of its links each at least (1)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
         "switching": {"description": "switching topics", "enum": ["keep_progress", "lose_progress"]},
         "slots": {"description": "places of study beside the laboratories, for the topics that name them (research.<id>.slot)", "type": "object", "additionalProperties": {"type": "object", "additionalProperties": false, "properties": {
               "name": {"description": "display name", "type": "string"},
@@ -3237,6 +3256,7 @@
           "cost": {"description": "purchase price", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
           "sell_price": {"description": "sale price", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
           "sell_floor": {"description": "with trade.selling: the least it fetches, of the most that making one can cost (none)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+          "sold": {"description": "campaign actions that follow each one the player sells", "type": "array", "items": {"type": "string"}},
           "prod_time": {"description": "work units to manufacture (0: bought only)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
           "components": {"description": "logistics: resources and components a main base makes one from, in place of its cost", "type": "object", "additionalProperties": {"anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}},
           "labour": {"description": "with components: money to make one (0)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
@@ -3518,6 +3538,7 @@
         "gap": {"description": "how long after one there is no other (3d)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h|d)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h|d)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
         "clear": {"description": "how far from every system and base they strike, in map units (300)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
         "raids": {"description": "who lies in wait: one of these raids whose requires: holds", "type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}},
+        "missile_use": {"description": "how many of their usual missiles wingmen fire there (100%)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
         "title": {"description": "the prompt's title", "type": "string"},
         "text": {"description": "the prompt; {craft}, {enemy} and {place} are filled in", "type": "string"}
       }},
@@ -3902,7 +3923,9 @@
     "craft_damage": {"description": "battle damage stays on craft and is repaired a day at a time", "type": "object", "additionalProperties": false, "properties": {
         "persist": {"description": "battle damage stays on the craft (true)", "type": "boolean"},
         "repair_per_day": {"description": "share of each bank's maximum repaired a day (10 %)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
-        "rounds_spent": {"description": "missiles fired are gone; landing craft reload from their base's store (off: always full)", "type": "boolean"},
+        "rounds_spent": {"description": "missiles fired are gone; landing craft reload from their base's store, or with in_flight for nothing (off: always full)", "anyOf": [{"type": "boolean"}, {"enum": ["in_flight"]}]},
+        "shields_recover": {"description": "shields are full again before the next battle, away from home too (off)", "type": "boolean"},
+        "parts": {"description": "damaged guns, launchers and systems stay damaged until repaired, and a craft without an engine is towed home (off)", "type": "boolean"},
         "banks_on_landing": {"description": "shields and armour are full as soon as the craft lands (off)", "type": "boolean"}
       }},
     "scores": {"description": "mission score names (score(x) in outcomes): points", "type": "object", "additionalProperties": {"anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}},
@@ -3986,6 +4009,8 @@
         "lab_early": {"description": "a topic that needs others first (research.<id>.early)", "type": "string"},
         "lab_downloading": {"description": "a topic some base works on", "type": "string"},
         "lab_idle": {"description": "a base without a topic", "type": "string"},
+        "lab_free": {"description": "a row for a topic that a laboratory could take up (research_model.topics)", "type": "string"},
+        "lab_waits": {"description": "a topic in hand whose laboratories are all wrecked", "type": "string"},
         "lab_amount": {"description": "an amount of research; %d", "type": "string"},
         "lab_days": {"description": "the time left; %d", "type": "string"},
         "lab_hours": {"description": "and its hours; %d", "type": "string"},

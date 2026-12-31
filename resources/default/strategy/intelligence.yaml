@@ -38,6 +38,13 @@ intelligence:
     - {once: true, weight: 1, do: ["message(The pirate has told us a ghost story. The Archive has all of it: The lane that hums.)", set_flag(talk_ghost)]}
     - {weight: 0.2, do: ["message(The pirate has asked for a cigarette and told us the one about the bishop and the mechanic.)"]}
 
+  # A prisoner sold on the market (economy.yaml, `sold`): about one in three brings a word of thanks.
+  prisoner_sold:
+    - {weight: 6, do: ["news(A prisoner has left the brig with a gentleman who gave no name)"]}
+    - {weight: 1, do: ["message(A fruit basket has come for the Commander. The card reads: With thanks for the new hands. They are settling in. Your friends of the Black Comet.)"]}
+    - {weight: 1, do: ["message(A fruit basket has come by freighter with no sender. The card reads: Congratulations on a sound decision. The mines have never been so well staffed. Do try the pears.)"]}
+    - {weight: 1, do: ["message(A fruit basket and a card with a skull in a bow tie: Always a pleasure to trade with the Guard. We had you down as the honest sort. Nobody in the mess will touch the fruit.)"]}
+
   # What prisoners tell under the mind scanner (research.yaml, question_...). Each answer is given
   # once: a line at once, and the whole of it in the Archive (story.yaml, told_...). Then
   # there are only timetables. Some of it helps; some of it only tells who they are.

@@ -504,6 +504,37 @@ mod tests {
         }
     }
 
+    /// Both missions with something to be taken off a stopped ship are won by flying up to it,
+    /// with one of its escort as the target.
+    #[test]
+    fn what_a_stopped_ship_carries_is_taken_by_coming_near() {
+        let c = content("cadet");
+        let rules = Arc::new(c.rules.clone());
+        for (mission, ship, escort) in
+            [("survey_flight", "surveyor", "robots"), ("regents_message", "courier", "escort")]
+        {
+            let def = rules.missions.iter().find(|m| m.id == mission).unwrap();
+            let shapes = Arc::new(collision_shapes(&c));
+            let (mut w, mut run) = crate::mission::MissionRun::start(def, rules.clone(), shapes, None).unwrap();
+            let first = |n: &str| run.roles[def.roles.iter().position(|r| r.name == n).unwrap()].members[0];
+            let (ship, escort) = (first(ship), first(escort));
+            w.get_mut(ship).unwrap().hull = rules.ship(w.get(ship).unwrap().class).hull * 0.4;
+            for k in 0..(10.0 / TICK) as usize {
+                passive_controls(&mut w, run.player);
+                // Nobody's guns do any harm, and the player stays alongside after two seconds.
+                let beside = w.get(ship).unwrap().position + glam::Vec3::Y * 150.0;
+                let me = w.get_mut(run.player).unwrap();
+                (me.hull, me.target) = (1.0e6, Some(escort));
+                if k as f32 * TICK > 2.0 {
+                    me.position = beside;
+                }
+                w.step();
+                run.update(&mut w);
+            }
+            assert_eq!(run.debrief.as_ref().map(|d| d.result.as_str()), Some("win"), "{mission}");
+        }
+    }
+
     /// Plays `cargo_inspection` with nobody shooting. At 5 s the player knows who has the
     /// defector if `found`; `rob`: the pirates' shuttle is shot to a drifting hull once it has
     /// them. Returns the result, the time, and whether the pirates' shuttle ever had them.

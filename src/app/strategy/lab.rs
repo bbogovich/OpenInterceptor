@@ -6,7 +6,7 @@
 //! values are then read from.
 
 use super::*;
-use crate::content::screens::{Place, TopicOp, WidgetDef};
+use crate::content::screens::{lab::Stations, Place, TopicOp, WidgetDef};
 use crate::hud::Layout;
 
 /// Ticks (1/60 s) one step of the screen's lamps and covers lasts (the original's 4).
@@ -18,6 +18,15 @@ const STEP: u64 = 4;
 pub(super) struct Link {
     pub down: bool,
     pub rate: f32,
+}
+
+/// A key on the row of a topic in hand, or the row itself.
+#[derive(Debug, Clone, Copy, PartialEq)]
+enum LabKey {
+    Show,
+    Less,
+    More,
+    Stop,
 }
 
 /// The state of the research screen, worked out anew each frame it is drawn.
@@ -33,12 +42,18 @@ pub(super) struct Lab {
     /// The same for the topic on show, which may have a slot of its own.
     topic_rate: f32,
     links: Vec<Link>,
+    /// The topics its laboratories have in hand: each with their number and its work an hour.
+    studies: Vec<(usize, usize, f32)>,
+    /// Another topic could be taken up beside them.
+    room: bool,
     /// Which of the slots (`research_model.slots`) are open.
     slots: Vec<bool>,
     /// The first downlink on show.
     first_link: usize,
     /// Some base's downlink is down or jammed: animations with an `alarm` show it.
     pub alarm: bool,
+    /// The hover help of the key under the cursor (`rows: topics`).
+    pub tip: Option<String>,
 }
 
 /// `hours` as whole days, hours and minutes, rounded up to a minute.
@@ -65,13 +80,26 @@ impl StrategyScreen {
         let mut topics = self.campaign.researchable(def);
         self.lab.early = self.campaign.glimpsed(def);
         topics.extend(&self.lab.early);
-        let own = self.campaign.bases.get(self.base).and_then(|b| b.research);
+        let own = self.campaign.bases.get(self.base).and_then(|b| b.research());
         let keep = self.lab.topic.or(own).filter(|t| topics.contains(t));
         self.lab.topic = keep.or(topics.first().copied());
         self.lab.topics = topics;
         let c = &mut self.campaign;
         let here = c.bases.get(self.base).is_some_and(|b| b.ship.is_none());
+        if here {
+            c.settle_labs(def, self.base);
+        }
         self.lab.rate = if here { c.research_rate(def, self.base) } else { 0.0 };
+        self.lab.studies.clear();
+        if here {
+            let b = &c.bases[self.base];
+            let of = |x: &crate::campaign::labs::Study| {
+                (x.topic, x.labs, c.lab_rate(def, self.base, x.topic, self.lab.rate))
+            };
+            self.lab.studies.extend(b.studies.iter().map(of));
+            let most = def.research_model.topics.min(c.working_labs(def, self.base).max(1));
+            self.lab.room = b.studies.len() < most;
+        }
         self.lab.topic_rate = match self.lab.topic.filter(|_| here) {
             Some(t) => c.topic_rate(def, self.base, t),
             None => 0.0,
@@ -174,7 +202,7 @@ impl StrategyScreen {
     fn link_text(&self, def: &StrategyDef, k: usize) -> String {
         let w = &def.words;
         let Some(link) = self.lab.links.get(k) else { return w.lab_link_empty.clone() };
-        let busy = self.campaign.bases.get(self.base).is_some_and(|b| b.research.is_some());
+        let busy = self.campaign.bases.get(self.base).is_some_and(|b| !b.studies.is_empty());
         let state = match link {
             Link { down: true, .. } => w.lab_link_down.clone(),
             _ if !busy => w.lab_link_idle.clone(),
@@ -201,6 +229,9 @@ impl StrategyScreen {
         input: &Input,
     ) -> Option<[f32; 4]> {
         let s = wd.stations.as_ref()?;
+        if s.topics {
+            return self.topics_in_hand(ctx, def, (wd, s), at.0, layout, input);
+        }
         let (pack, ticks) = at;
         let steps = (ticks.saturating_sub(self.entered.1) / STEP) as usize;
         // (Ships hold bases' places in the list but do no research.)
@@ -220,7 +251,7 @@ impl StrategyScreen {
                 if input.clicked_in(r) && b != self.base {
                     self.base = b;
                     self.lab.first_link = 0;
-                    self.lab.topic = self.campaign.bases[b].research.or(self.lab.topic);
+                    self.lab.topic = self.campaign.bases[b].research().or(self.lab.topic);
                     play_ui(ctx, wd.sound.as_deref(), ctx.ui.skin.sounds.button.as_deref());
                 }
                 if b == self.base {
@@ -234,7 +265,7 @@ impl StrategyScreen {
                 self.picture_at(ctx, &s.cover[k], Place::TopLeft(plate), s.picture_scale, pack, layout);
             } else if let (Some(b), Some(sheet)) = (base, wd.font.as_deref().and_then(|f| ctx.ui.sheet(f))) {
                 let base = &self.campaign.bases[b];
-                let topic = base.research.map_or(def.words.lab_idle.as_str(), |t| def.research[t].name.as_str());
+                let topic = base.research().map_or(def.words.lab_idle.as_str(), |t| def.research[t].name.as_str());
                 let mut glyphs = std::mem::take(&mut self.glyphs);
                 for (text, at) in [(base.name.as_str(), s.name_at), (topic, s.topic_at)] {
                     glyphs.clear();
@@ -264,7 +295,7 @@ impl StrategyScreen {
             let spot = [middle[0] - tw / 2.0, middle[1] - th / 2.0, tw, th];
             let hit = layout.rect(spot);
             let over = widgets::contains(hit, input.mouse);
-            let working = base.filter(|b| self.campaign.bases[*b].research.is_some());
+            let working = base.filter(|b| !self.campaign.bases[*b].studies.is_empty());
             let image = if over && input.down && working.is_some() { s.stop.last().unwrap_or(up) } else { up };
             self.picture_at(ctx, image, Place::Centre(middle), s.picture_scale, pack, layout);
             if over && base.is_some() {
@@ -273,12 +304,139 @@ impl StrategyScreen {
             if let Some(b) = working {
                 ctx.ui.focus.spot(hit);
                 if input.clicked_in(hit) {
-                    self.campaign.bases[b].research = None;
+                    self.campaign.bases[b].studies.clear();
                     play_ui(ctx, wd.sound.as_deref(), ctx.ui.skin.sounds.button.as_deref());
                 }
             }
         }
         help
+    }
+
+    /// Draws the topics the current base has in hand (`rows: topics`), with the keys that share
+    /// its laboratories out among them.
+    fn topics_in_hand(
+        &mut self,
+        ctx: &AppContext,
+        def: &StrategyDef,
+        (wd, s): (&WidgetDef, &Stations),
+        pack: usize,
+        layout: &Layout,
+        input: &Input,
+    ) -> Option<[f32; 4]> {
+        let steps = (get_time() * 60.0) as u64 / STEP;
+        let [x, y, w, h] = wd.rect;
+        let mut help = None;
+        // What was pressed; done after the rows are drawn, for it changes them.
+        let mut pressed = None;
+        for row in 0..s.count {
+            let top = y + s.step * row as f32;
+            let r = layout.rect([x, top, w, h]);
+            let study = self.lab.studies.get(row).copied();
+            let next = row == self.lab.studies.len() && self.lab.room;
+            let (head, below) = match study {
+                Some((t, _, rate)) => (def.research[t].name.clone(), self.time_left(def, t, rate)),
+                None if next => (def.words.lab_free.clone(), String::new()),
+                None => continue,
+            };
+            if study.is_some_and(|x| Some(x.0) == self.lab.topic) {
+                match &s.chosen {
+                    Some(i) => {
+                        let plate = Place::TopLeft([x + s.plate_at[0], top + s.plate_at[1]]);
+                        self.picture_at(ctx, i, plate, s.picture_scale, pack, layout)
+                    }
+                    None => draw_rectangle(r[0], r[1], r[2], r[3], Color::from(s.bar)),
+                }
+            }
+            if let Some(sheet) = wd.font.as_deref().and_then(|f| ctx.ui.sheet(f)) {
+                let labs = study.map_or(String::new(), |x| x.1.to_string());
+                let mut glyphs = std::mem::take(&mut self.glyphs);
+                let left = text::Align::Left;
+                for (text, at, align) in
+                    [(head, s.name_at, left), (below, s.topic_at, left), (labs, s.labs_at, text::Align::Centre)]
+                {
+                    glyphs.clear();
+                    let room = s.text_width.unwrap_or(w) - at[0] - 4.0;
+                    let text = text.to_uppercase();
+                    let shown =
+                        if align == left { caption::ellipsize(&sheet.face(), &text, room as i32) } else { text };
+                    let (tx, ty) = ((x + at[0]) as i32, (top + at[1]) as i32);
+                    text::draw_text(&sheet.face(), &shown, tx, ty, align, false, &mut glyphs);
+                    let tint = if next { Color::new(1.0, 1.0, 1.0, 0.55) } else { WHITE };
+                    ctx.ui.draw_glyphs(sheet, &glyphs, layout, tint);
+                }
+                self.glyphs = glyphs;
+            }
+            let Some((topic, labs, _)) = study else { continue };
+            // The lamp blinks while somebody works on it.
+            if let Some(i) = s.lamp.get((labs > 0 && steps % 6 < 3) as usize) {
+                let at = Place::Centre([x + s.lamp_at[0], top + s.lamp_at[1]]);
+                self.picture_at(ctx, i, at, s.picture_scale, pack, layout);
+            }
+            ctx.ui.focus.spot(r);
+            let mut on_key = false;
+            let keys = [
+                (&s.less, s.less_at, &s.less_tip, LabKey::Less),
+                (&s.more, s.more_at, &s.more_tip, LabKey::More),
+                (&s.stop, s.stop_at, &s.stop_tip, LabKey::Stop),
+            ];
+            for (images, at, tip, key) in keys {
+                let Some(up) = images.first() else { continue };
+                let middle = [x + at[0], top + at[1]];
+                let Some(tex) = self.image_keyed(ctx, up, pack, up.starts_with("original:")) else { continue };
+                let (tw, th) = (tex.width() * s.picture_scale, tex.height() * s.picture_scale);
+                let spot = [middle[0] - tw / 2.0, middle[1] - th / 2.0, tw, th];
+                let hit = layout.rect(spot);
+                let over = widgets::contains(hit, input.mouse);
+                let image = if over && input.down { images.last().unwrap_or(up) } else { up };
+                self.picture_at(ctx, image, Place::Centre(middle), s.picture_scale, pack, layout);
+                ctx.ui.focus.spot(hit);
+                if over {
+                    on_key = true;
+                    if let Some(t) = tip {
+                        self.lab.tip = Some(t.clone());
+                        help = Some(spot);
+                    }
+                }
+                if input.clicked_in(hit) {
+                    pressed = Some((topic, key));
+                }
+            }
+            if !on_key && input.clicked_in(r) {
+                pressed = Some((topic, LabKey::Show));
+            }
+        }
+        if help.is_none() {
+            self.lab.tip = None;
+        }
+        if let Some((topic, key)) = pressed {
+            play_ui(ctx, wd.sound.as_deref(), ctx.ui.skin.sounds.button.as_deref());
+            let done = match key {
+                LabKey::Show => {
+                    self.lab.topic = Some(topic);
+                    Ok(())
+                }
+                LabKey::Stop => {
+                    self.campaign.bases[self.base].stop_study(topic);
+                    Ok(())
+                }
+                LabKey::Less => self.campaign.move_lab(def, self.base, topic, false),
+                LabKey::More => self.campaign.move_lab(def, self.base, topic, true),
+            };
+            if let Err(why) = done {
+                self.say(why);
+            }
+        }
+        help
+    }
+
+    /// How long topic `t` still takes at `rate` units an hour, in words.
+    fn time_left(&self, def: &StrategyDef, t: usize, rate: f32) -> String {
+        let w = &def.words;
+        if rate <= 0.0 {
+            return w.lab_waits.clone();
+        }
+        let [days, hours, _] = split_time((def.research[t].size - self.campaign.progress[t]).max(0.0) / rate);
+        format!("{}, {}", fill_number(&w.lab_days, &days.to_string()), fill_number(&w.lab_hours, &hours.to_string()))
     }
 
     /// Draws a picture at its own size times `scale`, by its corner or its middle.

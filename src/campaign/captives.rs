@@ -88,8 +88,13 @@ impl Campaign {
         }
         self.research_score(def, t);
         let text = format!("Research complete: {}", def.research[t].name);
+        let before = self.open_entries(def);
         self.notice(text, NoticeKind::ResearchComplete, events);
+        let at = events.len();
         self.apply_actions(def, &def.research[t].actions, events);
+        // What the prisoner said may have opened a page: the notice leads to it.
+        let entry = self.open_entries(def).into_iter().find(|k| !before.contains(k));
+        events.insert(at, Event::Learnt { topic: t, entry });
     }
 }
 
@@ -144,7 +149,8 @@ mod tests {
             c.answered(&d, talk, &mut events);
             assert_eq!((c.stock_of(man), c.known[talk], c.progress[talk]), (left, false, 0.0));
             assert_eq!(c.money, money + 7.0);
-            assert_eq!(events.len(), 1, "{events:?}");
+            // (This answer opened no page of the archive.)
+            assert!(matches!(events[..], [Event::Notice(..), Event::Learnt { entry: None, .. }]), "{events:?}");
         }
         assert!(!c.researchable(&d).contains(&talk), "the last one has gone");
         let money = c.money;
@@ -270,5 +276,37 @@ mod tests {
         }
         let offered = |e: &Event| matches!(e, Event::Mission { mission } if mission == "cargo_inspection");
         assert!(events.iter().any(offered));
+    }
+
+    /// The default campaign: whoever sells a prisoner is paid well, and it is remembered.
+    #[test]
+    fn selling_a_prisoner_costs_the_companies_trust_and_pleases_the_pirates() {
+        let content = crate::content::Content::load(&crate::content::ContentConfig {
+            pack_dirs: crate::content::checkout_dirs(),
+            no_original: true,
+            ..Default::default()
+        })
+        .unwrap();
+        let d = content.rules.strategy.as_ref().unwrap();
+        let firms = &d.logistics.as_ref().unwrap().corporations;
+        let mut baskets = 0;
+        for seed in 1..=30 {
+            let mut c = Campaign::new(d, 0, seed);
+            for who in ["dominion_pilot", "dominion_officer", "comet_pilot"] {
+                let man = d.item(who).unwrap();
+                assert!(c.sell(d, 0, man, 1).is_err(), "nobody to sell");
+                c.add_stock(0, man, 1);
+                let (money, before) = (c.money, c.story.clone());
+                c.sell(d, 0, man, 1).unwrap();
+                assert!(c.money >= money + 50_000.0, "{who}");
+                assert_eq!(c.stock_of(man), 0);
+                for f in firms {
+                    assert!(c.story.standing(&f.id) < before.standing(&f.id), "{who}: {}", f.id);
+                }
+                assert!(c.story.standing("raiders") > before.standing("raiders"));
+            }
+            baskets += c.notices.iter().filter(|n| n.contains("fruit")).count();
+        }
+        assert!((10..60).contains(&baskets), "now and then, of 90: {baskets}");
     }
 }

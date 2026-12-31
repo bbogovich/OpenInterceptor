@@ -25,7 +25,9 @@ fn ready_fighters(c: &Campaign, def: &StrategyDef, base: usize) -> Vec<usize> {
 }
 
 fn can_fly(c: &Campaign, k: usize) -> bool {
-    c.craft[k].away.is_none() && c.pilots.iter().any(|p| p.craft == Some(k) && p.state == PilotState::Ready)
+    c.craft[k].away.is_none()
+        && !c.craft[k].adrift
+        && c.pilots.iter().any(|p| p.craft == Some(k) && p.state == PilotState::Ready)
 }
 
 /// Turns `picked` until the next craft that `may` lead stands first, and returns it. The
@@ -321,6 +323,7 @@ impl StrategyScreen {
             let pilot = c.pilots.iter().find(|p| p.craft == Some(k));
             let state = match (cr.away.is_some(), pilot.map(|p| p.state)) {
                 (true, _) => "On a mission".to_string(),
+                _ if cr.adrift => "Engine out".into(),
                 (_, None) => "No pilot".into(),
                 (_, Some(PilotState::Ready)) => match cr.condition {
                     _ if leader == Some(k) => "You fly".into(),

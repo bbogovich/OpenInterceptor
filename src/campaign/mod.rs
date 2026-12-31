@@ -36,6 +36,7 @@ pub mod debrief;
 pub mod fleets;
 mod flights;
 pub mod intel;
+pub mod labs;
 mod lanes;
 pub mod logistics;
 pub mod offers;
@@ -55,6 +56,7 @@ mod tempo;
 pub mod threats;
 pub mod traffic;
 pub mod visitors;
+pub mod wear;
 
 use crate::content::strategy::{Loss, MapKind, RaidTarget, StrategyDef, Travel};
 use crate::script::{self, Context, Expr, Value};
@@ -145,8 +147,9 @@ pub struct Base {
     /// Index into `Campaign::systems`.
     pub system: usize,
     pub modules: Vec<ModuleInst>,
-    /// The topic this base is researching (index into `def.research`).
-    pub research: Option<usize>,
+    /// The topics its laboratories have in hand ([`labs`]): one at most, unless the campaign
+    /// allows more (`research_model.topics`).
+    pub studies: Vec<labs::Study>,
     /// Its other places of study, one for each of `research_model.slots` ([`slots`]); a list
     /// that is too short stands for empty ones.
     pub slots: Vec<Option<usize>>,
@@ -275,6 +278,10 @@ pub struct Craft {
     /// Slot kinds of which everything was shot away (`economy.parts_lost`): nothing flies there
     /// until something is fitted in the hangar.
     pub bare: Vec<String>,
+    /// Its damaged parts, by id: what is left of each (`craft_damage.parts`, [`wear`]).
+    pub wear: Vec<(String, f32)>,
+    /// Its engine is destroyed: it is towed home, and flies again when it is repaired.
+    pub adrift: bool,
     /// Its squadron's leader, which the player flies: the first chosen at the launch.
     pub leads: bool,
     /// What it was doing when it was ambushed, until that battle is over ([`ambush`]).
@@ -404,6 +411,9 @@ pub enum Event {
     /// (the campaign's ambush mission) or let it fight through
     /// ([`Campaign::convoy_result`]). It waits where it is until then.
     Convoy { convoy: usize },
+    /// The notice just before told of finished work: the topic, and the page of the archive
+    /// that its result opened (for one that is asked again and again and has no page itself).
+    Learnt { topic: usize, entry: Option<usize> },
     /// A story event offers a choice (index into `story.events`): see [`Campaign::choose`].
     Choice { event: usize },
     /// A story event offers a mission to fly now (or decline).
@@ -448,6 +458,8 @@ pub struct Loadout {
     pub free_jump: bool,
     /// Slot kinds shot away and not replaced: the class's own do not stand in for them.
     pub bare: Vec<String>,
+    /// The parts that are not whole, by id: what is left of each ([`wear`]).
+    pub wear: Vec<(String, f32)>,
 }
 
 /// One campaign in progress.
@@ -741,7 +753,7 @@ impl Context for Cx<'_> {
             q::ALIEN_OUTPOSTS_KNOWN => {
                 Value::Num(c.aliens.outposts.iter().filter(|o| aliens::known(c, self.def, o.system)).count() as f32)
             }
-            q::BASES_RESEARCHING => Value::Num(c.bases.iter().filter(|b| b.research.is_some()).count() as f32),
+            q::BASES_RESEARCHING => Value::Num(c.bases.iter().filter(|b| !b.studies.is_empty()).count() as f32),
             q::ALIEN_BASES => Value::Num(c.aliens.bases.len() as f32),
             q::ALIEN_OUTPOSTS => Value::Num(c.aliens.outposts.len() as f32),
             // Logistics: the first argument is a system (by map id, or `system` /
@@ -899,7 +911,7 @@ impl Campaign {
                 base_type: bt,
                 system: sys,
                 modules,
-                research: None,
+                studies: Vec::new(),
                 slots: Vec::new(),
                 jobs: Vec::new(),
                 stock: Vec::new(),
@@ -1070,6 +1082,8 @@ impl Campaign {
             fuel: None,
             patrol: None,
             leads: false,
+            wear: Vec::new(),
+            adrift: false,
             resumes: None,
             condition: None,
             short: Vec::new(),
@@ -1764,8 +1778,10 @@ impl Campaign {
                     break;
                 }
             }
-            sales += self.sale_value(def, item, left);
-            self.fill_market(def, item, left);
+            if def.items[item].sold.is_empty() {
+                sales += self.sale_value(def, item, left);
+                self.fill_market(def, item, left);
+            }
         }
         refund += sales;
         if def.dismantle_sells && !ship {
@@ -1990,8 +2006,8 @@ impl Campaign {
     /// The topic whose progress is lost when `base` takes up `topic` instead: the one it is on,
     /// once begun, if no other base studies it too (`research_model.switching: lose_progress`).
     pub fn lost_by_switching(&self, def: &StrategyDef, base: usize, topic: usize) -> Option<usize> {
-        let old = self.bases.get(base)?.research.filter(|o| *o != topic && self.progress[*o] > 0.0)?;
-        let shared = self.bases.iter().enumerate().any(|(i, b)| i != base && b.research == Some(old));
+        let old = self.replaced_topic(def, base, topic).filter(|o| self.progress[*o] > 0.0)?;
+        let shared = self.bases.iter().enumerate().any(|(i, b)| i != base && b.in_labs(old));
         (def.research_model.switching_loses && !shared).then_some(old)
     }
 
@@ -2012,8 +2028,7 @@ impl Campaign {
         if let Some(old) = self.lost_by_switching(def, base, topic) {
             self.progress[old] = 0.0;
         }
-        self.bases[base].research = Some(topic);
-        Ok(())
+        self.take_up(def, base, topic)
     }
 
     /// The attachment point (an index into `view.slots`) of each module of a base, in the
@@ -2198,7 +2213,7 @@ impl Campaign {
             base_type,
             system,
             modules,
-            research: None,
+            studies: Vec::new(),
             slots: Vec::new(),
             jobs: Vec::new(),
             stock: Vec::new(),
@@ -2282,6 +2297,15 @@ impl Campaign {
         }
         self.money += self.sale_value(def, item, count);
         self.fill_market(def, item, count);
+        let mut events = Vec::new();
+        for _ in 0..count {
+            self.apply_actions(def, &def.items[item].sold, &mut events);
+        }
+        // (No clock is running here to hand the events to.)
+        self.notices.extend(events.into_iter().filter_map(|e| match e {
+            Event::Notice(text, _) => Some(text),
+            _ => None,
+        }));
         Ok(())
     }
 
@@ -2401,6 +2425,7 @@ impl Campaign {
             // (The transport comes last, and does not go alone.)
             let crewed = transport == Some(k) && sent > 0;
             if self.craft.get(k).is_some_and(|c| c.away.is_none())
+                && !self.craft[k].adrift
                 && (crewed || self.pilots.iter().any(|p| p.craft == Some(k) && p.state == PilotState::Ready))
             {
                 let home = self.base_pos(self.craft[k].base);
@@ -2475,7 +2500,10 @@ impl Campaign {
         if self.fighting(id) {
             return Err("it is in battle".into());
         }
-        Ok((self.squadron(k), id))
+        // (One under tow is not spoken to, though it is on the way home like others.)
+        let mut squad = self.squadron(k);
+        squad.retain(|&j| j == k || !self.craft[j].adrift);
+        Ok((squad, id))
     }
 
     /// The stars a craft at `from` passes on its way to meet a contact at `to` (last of them the
@@ -3568,8 +3596,8 @@ impl Campaign {
     /// A flown battle's damage back on craft `k` (`craft_damage`): `[hull, shield fore,
     /// aft, armour fore, aft]` as fractions.
     pub fn set_condition(&mut self, def: &StrategyDef, k: usize, v: [f32; 5]) {
-        if def.craft_damage.is_some() && k < self.craft.len() {
-            self.craft[k].condition = v.iter().any(|x| *x < 1.0).then_some(v);
+        if let Some(rules) = def.craft_damage.filter(|_| k < self.craft.len()) {
+            self.craft[k].condition = rules.after_battle(v);
         }
     }
 
@@ -3616,9 +3644,7 @@ impl Campaign {
                 continue;
             }
             match state {
-                Some(v) if def.craft_damage.is_some() => {
-                    self.craft[k].condition = v.iter().any(|x| *x < 1.0).then_some(v);
-                }
+                Some(v) if def.craft_damage.is_some() => self.set_condition(def, k, v),
                 Some(_) => {}
                 None => lost.push(k),
             }
@@ -3833,6 +3859,7 @@ impl Campaign {
     pub fn loadout(&self, def: &StrategyDef, k: usize) -> Loadout {
         let mut l = Loadout::default();
         let cr = &self.craft[k];
+        l.wear.clone_from(&cr.wear);
         l.bare = cr.bare.iter().filter(|b| !cr.fit.iter().any(|(f, _)| f == *b)).cloned().collect();
         for (slot, i) in self.equipped(def, k) {
             let it = &def.items[i];
@@ -3865,14 +3892,17 @@ impl Campaign {
     /// Craft `k` comes out of a battle with these rounds left, by missile id
     /// (`craft_damage.rounds_spent`).
     pub fn rounds_left(&mut self, def: &StrategyDef, k: usize, left: &[(String, u32)]) {
-        if !def.craft_damage.is_some_and(|c| c.rounds_spent) || k >= self.craft.len() {
+        let Some(rules) = def.craft_damage.filter(|_| k < self.craft.len()) else { return };
+        // (Loaded again at home for nothing, so there it is as if none had been fired.)
+        let until_home = rules.rounds_until_home && self.craft[k].away.is_some();
+        if !rules.rounds_spent && !until_home {
             return;
         }
         for (id, before) in self.loadout(def, k).missiles {
             let Some((_, now)) = left.iter().find(|(l, _)| *l == id) else { continue };
             let Some(i) = def.items.iter().position(|i| i.id == id) else { continue };
             // (Only what was taken from a store can be missing, not the class's own fit.)
-            if before > *now && self.craft[k].fit.iter().any(|(_, f)| *f == i) {
+            if before > *now && (until_home || self.craft[k].fit.iter().any(|(_, f)| *f == i)) {
                 self.craft[k].add_short(i, before - now);
             }
         }
@@ -3918,6 +3948,10 @@ impl Campaign {
     /// Loads craft `k`'s racks from its base's store, one missile after another while there
     /// are any.
     pub(crate) fn reload(&mut self, def: &StrategyDef, k: usize) {
+        if def.craft_damage.is_some_and(|c| c.rounds_until_home) {
+            self.craft[k].short.clear();
+            return;
+        }
         let base = self.craft[k].base;
         for (i, n) in std::mem::take(&mut self.craft[k].short) {
             let have = self.bases[base].stock.iter().find(|(x, _)| *x == i).map_or(0, |(_, n)| *n);
@@ -4032,7 +4066,7 @@ impl Campaign {
     /// `knowitall`: every topic researched.
     pub fn cheat_knowitall(&mut self) {
         self.known.iter_mut().for_each(|k| *k = true);
-        self.bases.iter_mut().for_each(|b| (b.research, b.slots) = (None, Vec::new()));
+        self.bases.iter_mut().for_each(|b| (b.studies, b.slots) = (Vec::new(), Vec::new()));
         self.log("Cheat: knowitall".into());
     }
 
@@ -4057,6 +4091,7 @@ impl Campaign {
         let k = (0..self.craft.len())
             .find(|&k| {
                 self.craft[k].away.is_none()
+                    && !self.craft[k].adrift
                     && self.pilots.iter().any(|p| p.craft == Some(k) && p.state == PilotState::Ready)
             })
             .ok_or("no ready craft with a pilot")?;
@@ -4177,7 +4212,7 @@ pub fn autoplay_run(def: &StrategyDef, o: &Autoplay, mut c: Campaign, days: f64)
             }
         }
         for b in 0..c.bases.len() {
-            if c.bases[b].research.is_none() {
+            if c.bases[b].studies.is_empty() {
                 // Event-opened topics first (the saucer examinations and the like): the
                 // story waits on them.
                 let open = c.researchable(def);
@@ -4220,7 +4255,12 @@ pub fn autoplay_run(def: &StrategyDef, o: &Autoplay, mut c: Campaign, days: f64)
         }
         // Where prices move, what the wrecks yielded is sold.
         if def.logistics.as_ref().is_some_and(|l| l.trade.selling.is_some()) {
-            for (i, _) in def.items.iter().enumerate().filter(|(_, x)| x.kind == "artefact" && x.sell_price > 0.0) {
+            for (i, _) in def
+                .items
+                .iter()
+                .enumerate()
+                .filter(|(_, x)| x.kind == "artefact" && x.sell_price > 0.0 && x.sold.is_empty())
+            {
                 for b in 0..c.bases.len() {
                     let _ = c.sell(def, b, i, c.stock_at(b, i));
                 }

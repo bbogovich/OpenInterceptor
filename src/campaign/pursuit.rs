@@ -133,7 +133,7 @@ impl Campaign {
     /// Whether craft `k` could fight now: with a pilot fit to fly, and guns.
     fn fights(&self, def: &StrategyDef, k: usize) -> bool {
         let ready = |p: &Pilot| p.craft == Some(k) && p.state == PilotState::Ready;
-        !self.is_transport(def, k) && self.pilots.iter().any(ready)
+        !self.is_transport(def, k) && !self.craft[k].adrift && self.pilots.iter().any(ready)
     }
 
     /// The hours craft `k` still has to fly.

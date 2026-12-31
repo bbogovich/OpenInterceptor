@@ -2,6 +2,7 @@
 //! checking its indices against the loaded rules. [`super::read`] puts them together.
 
 use super::super::capital::{Duty, ShipState};
+use super::super::labs::Study;
 use super::super::*;
 use crate::content::schema::Get;
 use crate::content::strategy::StrategyDef;
@@ -337,6 +338,19 @@ pub(super) fn base(b: &Node, def: &StrategyDef, systems: usize) -> Result<Base, 
     if research.is_some_and(|t| t >= def.research.len()) {
         return Err(bad("a research topic"));
     }
+    // (Saves from before 0.22.150 have only the one topic; the laboratories are counted anew.)
+    let mut studies = Vec::new();
+    for s in b.node("studies").and_then(|n| n.as_seq()).unwrap_or(&[]) {
+        let v = numbers(s);
+        let topic = v.first().copied().unwrap_or(f64::MAX) as usize;
+        if topic >= def.research.len() {
+            return Err(bad("a research topic"));
+        }
+        studies.push(Study { topic, labs: v.get(1).copied().unwrap_or(0.0) as usize });
+    }
+    if studies.is_empty() {
+        studies.extend(research.map(|topic| Study { topic, labs: 0 }));
+    }
     // (Older saves have none; a topic the pack no longer has is put down.)
     let slot = |n: &Node| n.as_str().and_then(|x| x.parse::<usize>().ok()).filter(|&t| t < def.research.len());
     let slots = list(b, "slots").iter().map(slot).collect();
@@ -347,7 +361,7 @@ pub(super) fn base(b: &Node, def: &StrategyDef, systems: usize) -> Result<Base, 
         modules,
         parts,
         ship,
-        research,
+        studies,
         slots,
         jobs,
         stock,
@@ -399,6 +413,11 @@ pub(super) fn craft(k: &Node, def: &StrategyDef, bases: usize) -> Result<Craft, 
             })
             .collect(),
         bare: k.list("bare"),
+        wear: list(k, "wear")
+            .iter()
+            .filter_map(|x| Some((Get(x).str("part")?.to_string(), Get(x).num("left")?)))
+            .collect(),
+        adrift: k.bool("adrift").unwrap_or(false),
         fuel: k.num("fuel"),
         leads: k.bool("leads").unwrap_or(false),
         resumes: k.node("resumes").filter(|n| !n.is_null()).map(orders),

@@ -888,7 +888,15 @@ impl StrategyScreen {
         let hovered = hovered_tip.map(|(s, w, _)| (s, w));
         if let Some((s, w)) = self.floater.update(hovered, [cursor[0] as i32, cursor[1] as i32], held) {
             if let (Some((_, _, rect)), Some(wd)) = (hovered_tip, rules.screens.get(s).and_then(|sc| sc.items.get(w))) {
-                draw_floater(ctx, wd.tip.as_deref().unwrap_or(""), rect, cursor[0] as i32, &layout, &mut self.glyphs);
+                let tip = if wd.kind == WidgetKind::Stations { self.lab.tip.as_deref() } else { None };
+                draw_floater(
+                    ctx,
+                    tip.or(wd.tip.as_deref()).unwrap_or(""),
+                    rect,
+                    cursor[0] as i32,
+                    &layout,
+                    &mut self.glyphs,
+                );
             }
         }
     }

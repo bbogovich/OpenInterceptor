@@ -11,6 +11,7 @@
 //! names classes by id (the debrief, the campaign) still knows it.
 
 use super::apply_loadout;
+use crate::campaign::wear::Wear;
 use crate::content::behaviour::PilotStats;
 use crate::content::mission::squadron_role;
 use crate::content::rules::ShipClassId;
@@ -28,6 +29,8 @@ pub struct Mate {
     pub loadout: crate::campaign::Loadout,
     pub condition: Option<[f32; 5]>,
     pub pilot: Option<PilotStats>,
+    /// The share of its usual missiles it fires (less in an ambush: `ambushes.missile_use`).
+    pub missile_use: f32,
 }
 
 /// What became of one.
@@ -43,6 +46,8 @@ pub struct MateReport {
     pub missiles: Vec<(String, u32)>,
     /// Its parts that were destroyed ([`parts_lost`]).
     pub parts: Vec<String>,
+    /// The state of the others.
+    pub wear: Wear,
 }
 
 /// The missiles ship `id` has left, by id (racks of one kind together).
@@ -94,6 +99,44 @@ pub fn captured(w: &World, id: ShipId) -> crate::campaign::captives::Capture {
     crate::campaign::captives::Capture { class: class.id.clone(), parts: beams.chain(racks).chain(systems).collect() }
 }
 
+/// What the battle left of ship `id`'s parts, as the campaign keeps it.
+pub fn wear(w: &World, id: ShipId) -> Wear {
+    use crate::content::equipment::SystemKind;
+    let Some(s) = w.ships.get(id.index as usize) else { return Wear::default() };
+    let mut parts = captured(w, id).parts;
+    // A system that only stopped can be mended in the next battle: it must not read as gone.
+    let systems = parts.len() - s.systems.len();
+    for ((_, left), x) in parts[systems..].iter_mut().zip(&s.systems) {
+        *left = if x.destroyed { 0.0 } else { left.max(0.01) };
+    }
+    parts.retain(|(_, left)| *left < 1.0);
+    Wear { parts, adrift: s.system(SystemKind::Engines).is_some_and(|(_, e)| e.destroyed) }
+}
+
+/// Starts ship `id` with its parts as an earlier battle left them.
+pub fn set_wear(w: &mut World, id: ShipId, wear: &[(String, f32)]) {
+    if wear.is_empty() {
+        return;
+    }
+    let rules = w.rules.clone();
+    let Some(s) = w.get_mut(id) else { return };
+    // Each entry goes to the first part of its name that has not had one yet.
+    let mut todo: Vec<&(String, f32)> = wear.iter().collect();
+    let mut left_of = |name: &str| todo.iter().position(|(id, _)| id == name).map(|k| todo.remove(k).1);
+    for (b, hp) in rules.ship(s.class).beams.iter().zip(&mut s.beam_hp) {
+        *hp *= left_of(&rules.beam(*b).id).unwrap_or(1.0);
+    }
+    for ((m, _), hp) in s.missiles.iter().zip(&mut s.rack_hp) {
+        *hp *= left_of(&rules.missile(*m).id).unwrap_or(1.0);
+    }
+    for x in &mut s.systems {
+        if let Some(left) = left_of(&rules.system(x.id).id) {
+            x.destroyed = left <= 0.0;
+            x.set_hp(x.max * left);
+        }
+    }
+}
+
 /// The enemies ship `id` shot down, and what they are worth (`kill_points`).
 pub fn credit(w: &World, id: ShipId) -> (u32, f32) {
     let Some(me) = w.ships.get(id.index as usize).map(|s| s.faction) else { return (0, 0.0) };
@@ -130,6 +173,9 @@ pub fn enter(w: &mut World, run: &MissionRun, mates: &[Mate]) {
         let own = ShipClassId((rules.ships.len() - 1) as u16);
         if let Some(s) = w.get_mut(id) {
             s.class = own;
+            if let Pilot::Ai(a) = &mut s.pilot {
+                a.missile_use = mate.missile_use;
+            }
             if let Some(p) = &mate.pilot {
                 if let Pilot::Ai(a) = &mut s.pilot {
                     a.pilot = Some(*p);
@@ -165,6 +211,7 @@ pub fn report(w: &World, run: &MissionRun, mates: &[Mate]) -> Vec<MateReport> {
             kills: credit(w, id),
             missiles: missiles_left(w, id),
             parts: parts_lost(w, id),
+            wear: wear(w, id),
         })
     };
     mates.iter().enumerate().filter_map(one).collect()
@@ -217,7 +264,7 @@ mod tests {
             shields: Some(40.0 + craft as f32),
             ..Default::default()
         };
-        Mate { craft, name: name.into(), class: "fighter".into(), loadout, condition, pilot: None }
+        Mate { craft, name: name.into(), class: "fighter".into(), loadout, missile_use: 1.0, condition, pilot: None }
     }
 
     #[test]
@@ -252,5 +299,43 @@ mod tests {
         for _ in 0..30 {
             w.step(); // and the battle runs with the added classes
         }
+    }
+
+    /// One fighter alone in space.
+    fn duel() -> (World, ShipId) {
+        let r = rules();
+        let class = r.ships.iter().position(|c| !c.systems.is_empty()).expect("a class with systems");
+        let s = shapes(&r);
+        let mut w = World::new(r.clone(), s, 5);
+        let id = w.spawn(
+            ShipClassId(class as u16),
+            r.ships[class].faction,
+            "One",
+            Default::default(),
+            Default::default(),
+            Pilot::External,
+        );
+        (w, id)
+    }
+
+    #[test]
+    fn worn_parts_come_back_as_they_were() {
+        let (mut w, me) = duel();
+        assert_eq!(wear(&w, me), Wear::default(), "whole");
+        let rules = w.rules.clone();
+        let s = w.get_mut(me).unwrap();
+        let engine = s.system(crate::content::equipment::SystemKind::Engines).expect("an engine").0;
+        let name = rules.system(s.systems[engine].id).id.clone();
+        let half = s.systems[engine].max * 0.5;
+        s.systems[engine].set_hp(half);
+        let hurt = wear(&w, me);
+        assert_eq!((hurt.parts.clone(), hurt.adrift), (vec![(name.clone(), 0.5)], false));
+        let (mut next, me) = duel();
+        set_wear(&mut next, me, &hurt.parts);
+        assert_eq!(wear(&next, me), hurt);
+        // Destroyed is destroyed, and the craft drifts.
+        next.get_mut(me).unwrap().systems[engine].destroyed = true;
+        let gone = wear(&next, me);
+        assert_eq!((gone.parts.clone(), gone.adrift), (vec![(name, 0.0)], true));
     }
 }

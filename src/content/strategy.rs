@@ -384,6 +384,9 @@ pub struct ResearchModel {
     pub mode: ResearchMode,
     /// Work units per hour at one base (evaluated per base).
     pub rate: Expr,
+    /// How many topics a base can have in hand at once, one laboratory each at least
+    /// (`topics:`; [`crate::campaign::labs`]).
+    pub topics: usize,
     /// Switching a base to another topic loses the old topic's progress.
     pub switching_loses: bool,
     /// Score for finishing a topic, by its Level (`score_by_level`; the original's 250,
@@ -518,6 +521,9 @@ pub struct Item {
     /// With `trade.selling`: it never fetches less than this share of what making one costs with
     /// every part bought at its dearest (0: no such promise).
     pub sell_floor: f32,
+    /// What follows from selling one (`sold:`): campaign actions, for each. Such a thing is only
+    /// ever sold on purpose, never as what is left over when a base is given up.
+    pub sold: Vec<crate::script::action::Action>,
     /// Work units to manufacture (0 = bought only).
     pub prod_time: f32,
     /// Money to make one from its `components` (without any, making one costs `cost`).
@@ -1131,6 +1137,9 @@ pub struct AmbushDef {
     pub clear: f32,
     /// Ids of the raids that lie in wait.
     pub raids: Vec<String>,
+    /// The share of their usual launches that wingmen allow themselves: they were on their way
+    /// to another battle, and what they fire here is missing there.
+    pub missile_use: f32,
     /// The prompt; `{craft}`, `{enemy}` and `{place}` are filled in.
     pub title: String,
     pub text: String,

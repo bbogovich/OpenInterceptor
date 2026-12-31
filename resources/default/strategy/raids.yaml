@@ -26,6 +26,7 @@ ambushes:
   gap: 4d             # and then not again for some days
   clear: 350          # this near a star or a base there is nowhere to hide
   raids: [comet_ambush, saucer_ambush]
+  missile_use: 30%    # wingmen save most of their missiles for the battle they are on their way to
   title: "AMBUSH!"
   text: "{craft} calls the base, and the call breaks off. {enemy} were lying in wait between {place}. Nobody saw them, there is no way round them, and they are already firing."
 

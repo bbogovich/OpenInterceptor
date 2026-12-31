@@ -8,7 +8,7 @@ pub(super) fn bases(c: &mut Campaign, def: &StrategyDef, base: usize, system: Op
     let mut rows = Vec::new();
     for (i, b) in c.bases.clone().iter().enumerate() {
         let building = b.modules.iter().filter(|m| m.ready_at > c.hours).count();
-        let research = b.research.map(|t| def.research[t].name.clone()).unwrap_or("nothing".into());
+        let research = in_hand(def, b);
         let mark = if i == base { "*" } else { " " };
         let state = if b.ready_at > c.hours { " (under construction)".to_string() } else { String::new() };
         let max = def.base_types[b.base_type].hull;
@@ -38,11 +38,21 @@ pub(super) fn bases(c: &mut Campaign, def: &StrategyDef, base: usize, system: Op
     rows
 }
 
+/// The topics a base's laboratories have in hand, in words.
+pub(super) fn in_hand(def: &StrategyDef, b: &crate::campaign::Base) -> String {
+    let names: Vec<&str> = b.studies.iter().map(|s| def.research[s.topic].name.as_str()).collect();
+    if names.is_empty() {
+        "nothing".into()
+    } else {
+        names.join(", ")
+    }
+}
+
 /// What the base is researching and what it could.
 pub(super) fn research(c: &mut Campaign, def: &StrategyDef, base: usize) -> Vec<Row> {
     let mut rows = Vec::new();
     if let Some(b) = c.bases.get(base) {
-        let now = b.research.map(|t| def.research[t].name.clone()).unwrap_or("nothing".into());
+        let now = in_hand(def, b);
         rows.push(Row::new(format!("{} is researching: {now}", b.name), Act::None));
         for (s, slot) in def.research_model.slots.iter().enumerate() {
             if let Some(t) = b.slot(s) {

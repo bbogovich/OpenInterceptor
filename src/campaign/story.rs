@@ -544,7 +544,7 @@ impl Campaign {
     /// The first craft at home with a pilot who is fit to fly.
     pub fn ready_craft(&self) -> Option<usize> {
         let piloted = |k| self.pilots.iter().any(|p| p.craft == Some(k) && p.state == super::PilotState::Ready);
-        (0..self.craft.len()).find(|&k| self.craft[k].away.is_none() && piloted(k))
+        (0..self.craft.len()).find(|&k| self.craft[k].away.is_none() && !self.craft[k].adrift && piloted(k))
     }
 
     /// The waiting mission `mission` has been flown; won, it waits no more.

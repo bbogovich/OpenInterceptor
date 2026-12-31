@@ -217,6 +217,7 @@ pub fn apply_loadout(world: &mut World, player: ShipId, loadout: &crate::campaig
             me.selected_rack = 0;
         }
     }
+    squadron::set_wear(world, player, &loadout.wear);
 }
 
 /// A clip of `line` from the voice of one of the player's wingmen (`except` excluded),

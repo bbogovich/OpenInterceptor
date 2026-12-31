@@ -114,6 +114,7 @@ pub(super) fn ambushes(src: &Source, errors: &mut Vec<String>) -> Option<AmbushD
         gap: hours(g, "gap").unwrap_or(72.0).max(0.0),
         clear: g.num("clear").unwrap_or(300.0).max(0.0),
         raids,
+        missile_use: g.qty("missile_use", Unit::Fraction).unwrap_or(1.0).clamp(0.0, 1.0),
         title: or("title", "Ambush!"),
         text: or("text", "{craft} is under attack: {enemy}, between {place}."),
     })

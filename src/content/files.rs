@@ -830,10 +830,10 @@ fn mission_fields() -> Vec<Field> {
         f(
             "inspect",
             Ty::Struct(vec![
-                f("range", dist(), "how near the player must hold it as the target (400 m)"),
+                f("range", dist(), "how near the player must stay (400 m)"),
                 f("time", time(), "for how long (2 s)"),
                 f("line", Ty::Text, "the message when it is done; {name}: the craft"),
-                f("disabled", Ty::Bool, "only a disabled craft can be inspected (no)"),
+                f("disabled", Ty::Bool, "only a disabled craft can be inspected, and it need not be the target (no)"),
             ]),
             "the player can inspect its members: conditions ask inspected(role)",
         ),

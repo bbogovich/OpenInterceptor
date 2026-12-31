@@ -90,6 +90,8 @@ words! {
     lab_early: "Not understood yet", "a topic that needs others first (research.<id>.early)";
     lab_downloading: "In progress", "a topic some base works on";
     lab_idle: "Nothing in hand", "a base without a topic";
+    lab_free: "Room for another topic", "a row for a topic that a laboratory could take up (research_model.topics)";
+    lab_waits: "Waits for a laboratory", "a topic in hand whose laboratories are all wrecked";
     lab_amount: "%d units", "an amount of research; %d";
     lab_days: "%d days", "the time left; %d";
     lab_hours: "%d hours", "and its hours; %d";

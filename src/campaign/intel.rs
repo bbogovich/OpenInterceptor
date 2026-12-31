@@ -97,7 +97,7 @@ impl Campaign {
     /// `finish_research`: one of the topics the bases work on is done.
     pub(super) fn finish_research(&mut self, def: &StrategyDef, events: &mut Vec<Event>) {
         let busy: Vec<usize> =
-            self.bases.iter().filter_map(|b| b.research).filter(|&t| !def.research[t].repeat).collect();
+            self.bases.iter().flat_map(|b| &b.studies).map(|s| s.topic).filter(|&t| !def.research[t].repeat).collect();
         if busy.is_empty() {
             self.log("Nobody was working on anything the scientists could help with".to_string());
             return;

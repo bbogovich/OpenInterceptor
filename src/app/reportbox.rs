@@ -121,14 +121,16 @@ pub fn draw(ui: &Ui, b: &ReportBox, words: &Words, input: &Input, scroll: &mut S
     let mut buf = Vec::new();
     // The panes with one text each.
     let single = [
-        (&b.title, words.title, title_sheet),
-        (&b.subtitle, words.subtitle, body_sheet),
-        (&b.text, words.text, body_sheet),
+        (&b.title, words.title, title_sheet, true),
+        (&b.subtitle, words.subtitle, body_sheet, false),
+        (&b.text, words.text, body_sheet, false),
     ];
-    for (pane, words, usual) in single {
+    for (pane, words, usual, is_title) in single {
         if let Some(p) = pane.as_ref().filter(|_| !words.is_empty()) {
             paint(p, &layout);
-            write(ui, p, usual, words, &layout, &mut buf);
+            if !(is_title && write_narrow(ui, p, usual, words, &layout, &mut buf)) {
+                write(ui, p, usual, words, &layout, &mut buf);
+            }
         }
     }
     if let Some(p) = b.list.as_ref().filter(|_| !words.rows.is_empty()) {
@@ -173,6 +175,32 @@ fn paint(p: &Pane, layout: &Layout) {
             bar(r, c);
         }
     }
+}
+
+/// How much smaller a title `width` wide and `line` tall on `lines` lines is written to stay in
+/// a pane of `room`; `None`: it fits, or would be too small to read.
+fn narrowed(width: i32, lines: i32, line: i32, room: [i32; 2]) -> Option<f32> {
+    let k = room[0] as f32 / width.max(1) as f32;
+    (lines > 1 && lines * line > room[1] && (0.55..1.0).contains(&k)).then_some(k)
+}
+
+/// Writes a title that does not fit its pane on one line, a little smaller. `false`: it was not
+/// needed, and nothing is written.
+fn write_narrow(ui: &Ui, p: &Pane, usual: &SheetFace, words: &str, layout: &Layout, buf: &mut Vec<Placed>) -> bool {
+    let sheet = p.font.as_deref().and_then(|f| ui.sheet(f)).unwrap_or(usual);
+    let face = sheet.face();
+    let [x, y, w, h] = p.rect;
+    let lines = text::wrap(&face, words, w - 10, false).len() as i32;
+    let line = sheet.font.line_height as i32;
+    let Some(k) = narrowed(text::width(&face, words, false), lines, line, [w - 10, h]) else { return false };
+    // Drawn about the origin of a layout of its own, which lies in the pane's middle.
+    let [cx, cy] = [(x + w / 2) as f32, (y + h / 2 - p.raise) as f32];
+    let middle = layout.rect([cx, cy, 0.0, 0.0]);
+    let small = Layout { scale: layout.scale * k, offset: vec2(middle[0], middle[1]), design: layout.design };
+    buf.clear();
+    text::draw_text(&face, words, 0, 0, Align::Centre, false, buf);
+    ui.draw_glyphs(sheet, buf, &small, p.colour.map_or(WHITE, colour));
+    true
 }
 
 /// Writes a text centred in its pane, on as many lines as it takes.
@@ -275,6 +303,14 @@ fn list(
 mod tests {
     use super::*;
     use crate::formats::sheetfont::{tests::synthetic_sheet, SheetFont};
+
+    #[test]
+    fn a_title_too_wide_for_its_pane_is_written_smaller() {
+        assert_eq!(narrowed(300, 2, 20, [250, 26]), Some(250.0 / 300.0));
+        assert_eq!(narrowed(200, 1, 20, [250, 26]), None, "it fits");
+        assert_eq!(narrowed(300, 2, 20, [250, 50]), None, "there is room for two lines");
+        assert_eq!(narrowed(900, 4, 20, [250, 26]), None, "too small to read");
+    }
 
     #[test]
     fn long_texts_take_several_rows_and_the_end_is_not_blank() {

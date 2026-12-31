@@ -1,6 +1,6 @@
 //! # Research slots: places of study beside the laboratories (`research_model.slots`)
 //!
-//! A base's laboratories work on one topic at a time ([`Base::research`]). A slot is one more
+//! A base's laboratories have their topics ([`super::labs`]). A slot is one more
 //! place, for topics of one kind only: a topic names its slot (`slot: interrogation`), and once
 //! the slot is open (its own `requires:`) that topic is studied there, at the slot's own rate,
 //! while the laboratories go on with theirs. Until then it takes the laboratories' time like
@@ -26,7 +26,7 @@ impl Base {
 
     /// Whether the base is working on `topic`, in its laboratories or in a slot.
     pub fn studies(&self, topic: usize) -> bool {
-        self.research == Some(topic) || self.slots.contains(&Some(topic))
+        self.in_labs(topic) || self.slots.contains(&Some(topic))
     }
 }
 
@@ -51,14 +51,18 @@ impl Campaign {
     pub fn topic_rate(&mut self, def: &StrategyDef, base: usize, topic: usize) -> f32 {
         match self.open_slot(def, topic) {
             Some(s) => self.slot_rate(def, base, s),
-            None => self.research_rate(def, base),
+            None => {
+                let rate = self.research_rate(def, base);
+                self.lab_rate(def, base, topic, rate)
+            }
         }
     }
 
     /// Nobody works on `topic` any more.
     pub(super) fn put_down(&mut self, topic: usize) {
         for b in &mut self.bases {
-            for place in b.slots.iter_mut().chain([&mut b.research]) {
+            b.stop_study(topic);
+            for place in &mut b.slots {
                 if *place == Some(topic) {
                     *place = None;
                 }
@@ -94,12 +98,12 @@ mod tests {
         let (d, mut c) = campaign();
         let [chat, other, plasma] = ["chat", "other", "plasma"].map(|t| d.topic(t).unwrap());
         c.start_research(&d, 0, chat).unwrap();
-        assert_eq!((c.bases[0].research, c.bases[0].slot(0)), (Some(chat), None));
+        assert_eq!((c.bases[0].research(), c.bases[0].slot(0)), (Some(chat), None));
         assert_eq!(c.topic_rate(&d, 0, chat), 15.0);
         c.known[plasma] = true;
         c.start_research(&d, 0, other).unwrap();
         c.start_research(&d, 0, chat).unwrap();
-        assert_eq!((c.bases[0].research, c.bases[0].slot(0)), (Some(other), Some(chat)));
+        assert_eq!((c.bases[0].research(), c.bases[0].slot(0)), (Some(other), Some(chat)));
         assert_eq!(c.topic_rate(&d, 0, chat), 4.0);
         assert!(c.bases[0].studies(chat) && c.bases[0].studies(other) && !c.bases[0].studies(plasma));
         // Both go on at the same time, each at its own rate.
@@ -110,7 +114,7 @@ mod tests {
         assert_eq!(back.bases[0].slots, c.bases[0].slots);
         c.advance(&d, 6.0);
         assert!(c.known[chat] && c.bases[0].slot(0).is_none());
-        assert_eq!(c.bases[0].research, Some(other), "the laboratories never noticed");
+        assert_eq!(c.bases[0].research(), Some(other), "the laboratories never noticed");
     }
 
     #[test]

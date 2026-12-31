@@ -701,7 +701,7 @@ reports:
         c.score = 777.0;
         let r = weekly(&mut c, &d, 1);
         assert!(r.title.starts_with("Week to 0") && says(&r, "777 points") && says(&r, "One") && says(&r, "Advice"));
-        assert!(says(&r, "Idle") || c.bases.iter().any(|b| b.research.is_some()));
+        assert!(says(&r, "Idle") || c.bases.iter().any(|b| !b.studies.is_empty()));
         assert!(says(&weekly(&mut c, &d, 2), "Two"), "the first tip is spent");
         let news = weekly(&mut c, &d, 3);
         assert!(says(&news, "News") && says(&news, "A1") && !says(&news, "Advice"), "{news:?}");

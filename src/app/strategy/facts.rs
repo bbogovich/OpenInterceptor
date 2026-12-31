@@ -57,6 +57,7 @@ fn nearest_outpost(c: &Campaign, base: usize) -> Option<String> {
 fn craft_state(cr: &crate::campaign::Craft, sound: &str) -> String {
     match cr.condition {
         _ if cr.away.is_some() => "away".into(),
+        _ if cr.adrift => "engine out".into(),
         None => sound.into(),
         // (Fractions: hull, shields, armour.)
         Some(v) => format!("hull {:.0}%", v[0] * 100.0),
@@ -227,7 +228,7 @@ impl StrategyScreen {
         match (self.tab, base) {
             (Tab::Topics, Some(b)) => {
                 // What this base is working on comes first, so the screen opens on it.
-                topics.sort_by_key(|t| (b.research != Some(*t), !b.studies(*t)));
+                topics.sort_by_key(|t| (!b.in_labs(*t), !b.studies(*t)));
                 for t in topics {
                     let r = &def.research[t];
                     let (done, here) = (c.progress[t], b.studies(t));
@@ -332,8 +333,7 @@ impl StrategyScreen {
                 rows.push(line("Store", self.value(def, "store")));
                 let pilots = c.pilots.iter().filter(|p| p.state != PilotState::Dead).count();
                 rows.push(line("Quarters", format!("{pilots} of {} pilots", c.quarters(def))));
-                let topic = b.research.map_or("nothing", |t| def.research[t].name.as_str());
-                rows.push(line("Research", topic.into()));
+                rows.push(line("Research", tabs::in_hand(def, b)));
                 rows.push(line("Jobs", format!("{} in production", b.jobs.len())));
             }
             // The craft that live here: name, pilot, state; the rest of each below the list.

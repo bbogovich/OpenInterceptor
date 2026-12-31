@@ -845,6 +845,7 @@ fn station_work(
             let t = format!("Research complete: {}", def.research[topic].name);
             c.messages.push(Message { hour: now, text: t.clone(), kind: Default::default() });
             events.push(Event::Notice(t, NoticeKind::ResearchComplete));
+            events.push(Event::Learnt { topic, entry: None });
         }
     }
 }

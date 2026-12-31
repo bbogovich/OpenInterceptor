@@ -46,10 +46,14 @@ items:
   paralyzer_ray: {name: Paralyzer ray, shows: item_paralyzer_ray, kind: beam, sell_price: 8000, study: yes}
   death_ray: {name: Death ray, shows: item_death_ray, kind: beam, sell_price: 20000, study: yes}
   saucer_screen: {name: Saucer screen, shows: item_saucer_screen, kind: shield, protection: 260, sell_price: 15000, study: yes}
-  # And who flew them: they wait in the brig until somebody has a question for them.
-  dominion_pilot: {name: Dominion pilot (prisoner), kind: artefact, size: 0.1}
-  dominion_officer: {name: Dominion officer (prisoner), kind: artefact, size: 0.1}
-  comet_pilot: {name: Black Comet pilot (prisoner), kind: artefact, size: 0.1}
+  # And who flew them: they wait in the brig until somebody has a question for them. Or a price:
+  # there is a buyer, and every company hears of it.
+  dominion_pilot: {name: Dominion pilot (prisoner), kind: artefact, size: 0.1, sell_price: 120000,
+    sold: ["relation(belt_mining, -6)", "relation(vulcan, -6)", "relation(meridian, -6)", "relation(faraday, -6)", "relation(consortium, -6)", "relation(raiders, 3)", intel(prisoner_sold)]}
+  dominion_officer: {name: Dominion officer (prisoner), kind: artefact, size: 0.1, sell_price: 220000,
+    sold: ["relation(belt_mining, -6)", "relation(vulcan, -6)", "relation(meridian, -6)", "relation(faraday, -6)", "relation(consortium, -6)", "relation(raiders, 3)", intel(prisoner_sold)]}
+  comet_pilot: {name: Black Comet pilot (prisoner), kind: artefact, size: 0.1, sell_price: 80000,
+    sold: ["relation(belt_mining, -6)", "relation(vulcan, -6)", "relation(meridian, -6)", "relation(faraday, -6)", "relation(consortium, -6)", "relation(raiders, 3)", intel(prisoner_sold)]}
   # Bought ready made for `cost`, or made at a base with a workshop from parts for `labour`:
   # together about half as much, and less than the market usually pays (`sell_price`, which moves
   # with trade.selling in logistics.yaml). So a workshop can live by selling, though a glut or
@@ -214,3 +218,9 @@ evaluations:
   - {rating: Satisfactory, when: month_score >= 0}
   - {rating: Poor, when: month_score >= -300, do: ["money(-50000)"]}
   - {rating: Unacceptable, do: ["money(-150000)", "news(The Senate cuts the Guard's funding)"]}
+
+# What a battle does to a craft stays with it until it is home: a squadron that is ambushed on
+# its way meets its target with the hull, the parts and the missiles it has left. The shields
+# recover on the way. A craft that lost its engine is towed home. There everything is repaired
+# at this pace, and the racks are filled.
+craft_damage: {persist: yes, repair_per_day: 50%, shields_recover: yes, parts: yes, rounds_spent: in_flight}

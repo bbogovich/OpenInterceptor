@@ -14,6 +14,7 @@ pub(super) fn items(src: &Source, scale: f32, sell_scale: f32, errors: &mut Vec<
             cost: g.num("cost").unwrap_or(0.0) * scale,
             sell_price: g.num("sell_price").unwrap_or(0.0) * sell_scale,
             sell_floor: g.qty("sell_floor", Unit::Fraction).unwrap_or(0.0).max(0.0),
+            sold: super::colony::actions(g, &format!("items.{id}"), "sold", errors),
             prod_time: g.num("prod_time").unwrap_or(0.0),
             labour: g.num("labour").unwrap_or(0.0).max(0.0) * scale,
             size: g.num("size").unwrap_or(1.0),

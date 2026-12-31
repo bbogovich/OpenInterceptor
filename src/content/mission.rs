@@ -273,8 +273,8 @@ pub struct ShipInBattle {
     pub hull: f32,
 }
 
-/// What it takes to inspect a craft: hold it as the target within `range` metres for
-/// `time` seconds (X-Wing's cargo inspections). Conditions ask `inspected(role)`.
+/// What it takes to inspect a craft: stay within `range` metres of it for `time` seconds, with
+/// it as the target unless it has to be `disabled` (X-Wing's cargo inspections). Conditions ask `inspected(role)`.
 #[derive(Debug, Clone, PartialEq)]
 pub struct InspectDef {
     pub range: f32,

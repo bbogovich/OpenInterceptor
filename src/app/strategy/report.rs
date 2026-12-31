@@ -26,7 +26,8 @@ struct Waiting {
     subtitle: String,
     text: String,
     rows: Vec<Row>,
-    topic: Option<usize>,
+    /// The page of the archive it is about.
+    page: Option<Page>,
 }
 
 /// The boxes to be read, and how the front one stands.
@@ -64,13 +65,20 @@ impl Reports {
             return;
         }
         let Report { title, subtitle, text, rows, topic, .. } = r;
-        self.queue.push_back(Waiting { look, kind, title, subtitle, text, rows, topic });
+        self.queue.push_back(Waiting { look, kind, title, subtitle, text, rows, page: topic.map(Page::Topic) });
     }
 
     /// Adds a notice as a box with a sentence.
     pub(super) fn add_notice(&mut self, kind: NoticeKind, title: String, text: String) {
         let (subtitle, rows) = (String::new(), Vec::new());
-        self.queue.push_back(Waiting { look: notice_name(kind), kind, title, subtitle, text, rows, topic: None });
+        self.queue.push_back(Waiting { look: notice_name(kind), kind, title, subtitle, text, rows, page: None });
+    }
+
+    /// The notice added last is about this page of the archive.
+    pub(super) fn leads_to(&mut self, page: Option<Page>) {
+        if let Some(w) = self.queue.back_mut().filter(|w| w.kind == NoticeKind::ResearchComplete) {
+            w.page = page;
+        }
     }
 
     /// The front box has been read.
@@ -85,6 +93,12 @@ impl Reports {
 pub(super) fn boxed(ctx: &AppContext, kind: NoticeKind) -> bool {
     let name = notice_name(kind);
     ctx.ui.skin.dialog.as_ref().is_some_and(|d| d.report_boxes.iter().any(|(n, _)| n == name))
+}
+
+/// Whether the campaign's screen `id` has the databank on it.
+fn shows_databank(ctx: &AppContext, id: &str) -> bool {
+    let of = ctx.content.rules.screens.iter().find(|s| s.id == id);
+    of.is_some_and(|s| s.items.iter().any(|w| w.source.as_deref().and_then(tab_of) == Some(Tab::Databank)))
 }
 
 /// A report in plain words, for a skin that cannot draw its box.
@@ -132,13 +146,16 @@ impl StrategyScreen {
         let own = dialog.and_then(|d| d.report_boxes.iter().find(|(n, _)| n == w.look)).map(|(_, b)| b.clone());
         let b = own.unwrap_or_else(|| ReportBox::plain(dialog.map_or([640.0, 480.0], |d| d.design)));
         let own_screens = self.history.is_some() && !self.testbed;
+        // Finished work that left nothing to read, as when a prisoner had nothing new to say.
+        let pageless = w.kind == NoticeKind::ResearchComplete && w.page.is_none();
         if !self.reports.open {
             self.reports.open = true;
             // The screen it lies over, turned to what it is about.
-            if let (Some(screen), true, Some(h)) = (&b.over, own_screens, self.history.as_mut()) {
+            // (Without a page of its own the archive would open at its first, about something else.)
+            if let (Some(screen), true, Some(h)) = (&b.over, own_screens && !pageless, self.history.as_mut()) {
                 if ctx.content.rules.screens.iter().any(|s| &s.id == screen) {
                     h.push(screen);
-                    self.entry_about = w.topic.map(Page::Topic);
+                    self.entry_about = w.page;
                 }
             }
         }
@@ -146,8 +163,12 @@ impl StrategyScreen {
         let clock = &def.clock;
         let answers: Vec<String> =
             b.answers.iter().map(|a| caption(&clock.notice_buttons[if *a == Answer::Keep { 0 } else { 1 }])).collect();
-        let links: Vec<_> =
-            clock.notice_links.iter().filter(|l| l.0 == w.kind && own_screens).take(b.links.len()).collect();
+        let links: Vec<_> = clock
+            .notice_links
+            .iter()
+            .filter(|l| l.0 == w.kind && own_screens && !(pageless && shows_databank(ctx, &l.2)))
+            .take(b.links.len())
+            .collect();
         let labels: Vec<String> = links.iter().map(|l| caption(&l.1).to_uppercase()).collect();
         let (buttons, link_labels): (Vec<&str>, Vec<&str>) =
             (answers.iter().map(String::as_str).collect(), labels.iter().map(String::as_str).collect());
@@ -194,6 +215,9 @@ impl StrategyScreen {
                 self.speed = clock.on_event;
                 if let (Some((_, _, screen)), Some(h)) = (links.get(k), self.history.as_mut()) {
                     h.push(screen);
+                    if shows_databank(ctx, screen) {
+                        self.entry_about = w.page;
+                    }
                 }
                 self.reports.next();
             }
@@ -216,6 +240,19 @@ mod tests {
             rows: vec![Row::Rule, Row::Text(row.into())],
             topic: None,
         }
+    }
+
+    #[test]
+    fn a_notice_of_finished_work_leads_to_its_page() {
+        let mut r = Reports::default();
+        r.add_notice(NoticeKind::ResearchComplete, "T".into(), "Soup".into());
+        assert_eq!(r.queue[0].page, None);
+        r.leads_to(Some(Page::Entry(3)));
+        assert_eq!(r.queue[0].page, Some(Page::Entry(3)));
+        // One about something else keeps out of it.
+        r.add_notice(NoticeKind::Damage, "T".into(), "Hit".into());
+        r.leads_to(Some(Page::Entry(4)));
+        assert_eq!(r.queue[1].page, None);
     }
 
     #[test]

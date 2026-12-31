@@ -580,6 +580,8 @@ pub struct BattleReport {
     pub met: Vec<String>,
     /// The player's craft's parts that were destroyed (`flight::squadron::parts_lost`).
     pub parts: Vec<String>,
+    /// The state of the others.
+    pub wear: crate::campaign::wear::Wear,
     /// The missiles left in its racks, by id.
     pub missiles: Vec<(String, u32)>,
     /// The player's craft's state at the end, `[hull, shield fore, aft, armour fore, aft]`
@@ -1236,9 +1238,11 @@ impl StrategyScreen {
             self.campaign.rounds_left(def, k, left);
         }
         // And what was shot off the craft that came home.
-        let home = report.squadron.iter().filter(|m| m.condition.is_some()).map(|m| (m.craft, &m.parts));
-        for (k, parts) in home.chain(lead.filter(|_| !report.player_lost).map(|k| (k, &report.parts))) {
+        let home = report.squadron.iter().filter(|m| m.condition.is_some()).map(|m| (m.craft, &m.parts, &m.wear));
+        let lead_home = lead.filter(|_| !report.player_lost).map(|k| (k, &report.parts, &report.wear));
+        for (k, parts, wear) in home.chain(lead_home) {
             self.campaign.parts_lost(def, k, parts);
+            self.campaign.worn(def, k, wear.clone());
         }
         // The record of everyone who came back; and whether those shot down can be picked up.
         self.campaign.field_held = report.result == "win";
@@ -1747,6 +1751,11 @@ impl StrategyScreen {
             _ => self.party.clone(),
         };
         let most = if def.max_launch == 0 { usize::MAX } else { def.max_launch - 1 };
+        // On their way to another battle they save their missiles for it.
+        let missile_use = match (&def.ambushes, pending) {
+            (Some(a), PendingBattle::Contact(id)) if c.is_ambush(id) => a.missile_use,
+            _ => 1.0,
+        };
         let mate = |j: usize| super::flight::Mate {
             craft: j,
             name: c.craft[j].name.clone(),
@@ -1754,6 +1763,7 @@ impl StrategyScreen {
             loadout: c.loadout(def, j),
             condition: c.craft[j].condition,
             pilot: c.battle_pilot(def, j),
+            missile_use,
         };
         party.into_iter().filter(|&j| j != k).take(most).map(mate).collect()
     }
@@ -2014,7 +2024,7 @@ impl StrategyScreen {
                 match c.bases.iter().position(|b| b.system == s && b.ship.is_none()) {
                     Some(b) => {
                         let bb = &c.bases[b];
-                        let research = bb.research.map(|t| def.research[t].name.clone()).unwrap_or("nothing".into());
+                        let research = tabs::in_hand(def, bb);
                         text += &format!(" {}: {} modules; researching {research}.", bb.name, bb.modules.len());
                         if self.history.is_some() {
                             acts.push((format!("Open {}", bb.name), Act::OpenBase(b)));
@@ -2476,7 +2486,7 @@ impl StrategyScreen {
                 // every other event (a battle, a choice …) drops it.
                 // A report's own buttons say what becomes of the clock.
                 let asks = match &e {
-                    Event::Report(_) => true,
+                    Event::Report(_) | Event::Learnt { .. } => true,
                     Event::Sighted { .. } | Event::Lost { .. } => true,
                     Event::Notice(_, kind) => report::boxed(ctx, *kind) || def.clock.notices != NoticeClock::Drop,
                     _ => false,
@@ -2498,6 +2508,10 @@ impl StrategyScreen {
                         }
                         self.tell(t, kind);
                         told_now = true;
+                    }
+                    Event::Learnt { topic, entry } => {
+                        let known = self.campaign.known[topic].then_some(Page::Topic(topic));
+                        self.reports.leads_to(known.or(entry.map(Page::Entry)));
                     }
                     Event::Sighted { contact } => self.sighted_next = Some(contact),
                     Event::Lost { contact, craft } => {
