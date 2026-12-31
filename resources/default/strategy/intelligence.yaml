@@ -19,7 +19,7 @@ intelligence:
 
   # What prisoners say when there is no mind scanner: a great deal, and nothing of any use.
   pilot_talk:
-    - {once: true, weight: 1, do: ["message(The prisoner has views on soup. The Archive has all of it: Soup.)", set_flag(talk_soup)]}
+    - {once: true, weight: 1, do: ["message(The prisoner has views on soup. The Archive has all of it: Soup.)", set_flag(talk_soup), discover(dominion_soup)]}
     - {once: true, weight: 1, do: ["message(The prisoner has sung us a song. All of it. The Archive has all of it: The marching song.)", set_flag(talk_song)]}
     - {once: true, weight: 1, do: ["message(The prisoner would like better boots. The Archive has all of it: Boots.)", set_flag(talk_boots)]}
     - {once: true, weight: 1, do: ["message(The prisoner has told us how many moons he has seen. The Archive has all of it: A bet about moons.)", set_flag(talk_moons)]}
@@ -27,14 +27,14 @@ intelligence:
     - {weight: 0.2, do: ["message(The prisoner has talked about soup again.)"]}
   officer_talk:
     - {once: true, weight: 1, do: ["message(The officer has described the weather at Umbra. The Archive has all of it: The weather under the dome.)", set_flag(talk_dome)]}
-    - {once: true, weight: 1, do: ["message(The officer has explained his medals to us. The Archive has all of it: Medals.)", set_flag(talk_medals)]}
+    - {once: true, weight: 1, do: ["message(The officer has explained his medals to us. The Archive has all of it: Medals.)", set_flag(talk_medals), discover(medal_gap)]}
     - {once: true, weight: 1, do: ["message(The officer plays chess by post. The Archive has all of it: A game by post.)", set_flag(talk_chess)]}
     - {once: true, weight: 1, do: ["message(The officer has given his name, his rank and his number. The Archive has all of it: Name, rank and number.)", set_flag(talk_name)]}
     - {weight: 0.2, do: ["message(The officer has given his name, his rank and his number, and wished us a good evening.)"]}
   comet_talk:
     - {once: true, weight: 1, do: ["message(The pirate has told us how flames are painted. The Archive has all of it: How to paint flames.)", set_flag(talk_paint)]}
     - {once: true, weight: 1, do: ["message(The pirate has an uncle. The Archive has all of it: An uncle in the business.)", set_flag(talk_uncle)]}
-    - {once: true, weight: 1, do: ["message(The pirate has taught the laboratory a dice game. The Archive has all of it: The dice game.)", set_flag(talk_dice)]}
+    - {once: true, weight: 1, do: ["message(The pirate has taught the laboratory a dice game. The Archive has all of it: The dice game.)", set_flag(talk_dice), discover(dead_comet)]}
     - {once: true, weight: 1, do: ["message(The pirate has told us a ghost story. The Archive has all of it: The lane that hums.)", set_flag(talk_ghost)]}
     - {weight: 0.2, do: ["message(The pirate has asked for a cigarette and told us the one about the bishop and the mechanic.)"]}
 
@@ -45,10 +45,10 @@ intelligence:
     - {once: true, weight: 3, do: ["message(The Regent is only a voice to his pilots. The Archive has all of it: Orders by wireless.)", set_flag(told_orders)]}
     - {once: true, weight: 3, do: ["message(A saucer whose hyperdrive is shot away cannot leave, and gives up. The Archive has all of it: How a saucer runs.)", set_flag(told_runaway)]}
     - {once: true, weight: 3, do: ["message(The captured colonists are made to dig cosmium. The Archive has all of it: Where the colonists go.)", set_flag(told_digging)]}
-    - {once: true, weight: 3, do: ["message(A robot follows its list, and lets go of nothing on it. The Archive has all of it: What robots cannot do.)", set_flag(told_robots)]}
+    - {once: true, weight: 3, do: ["message(A robot follows its list, and lets go of nothing on it. The Archive has all of it: What robots cannot do.)", set_flag(told_robots), discover(robot_jokes)]}
     - {once: true, weight: 3, do: ["message(The Dominion's large attacks come in the last week of a month. The Archive has all of it: The end of the month.)", set_flag(told_moon_end)]}
     - {once: true, weight: 3, do: ["message(Static buoys are there to disturb our laboratories. The Archive has all of it: The humming buoys.)", set_flag(told_buoys)]}
-    - {once: true, weight: 3, do: ["message(The Dominion's pilots were born under its domes, or say so. The Archive has all of it: Where the pilots come from.)", set_flag(told_homes)]}
+    - {once: true, weight: 3, do: ["message(The Dominion's pilots were born under its domes, or say so. The Archive has all of it: Where the pilots come from.)", set_flag(told_homes), discover(prisoners_tune)]}
     - {once: true, weight: 2, when: day >= 20, do: ["message(A comrade of the prisoner's is trying to come over to us. The Archive has all of it: A friend among the freighters.)", set_flag(told_friend), "set_flag(comrade_waits)"]}
     - {once: true, weight: 2, when: not research(saucer_hulls), do: ["advance(saucer_hulls, 0.4)"]}
     - {once: true, weight: 2, when: day >= 20, do: ["message(The prisoner knows a station of theirs that is on no chart.)", track(hidden_outpost)]}
@@ -58,12 +58,12 @@ intelligence:
     - {once: true, weight: 3, when: flag(eclipse_known), do: ["message(The Eclipse Engine is meant to be used once. The Archive has all of it: What the Engine is for.)", set_flag(told_engine)]}
     - {once: true, weight: 3, do: ["message(The Dominion was here long before anybody met it. The Archive has all of it: Before the eleven years.)", set_flag(told_eleven)]}
     - {once: true, weight: 3, when: not flag(flagship_taken), do: ["message(Only the flagship carries charts of the secret systems. The Archive has all of it: The only charts.)", set_flag(told_flagship)]}
-    - {once: true, weight: 2, do: ["message(The Regent's officers watch one another. The Archive has all of it: Who the officers fear.)", set_flag(told_watched), "aggression(-0.05)"]}
+    - {once: true, weight: 2, do: ["message(The Regent's officers watch one another. The Archive has all of it: Who the officers fear.)", set_flag(told_watched), discover(wardroom_sums), "aggression(-0.05)"]}
     - {once: true, weight: 2, when: not research(regents_engine), do: ["advance(regents_engine, 0.4)"]}
     - {once: true, weight: 2, when: research(saucer_hulls) and not research(saucer_propulsion), do: ["advance(saucer_propulsion, 0.35)"]}
     - {weight: 0.5, do: ["message(The officer gives us the next courier, and nothing else.)", track(courier_run)]}
   comet_answers:
-    - {once: true, weight: 3, do: ["message(The Black Comet remembers which officers left it behind. The Archive has all of it: The far post.)", set_flag(told_winter)]}
+    - {once: true, weight: 3, do: ["message(The Black Comet remembers which officers left it behind. The Archive has all of it: The far post.)", set_flag(told_winter), discover(seat_covers)]}
     - {once: true, weight: 3, do: ["message(A company with a grudge against the Guard hires pirates. The Archive has all of it: Who pays the Black Comet.)", set_flag(told_payers)]}
     - {once: true, weight: 2, do: ["message(The prisoner was treated well, and word gets round. The Archive has all of it: A cup of tea.)", set_flag(told_truce), "relation(raiders, 10)"]}
     - {weight: 0.5, do: ["message(The pirate has heard of a Dominion supply run. He would have robbed it himself.)", track(supply_run)]}

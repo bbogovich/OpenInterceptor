@@ -31,6 +31,7 @@ modelsets:
   item_power_cell: {intact: models/item_power_cell.obj}
   item_saucer_wreck: {intact: models/item_saucer_wreck.obj}
   item_hum_engine: {intact: models/item_hum_engine.obj}
+  item_dominion_cape: {intact: models/item_dominion_cape.obj}
   item_robot_brain: {intact: models/item_robot_brain.obj}
   chart_hyperspace_lanes: {intact: models/chart_hyperspace_lanes.obj}
   item_plasma_lance: {intact: models/item_plasma_lance.obj}

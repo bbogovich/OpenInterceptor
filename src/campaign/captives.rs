@@ -229,6 +229,8 @@ mod tests {
             assert!(c.researchable(d).contains(&topic(id)), "{id} with {need}");
             assert!(!c.glimpsed(d).contains(&topic(id)));
         }
+        let capes = topic("dominion_capes");
+        assert!(!c.researchable(d).contains(&capes));
         // Without the scanner they talk, in the laboratories' time, and it is worth nothing.
         let (ask, talk) = (topic("question_pilot"), topic("pilot_talk"));
         assert!(c.researchable(d).contains(&talk) && c.open_slot(d, talk).is_none());
@@ -236,6 +238,14 @@ mod tests {
         c.answered(d, talk, &mut Vec::new());
         assert!(c.flags.iter().any(|f| f.starts_with("talk_")) && !c.flags.iter().any(|f| f.starts_with("told_")));
         assert_eq!((&c.known, &c.progress), (&known.0, &known.1));
+        // It leaves the scientists curious, which is worth nothing either.
+        assert!(c.researchable(d).contains(&capes));
+        for t in d.research.iter().filter(|t| t.level == 3) {
+            assert!(t.hidden && t.unlocks.is_empty() && t.actions.is_empty(), "{}", t.id);
+        }
+        let before = c.score;
+        c.research_score(d, capes);
+        assert_eq!(c.score, before);
         assert!(c.researchable(d).contains(&topic("mind_scanner")));
         assert!(!c.researchable(d).contains(&ask), "no scanner yet");
         c.known[topic("mind_scanner")] = true;

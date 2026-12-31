@@ -13,7 +13,7 @@ a hull, and `stood` turns a copy of one up.
 import math
 import os
 
-from common import (Model, PACK, add, box, cylinder_between, frame_from_z, lathe, mul, norm, prism, rot_x, rot_y, scale_m,
+from common import (Face, Model, PACK, Part, add, box, cylinder_between, frame_from_z, lathe, mul, norm, prism, rot_x, rot_y, scale_m,
                     sphere, torus, validate_model, write_model, IDENTITY)
 from models import (DOMINION, GUARD, STATION, VISITOR, bell, dome, ellipsoid, fin, guard_turret, horizontal, ogive,
                     upright)
@@ -288,16 +288,60 @@ def item_saucer_wreck():
 
 
 def item_hum_engine():
-    """A saucer's motor: a dark ring with glowing cells round it, on three short feet."""
+    """A saucer's motor: a shallow black drum, open at the top, with a half ball of green light
+    on its floor. The Guard wears its rings round the outside of a rocket; here they
+    sit one above another along the drum's own axis, and go right through its wall."""
     m = Model("item_hum_engine", DOMINION, SHOWPIECE)
-    m.add(upright(torus("ring", 1.7, 0.5, "black", 32, 10)))
-    m.add(upright(torus("band", 1.7, 0.56, "violet", 32, 4)))
-    for k in range(8):
-        d = mul(horizontal(45 * k), 1.7)
-        m.add(sphere("cell", 0.3, "glow", 10, 6).transformed(IDENTITY, (d[0], 0.5, d[2])))
+    # The drum's wall and floor in one closed cross-section: up the outside, down the inside.
+    wall = [(-0.75, 0.0, "black"), (-0.75, 2.2, "black"), (0.45, 2.2, "black"), (0.45, 2.02, "black"),
+            (-0.55, 2.02, "black"), (-0.55, 0.0, "black")]
+    m.add(upright(lathe("drum", wall, "black", 32)))
+    m.add(upright(dome("light", -0.5, 1.3, 1.3, "glow", 28, 7)))
+    m.add(upright(torus("seat", 1.34, 0.09, "chrome", 32, 5), y=-0.5))
+    for k in range(4):
+        m.add(upright(torus("ring", 2.11, 0.15, "chrome", 32, 6).transformed(scale_m(1, 1, 0.4)), y=-0.57 + 0.29 * k))
+    # Three brackets, where the saucer's hull held it.
     for k in range(3):
-        d = mul(horizontal(120 * k + 20), 1.7)
-        m.add(cylinder_between("foot", (d[0], -1.3, d[2]), (d[0], -0.3, d[2]), 0.14, "chrome", 8))
+        d = horizontal(120 * k + 20)
+        m.add(cylinder_between("bracket", mul(d, 2.1), mul(d, 2.6), 0.13, "violet", 8))
+        m.add(cylinder_between("bolt", add(mul(d, 2.6), (0, -0.16, 0)), add(mul(d, 2.6), (0, 0.16, 0)), 0.15, "chrome", 8))
+    return m
+
+
+def item_dominion_cape():
+    """A Dominion cape on a tailor's stand: black, with a violet lining, folds and a high collar."""
+    m = Model("item_dominion_cape", dict(DOMINION, gold=((0.86, 0.68, 0.25), None)), SHOWPIECE)
+
+    def folded(part, bottom, top, count, depth):
+        """The same part with folds that are deepest at the hem and gone at the shoulders."""
+        def move(p):
+            low = min(max((top - p[1]) / (top - bottom), 0.0), 1.0)
+            k = 1 + depth * low * math.cos(count * math.atan2(p[0], p[2]))
+            return (p[0] * k, p[1], p[2] * k)
+        # (Without normals of their own the faces are shaded flat, which suits cloth in folds.)
+        def shown(f):
+            """The cape hangs open at the front (-Z), where its lining shows between two gold hems."""
+            x, z = sum(p[0] for p in f.pts), sum(p[2] for p in f.pts)
+            off = abs(math.degrees(math.atan2(x, -z)))
+            return "violet" if off < 15 else "gold" if off < 21 else f.mat
+        return Part(part.name, [Face(shown(f), [move(p) for p in f.pts]) for f in part.faces], part.closed)
+
+    cloth = [(-2.5, 0.0, "violet"), (-2.35, 1.5, "violet"), (-2.5, 1.62, "gold"), (-2.38, 1.63, "black"), (-1.2, 1.28, "black"),
+             (0.2, 1.05, "black"), (1.1, 0.98, "black"), (1.5, 0.72, "black"), (1.75, 0.34, "black"), (1.8, 0.0, "black")]
+    m.add(folded(upright(lathe("cloth", cloth, "black", 60)), -2.5, 1.1, 10, 0.09))
+    # The collar stands open like a cup, lined; the clasp holds it at the throat.
+    collar = [(1.6, 0.0, "black"), (1.6, 0.42, "black"), (2.45, 0.86, "gold"), (2.5, 0.8, "violet"), (1.75, 0.34, "violet"), (1.75, 0.0, "violet")]
+    m.add(upright(lathe("collar", collar, "black", 28)))
+    for x in (-0.26, 0.26):
+        m.add(sphere("clasp", 0.13, "gold", 12, 6).transformed(IDENTITY, (x, 1.52, -0.72)))
+    m.add(cylinder_between("chain", (-0.26, 1.5, -0.76), (0.26, 1.5, -0.76), 0.04, "gold", 6))
+    # The stand: a knob for a head, a pole and a round base.
+    m.add(cylinder_between("neck", (0, 1.7, 0), (0, 2.1, 0), 0.12, "chrome", 10))
+    m.add(sphere("knob", 0.3, "chrome", 16, 8).transformed(IDENTITY, (0, 2.25, 0)))
+    m.add(cylinder_between("pole", (0, -3.0, 0), (0, -2.4, 0), 0.1, "chrome", 8))
+    m.add(cylinder_between("base", (0, -3.2, 0), (0, -2.95, 0), 2.5, "chrome", 32, radius_b=2.35))
+    # Turned so that the open front faces the reader when the page opens.
+    m.parts = [p.transformed(rot_y(160)) for p in m.parts]
     return m
 
 
@@ -859,7 +903,7 @@ ALL = [item_paralyzer_ray, item_death_ray, item_saucer_screen, module_mind_scann
        item_power_cell, item_saucer_wreck, item_hum_engine, item_robot_brain, item_rocket_motor, chart_hyperspace_lanes, item_plasma_lance, item_still_field, item_visitor_skin,
        item_energy_focuser, chart_ruins, chart_gateway, module_hangar, module_quarters, module_radar, module_deep_radar, module_laboratory, module_workshop,
        module_shipyard, module_cosmium_refinery, module_ray_battery, module_supply_depot, item_void_drive, item_ray_emitter, item_hull_plating,
-       item_cosmium_motor, item_hum_drive]
+       item_cosmium_motor, item_hum_drive, item_dominion_cape]
 
 
 def build_all():
