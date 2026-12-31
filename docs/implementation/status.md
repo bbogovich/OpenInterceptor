@@ -1273,6 +1273,17 @@ full validator (below). Test flights "at a trigger" and variables wait for ME6. 
 back seen in screenshots; flying, leaving by the keys, *Stop* and the keyboard are not yet tried by hand (MT-6-292 to 296). See
 [Mission editor](../modding/mission-editor.md#check).
 
+**ME5b**, the Campaign page of the mission editor (app 0.22.148): how the campaign offers a
+mission (`offer:`), when, what the player must have, and the enemy's approach, the message or the chapter, with a summary in plain words.
+*Suggest* proposes what the player should have, with reasons, and a contact's journey is timed. Not
+built from the design: the map preview of the approach, *Latest*, *Flown by*, *Must carry*, *Starts event*, and the attack and
+intelligence ways. Unit-tested; the page and its popups seen in screenshots; typing and the keyboard are not yet tried by hand
+(MT-6-305 to 309). See [Campaign](../modding/mission-editor.md#campaign).
+
+**A game that could not start** (app 0.22.148): macOS sometimes refused the sound output at start-up, and the sound library ended
+the program (4 of 88 scripted starts on a busy computer). The start is now tried again, in the end in the background: see
+[Audio](architecture/audio.md). Its retries are unit-tested.
+
 **The full validator** (#53; branch `validator/full`). `--check` reports findings with severity, file, line and
 place; checks missions (groups that never come, battles that cannot end, craft inside each other), what
 research and chapters can reach, and every `@key` and file name; new switches `--json`, `--addon`, `--hints`;
@@ -1280,3 +1291,11 @@ research and chapters can reach, and every `@key` and file name; new switches `-
 Unit-tested; both campaigns give 0 errors; not yet tried by hand (MT-6-290, MT-6-291). It found four scores the
 default campaign's missions gave but `scores:` did not list (`construction_saved`, `construction_lost`,
 `scouts_intercepted`, `flagship_lost`); they count now.
+
+**ME5a**, the engine side of `offer:` (app 0.22.148): a mission says itself how a campaign offers it, as a flight on the
+map, a place, a message or a chapter ([Offering a mission](../modding/offers.md)). It is written out as a raid or an event while the rules
+load. New for raids: `jumps`, `after`, a facility type as `at`, a faction as `from`; for events: `every`, `after`, `retry`; a condition
+`fighters_owned`. The content check reports offers that can never be met or reached, hold up the story or come too often.
+`mission_edit::ready` proposes `ready:` and gives journey times for the editor's page, which is ME5b. Unit-tested with a made-up
+campaign, each kind offered, declined, lost and won; `default` plays 400 and 700 days with fixed seeds exactly as before.
+Not yet tried by hand (MT-6-300 to 304).

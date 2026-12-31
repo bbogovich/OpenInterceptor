@@ -165,6 +165,7 @@ nav:
       - "Stations, modules and probes": modding/stations.md
       - "Text and translation": modding/text.md
       - "Missions": modding/missions.md
+      - "Offering a mission in the campaign": modding/offers.md
       - "Mission editor": modding/mission-editor.md
       - "Radio voices": modding/voices.md
       - "Music": modding/music.md

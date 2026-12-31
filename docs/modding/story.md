@@ -102,6 +102,11 @@ An event is a condition, a chance, a list of actions and, optionally, choices fo
 | `delay` | `[min, max]` times | none | App 0.22.50: once the event would fire (its check, condition and chance passed), it fires a random time in this range later instead, whatever its `check` (`interceptor`: the MacArthur arrives `[24h, 48h]` after the request, RQ-S-15, **verified**). |
 | `arc` | arc id | none | The arc it is a step of. Not needed when the arc lists it in `steps`. |
 | `replayable` | bool | none | App 0.22.126: `yes`: the mission it offers is offered again (after the arc's `retry`, else 3 days) **until it is won**, and the arc's next step waits for that. For chapters that open something the story needs. `no`: never again. Not given: once more after the arc's `retry`. |
+| `retry` | time | the arc's | App 0.22.148: for a step of an arc: its mission comes round again after this, instead of the arc's `retry`. |
+| `every` | time | none | App 0.22.148: checked this often, in place of `check`. What it brings then waits until [`tempo`](strategy.md#tempo) leaves some peace, a craft is ready and nothing else is offered. |
+| `after` | `{lost, won, rest}` | none | App 0.22.148: whether it comes again once its mission was flown or declined (as for [raids](strategy.md#raids)), in place of `once` and `cooldown`. |
+
+A mission can also [offer itself](offers.md), without an event.
 
 An event fires when, at a check, it is not spent (`once`) or cooling down, it is its arc's next
 step (if it belongs to an arc), `when` holds, and its chance comes up. Events are checked in the
@@ -409,7 +414,7 @@ five more queries:
 
 | Query | Result | Meaning |
 |---|---|---|
-| `arc(x)` | number | Steps of arc `x` fired so far. |
+| `arc(x)` | number | Steps of arc `x` fired so far, without chapters that missions with [`offer:`](offers.md) added. |
 | `plan(x)` | number | Rival plan `x`'s progress, 0..1. |
 | `relation(x)` | number | Faction `x`'s standing with the player (−100..100). |
 | `fired(x)` | number | Times event `x` has fired. |

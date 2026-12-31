@@ -535,6 +535,42 @@ automatic player (`autoplay_from`) ignores the three presentation events. The **
 standings with their stances, the aggression and battles won, and `Campaign::encyclopaedia`'s
 unlocked entries.
 
+### Missions that offer themselves (app 0.22.148)
+
+`offer:` ([modding page](../../modding/offers.md)) is not run by the campaign: it is written out while the rules load.
+
+```mermaid
+flowchart LR
+  M["missions.&lt;id&gt;.offer"] --> E["content/offers.rs<br/>expand"]
+  E -->|contact, place| R["raids.offer_&lt;id&gt;"]
+  E -->|message, chapter| V["events.offer_&lt;id&gt;"]
+  E -->|chapter| A["arcs.&lt;arc&gt;.steps"]
+  R --> B["StrategyDef::build"]
+  V --> B
+  A --> B
+  B --> S["settle<br/>errors back under the mission's key"]
+  S --> H["shut_hopeless<br/>ready: that can never be met"]
+```
+
+`rules/campaign.rs` calls `expand` between merging and `StrategyDef::build`, so what follows cannot tell an offer from a
+raid or event written by hand; a test compares the two. The new definitions stand **behind** the old ones, so that no index
+and no random draw of a campaign without offers changes. `months` and `ready` become part of the raid's `requires` or the
+event's `when`, in the ordinary condition language.
+
+What raids and events could not say is in `campaign/offers.rs`:
+
+- `OfferState` (one for each raid or event with `after:`; open, won, lost or unflown, and since when) is stored by id
+  in `StoryState::offers`, and in a save only if there is one. `settle_raids` closes those whose contact has gone;
+  `Campaign::offer_flown` is told by the screen how a message's mission ended, also when it was declined.
+- An event with `every:` that has passed its roll is **pending** until `good_moment`: peace by `tempo`, a craft ready and
+  no other offer. It then counts as an alarm of the tempo.
+- `raid_goal` and `raid_start` draw a star only when a raid uses `jumps`, a facility type or a faction.
+- `steps_told` is what `arc(x)` answers: the campaign's own steps, without chapters that offers put in.
+
+Two pure helpers serve the content check and the mission editor. `content/reach.rs` tells what can never happen,
+`content/earliest.rs` the first day a topic, an item or a condition can be met: a lower bound, with the research
+rate of the first base at the start and the topics one after the other.
+
 ### The X-COM data (app 0.8.0)
 
 `tools/interceptor_strategy.py` (Python, standard library) is a build-time helper, not part of
@@ -770,6 +806,7 @@ menu's *Load game* page ([Presentation](presentation.md#the-main-menu-and-credit
 | `Flight`, `Job`; `build_ship`, `take`, `disband`, `after_battle` | `campaign/fleets.rs` | App 0.22.124: what the rival's squadrons are made of, and its flights that are not raids (blockade, scout, minor, home). `RaidSize.classes` lists a contact's ships; `MissionDef::with_fleet` puts exactly those into its battle. Saves gain `aliens.queues`, `flights`, `minor`, `orders` and `sizes[].classes`, all optional |
 | `AmbushDef`; `Campaign::spring_ambush`, `after_ambush`; `Craft::resumes`, `Campaign::sprung` | `content/strategy.rs`, `campaign/ambush.rs` | App 0.22.137: attacks between the stars; the orders a squadron goes on with after a win |
 | `ResearchSlot`; `Base::slot`, `studies`, `Campaign::open_slot`, `topic_rate`; `Topic::findings`, `Campaign::glimpsed` | `content/strategy.rs`, `campaign/slots.rs`, `campaign/mod.rs` | App 0.22.137: a second topic beside the laboratories'; the report apart from the question; topics seen before they can be begun |
+| `expand`, `settle`, `shut_hopeless`, `OfferDef`, `After`; `OfferState`, `Campaign::offer_flown`; `StrategyDef::{earliest, way_to_topic, way_to_item}` | `content/offers.rs`, `campaign/offers.rs`, `content/earliest.rs` | App 0.22.148: missions that say themselves how the campaign offers them. |
 | `Campaign::enemy_in_sight` | `campaign/alert.rs` | App 0.22.137: whether the star map's music is tense |
 | `CapturesDef`; `Capture`, `Campaign::strip_captures`, `use_up`, `answered`; `MissionRun::surrender`; `squadron::captured` | `content/strategy.rs`, `campaign/captives.rs`, `mission/helpless.rs`, `app/flight/squadron.rs` | App 0.22.125: who gives up, what is in a captured craft (the app hands the parts' state over in `BattleReport::captures`), and topics that use an item up and can be repeated. |
 | `ScienceDef`; `Science`, `Errand`; `Campaign::overrun`, `board_station`, `ruin_station`, `facility_known` | `content/science.rs`, `campaign/science.rs` | App 0.22.126: the science consortium's voyages, freight, attacks, rebuilding and changes of side. Runs only with `science:` in the rules, after `corporations::step` |

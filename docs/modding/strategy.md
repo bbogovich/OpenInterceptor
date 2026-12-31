@@ -81,6 +81,7 @@ names it. Difficulty level ids are constants as well (`difficulty >= veteran`).
 | `flag(x)` | true/false | Campaign flag `x` is set (by a mission outcome's `set_flag(x)`). |
 | `salvaged(x)` | true/false | Something named `x` has been salvaged (see [Battles](#raids-and-battles)). Since app 0.22.119 `x` can also be an **item**: true from the day the first one is recovered from a battle, even when it has been sold since. |
 | `craft` | number | The player's craft, all bases. |
+| `fighters_owned` | number | App 0.22.148: the same without transports. |
 | `encounters(faction)` | number | App 0.22.137: battles the player has met that faction in, flown or auto-resolved. `default` begins its first chapter `when: day >= 7 and encounters(raiders) >= 3`. |
 | `arc(x)`, `plan(x)`, `relation(x)`, `fired(x)`, `battles_won` | number | The story's queries (app 0.10.0): see [Story layer › Conditions](story.md#conditions). |
 | `deposit(s, r)` | number | The daily rate of resource `r` in system `s` — **0 until the system is surveyed** ([logistics](#logistics), app 0.16.3). |
@@ -274,7 +275,8 @@ research:
 
 While `requires` holds, topics with that `slot` are studied there, at the slot's own `rate`, and the laboratories go on with
 theirs. Until then they take the laboratories like any other topic. The research screen's value `slot_1` (`slot_2`, …) shows a
-slot's name and what is in hand there.
+slot's name and what is in hand there. A name too long
+for the widget's `rect` is cut off with dots.
 
 A topic finishes when its work reaches `size`; every base working on it stops, a message
 says so, and its `score_by_level` score is added to the month's.
@@ -552,7 +554,9 @@ them home. See [Capital ships, colony ships and prisoners](capital-ships.md).
 | `react_on_detect` | fraction (`per_level`) | 0 | App 0.22.50: once a base's sensors see the contact, with this chance it turns on that base — it heads for it (along the lanes on a lane map) and strikes it if not stopped. A plan's shipment keeps its course. `interceptor`: alien raids `{per_level: [25%, 35%, 45%, 55%, 65%]}` (the original's 25 + 10 × level %, **verified**; that it re-tasks against the detector is *derived*). |
 | `strikes` | bool | yes | It attacks what it reaches unopposed. No: a courier or a supply run, which just gets through (app 0.22.70). |
 | `stays` | time | none | It does not fly: it is at one system without a base of the player's for this long, then gone (app 0.22.70). |
-| `at`, `from` | system ids | none | App 0.22.116: the system it stays at or flies to, and the one it sets out from. |
+| `at`, `from` | ids | none | App 0.22.116: the system it stays at or flies to, and the one it sets out from. App 0.22.148: `at` may be a facility type (one of the systems that have one; while there is none the raid does not come), `from` a faction or company (one of its places). |
+| `jumps` | number | none | App 0.22.148: on a lane map, it sets out this many lanes from its target, drawn from the stars that far away; from the farthest there is if none is. Not used with `from`. |
+| `after` | `{lost, won, rest}` | none | App 0.22.148: whether it comes again once it was here: after a defeat or when it was missed (`lost`: `again`, `never`), after a victory (`won`: `never`, `again`), and no sooner than `rest` (`3d`). Without this key it comes whenever its time is. |
 | `ambush` | mission | that of `logistics` | App 0.22.126: the battle once it is attacking a convoy, a survey ship or a research ship. |
 | `capital` | bool | no | App 0.22.126: there is a capital ship in it: the map calls it a *strike force*, not a squadron. |
 | `fires` | event | none | App 0.22.126: the [event](story.md#events) that happens when it arrives; it then leaves the map. Nobody can intercept it. `default`: the carrier that opens chapter 2. |

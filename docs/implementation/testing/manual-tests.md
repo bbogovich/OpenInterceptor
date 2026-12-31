@@ -4740,3 +4740,93 @@ Replaced by MT-6-167: since app 0.22.115 fuel, not a number of systems, decides.
 | Preconditions | App 0.22.146; several kinds of guns, rockets, shields, armour and motors in store. |
 | Steps | 1. Fit each kind in turn. 2. Choose other sockets, empty one. 3. Open the list of the bases at the top, and a dialog. 4. Change the window's size. |
 | Expected | Each item is told from the others by its model, which fills the socket and is not cut off. An empty socket looks as before. Nothing is drawn over a dialog or an open list. |
+
+### MT-6-300 — An offered flight on the map
+
+| | |
+|---|---|
+| Scenario | New default campaign; `night_raid` |
+| Preconditions | App 0.22.148; a mod for `default` with the example of [Offering a mission](../../modding/offers.md) named here, `chance: 100%`, without `ready:` and `months:`. |
+| Steps | 1. Let time run until *Night raiders* are sighted. 2. Meet them and win. 3. Let the next ones through. |
+| Expected | They come along the lanes from a star three lanes from the base (the farthest, if none is so far) and the alert names them. The battle is that of the mission. Those let through attack the base. |
+
+### MT-6-301 — An offered place
+
+| | |
+|---|---|
+| Scenario | New default campaign; `the_wreck` |
+| Preconditions | App 0.22.148; a mod for `default` with the example of [Offering a mission](../../modding/offers.md) named here, `chance: 100%`, without `ready:` and `months:`. |
+| Steps | 1. Let time run until the alert. 2. Send no one for six days. 3. In a new game, send a squadron. |
+| Expected | The mark stands at a star with a science station and is known at once. 2: it goes and does not come again. 3: the battle is that of the mission. |
+
+### MT-6-302 — An offered message: declined, lost, won
+
+| | |
+|---|---|
+| Scenario | New default campaign, two battles won; `distress_call` |
+| Preconditions | App 0.22.148; a mod for `default` with the example of [Offering a mission](../../modding/offers.md) named here, `chance: 100%`, without `ready:` and `months:`. |
+| Steps | 1. Decline it. 2. Save while it is offered the next time, and load. 3. Fly and lose. 4. Fly and win. |
+| Expected | The card comes first, then the question. It comes again at least 12 days after 1 and 3, never after 4. After loading it is asked again. It never comes while no craft is ready. |
+
+### MT-6-303 — An offered chapter in the story
+
+| | |
+|---|---|
+| Scenario | New default campaign, `--chapter 2`; `interlude` |
+| Preconditions | App 0.22.148; a mod for `default` with the example of [Offering a mission](../../modding/offers.md) named here, `chance: 100%`, without `ready:` and `months:`. |
+| Steps | 1. Play on after chapter 2. 2. Lose it, wait. 3. Win it. |
+| Expected | Its card comes after chapter 2 and before chapter 3. Lost, it comes again after three days, and the story waits. Won, chapter 3 follows. |
+
+### MT-6-304 — A mod with offers in an old game
+
+| | |
+|---|---|
+| Scenario | A default campaign saved after chapter 3 without the mod; `interlude` and `distress_call` |
+| Preconditions | App 0.22.148; a mod for `default` with the example of [Offering a mission](../../modding/offers.md) named here, `chance: 100%`, without `ready:` and `months:`. |
+| Steps | 1. Add the mod, load the game and play on. 2. Save, remove the mod, load. |
+| Expected | 1: the game loads; the interlude comes next, chapters 1 to 3 are not told again, and the call comes. 2: the game loads and goes on without them. |
+
+### MT-6-305 — Mission editor campaign: each way of offering
+
+| | |
+|---|---|
+| Scenario | *Options* > **Mods** > **Edit missions** > `defend_station` > **Campaign** |
+| Preconditions | A mod of your own for `default`; a build with the Campaign page. |
+| Steps | 1. Choose each way at the left in turn. 2. For **An enemy crosses the map**, set a value in every row. 3. **Save**, leave, open the mission again. 4. **Undo** and **Redo**. 5. **Not offered**, **Change**, **Save**. |
+| Expected | 1: each shows its own rows; the summary follows. 3: the values are as set, comments in the file are kept and grey values are not in it. 4: one step for each change. 5: the file has no `offer:`. |
+
+### MT-6-306 — Mission editor campaign: another way asks first
+
+| | |
+|---|---|
+| Scenario | *Options* > **Mods** > **Edit missions** > `defend_station` > **Campaign** |
+| Preconditions | A mod of your own for `default`; a build with the Campaign page. The mission is offered as a contact with a speed, jumps and a chance set. |
+| Steps | 1. Choose **A message**. 2. **Keep**. 3. Choose it again, **Change**. 4. **Undo**. |
+| Expected | 1: the values that would be lost are listed. 2: nothing changes. 3: the chance stays, speed and jumps are gone. 4: all are back. |
+
+### MT-6-307 — Mission editor campaign: typing and keyboard
+
+| | |
+|---|---|
+| Scenario | *Options* > **Mods** > **Edit missions** > `defend_station` > **Campaign** |
+| Preconditions | A mod of your own for `default`; a build with the Campaign page. The mission is offered. |
+| Steps | 1. Type `soon` into *Tried every* and press **Enter**. 2. **Esc**. 3. Type `35` into *Chance* and click another row without pressing Enter. 4. Do the whole page with arrows, Tab, Enter and Esc only. |
+| Expected | 1: the box stays, the reason is shown. 2: the old value. 3: *35%* is taken, then the other row acts. 4: every button and box is reached; Esc closes a popup and does not leave the mission with it. |
+
+### MT-6-308 — Mission editor campaign: named already, and long names
+
+| | |
+|---|---|
+| Scenario | *Options* > **Mods** > **Edit missions** > `defend_station` > **Campaign** |
+| Preconditions | A mod of your own for `default`; a build with the Campaign page. A mission that a raid or event of the campaign names; another with a very long name and alert text. |
+| Steps | 1. Open the page for the first. 2. For the second, look at the page in a small and a large window, and hover over rows that are cut. |
+| Expected | 1: the left panel says where it is named and that it comes up in both ways. 2: nothing overlaps; the line under the page shows the whole value. |
+
+### MT-6-309 — Mission editor campaign: conditions, lists and the campaign
+
+| | |
+|---|---|
+| Scenario | *Options* > **Mods** > **Edit missions** > `defend_station` > **Campaign** |
+| Preconditions | A mod of your own for `default`; a build with the Campaign page. |
+| Steps | 1. *Only if*: build `relation(…) > -10 and day > 5`; open it again. 2. Mark two topics in *Research done*. 3. Press **Suggest** and **Take these**. 4. Save and play a new campaign until it is offered. |
+| Expected | 1: the questions are the campaign's and the condition opens as questions. 2: both are named. 3: the lines suggested are written. 4: the mission is offered as the summary says. |

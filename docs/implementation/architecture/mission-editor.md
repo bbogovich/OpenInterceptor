@@ -1,6 +1,6 @@
 # Mission editor
 
-Stages ME1 to ME4 of the [design](../../specification/design/mission-editor.md). Three layers, each tested
+Stages ME1 to ME5 of the [design](../../specification/design/mission-editor.md). Three layers, each tested
 on its own as far as it can be.
 
 ```mermaid
@@ -141,6 +141,37 @@ keeps inheriting it. `Doc::together` makes the two changes of naming a one-line 
 with the drawn choice's actions before anything reads them, so tally, salvage and capture see plain actions;
 the lot is the campaign's saved `rng`, and none is drawn without a `one_of`.
 
+## The Campaign page
+
+```mermaid
+flowchart LR
+  P["app/editor/campaign.rs<br/>three panels, summary, popups"] --> Pk["pick.rs"]
+  P --> Cb["condition.rs"]
+  P --> O["content/mission_edit/offer.rs<br/>ways, keys, changes, summary"]
+  O --> V["mission_edit/condition.rs<br/>Vocabulary"]
+  O --> Doc["Doc::set_all, set_text, together"]
+  O --> E["mission_edit/ready.rs<br/>suggest, journey"]
+  O -.->|"same defaults, by a test"| L["content/offers.rs<br/>expand: the raid, event or chapter"]
+```
+
+The page knows the block through `offer::Key`, one entry for each value with its path, label, help,
+control and the ways (`By`) it belongs to. `set` turns typed words into changes, writing each in one form
+and refusing what cannot be meant; a value equal to the default is left out. `change_way` returns the
+changes of another `by:` together with what would be lost, so that the page can ask. `apply` makes them
+one undo step, and keeps a text written as `@key` in its text file. `summary` words the whole.
+
+`named_by` looks through the YAML of the base chain and the mod (campaign, rules and strategy files) for
+places that name the mission already.
+
+**Two questions about the rules** are asked through `offer::suggest_ready` and `offer::journey_of`, once for each
+revision of the mission. The suggestion reads the loaded rules, so it sees the mission as last saved; the journey
+reads the block as it stands on the page. Because a value equal to its default is not written, the page's defaults
+must be those of `content/offers.rs`: `the_defaults_are_the_engines` compares them.
+
+**Conditions.** `condition::Vocabulary` is what the builder may ask about: the battle's questions about its
+groups, or the campaign's about topics, factions, stars and so on (`script::campaign`). `ConditionBox::with`
+takes either.
+
 ## The Check page
 
 ```mermaid
@@ -231,6 +262,9 @@ several files is not one transaction.
 | `WavesPage` | `app/editor/waves.rs` | The Waves tab. |
 | `goals::{value, set_end, warning, tasks, set_task, lines, compose, write}` | `content/mission_edit/goals.rs` | The Goals page's rows, words and changes. |
 | `GoalsPage` | `app/editor/goals.rs` | The Goals tab. |
+| `offer::{By, Key, Lists, way, set, change_way, apply, summary, named_by}` | `content/mission_edit/offer.rs` | The `offer:` block: what the Campaign page shows and changes. |
+| `CampaignPage` | `app/editor/campaign.rs` | The Campaign tab. |
+| `condition::Vocabulary` | `content/mission_edit/condition.rs` | The questions of a battle's or the campaign's conditions. |
 | `action::{choices, write_choices, draw}` | `script/action.rs` | A `one_of(…)` taken apart, put together and drawn. |
 | `words::{read, write, can, Line}` | `content/orders/words.rs` | A group's orders in words, whichever keys it is written with, and back to `orders:`; which orders a craft flies (app 0.22.136). |
 
@@ -244,9 +278,20 @@ is never written. `words::write` puts the lines back as `orders:` and removes `g
 each craft its own formation place, so its battle is close to the old one but not the same.
 
 | `check::{check, target, place}`, `yaml_view::{files, compare}` | `content/mission_edit/` | What does not fit; what will be saved. |
+| `ready::{suggest, journey}` | `content/mission_edit/ready.rs` | Proposals for `offer.ready`; journey times. |
 | `Trial`, `CheckPage` | `app/editor/{trial,check}.rs` | Trial runs; the Check tab. |
 | `Request`, `Under` | `app/test_flight.rs` | The test flight and back. |
 | `ContentConfig::overlay`, `overlay::{yaml_files, read_yaml}` | `content/overlay.rs` | Files read from memory. |
+
+## What a mission asks of the player
+
+`content/mission_edit/ready.rs` answers two questions for the page about the campaign, without drawing:
+
+- `suggest(rules, mission)` proposes lines for `offer.ready`, each with its reason: the missile of `needs:`; a gun that
+  disables, if a goal asks for something disabled, captured or scanned adrift; the first gun with which the toughest
+  enemy that must be beaten falls in 80 hits (`FAIR_HITS`); and the research behind each, with its earliest day.
+- `journey(rules, approach)` gives the shortest and longest time the enemy is under way and the time fighters from the
+  first base need to the target, in hours. `None` where no way leads.
 
 ## Where later stages go
 

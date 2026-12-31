@@ -54,6 +54,7 @@ if there is any **error**; warnings do not fail it, so it can run in a script or
   does not list; `score(x)` for a score the campaign does not list (it then gives no points).
 - A research topic that can never be researched (a circle of prerequisites, `salvaged()` of a craft that is not `capturable`, or a hidden topic nothing
   discovers); an item, hull or base module that can never be had; a part that no recipe can make.
+- A mission whose [`offer:`](offers.md#what-the-content-check-says) can never be met or reached, holds up the story or comes too often.
 - A pack skipped because it needs the original data.
 
 What certainly never happens is reported, not what is unlikely: money, dates, chance and salvage are

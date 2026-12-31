@@ -98,6 +98,13 @@ bank. Video soundtracks are played by `app::video` directly, at 0.9 × the effec
 
 Playback uses macroquad's `audio` feature (quad-snd: CoreAudio on macOS, ALSA on Linux).
 
+**A refused start (macOS, app 0.22.148).** quad-snd asserts that `AudioQueueStart` worked, and macOS now and then
+refuses it on a busy computer: the game ended before its first picture. `platform::sound_start` defines a function
+of that name, which the linker takes before the framework's. It calls the real one again for a quarter of a second,
+then once a second from a thread for two minutes, and tells the library that all is well: the game runs, silent until
+the output starts. The console output says `sound: the output did not start (error …)`. Refusals of the two calls before it
+(`AudioQueueNewOutput`, `AudioQueueAllocateBuffer`) have not been seen and are not guarded.
+
 ## Key Symbols
 
 | Symbol | What it is |

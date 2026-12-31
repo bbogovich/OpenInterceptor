@@ -5,8 +5,8 @@ copy, rename and remove missions. Of the
 [design](../specification/design/mission-editor.md) are built: ME1 (app 0.22.133), ME2 (app 0.22.134, the
 map) and all of ME3: [the Groups page](#groups) (app 0.22.136), [the Orders page](#orders) and
 [the Waves page](#waves) (app 0.22.139), and of ME4 [the Goals page](#goals) and
-[the Check page](#check) with trial runs, the test flight and *Show YAML* (app 0.22.146). Triggers and the
-campaign page come later; the editor shows what it cannot edit as *not editable yet* and keeps it
+[the Check page](#check) with trial runs, the test flight and *Show YAML* (app 0.22.146), and of ME5
+[the Campaign page](#campaign) (not yet released). Triggers come later; the editor shows what it cannot edit as *not editable yet* and keeps it
 exactly as it is.
 
 It writes the [mission format](missions.md) the game already reads, so a mission can be changed
@@ -47,6 +47,7 @@ parents. The column at the right says where each comes from:
 | **Orders** | What each group and wave is told to do, and when that changes ([below](#orders)). |
 | **Waves** | The mission's reinforcements ([below](#waves)). |
 | **Goals** | How the mission ends, side objectives and what each result brings ([below](#goals)). |
+| **Campaign** | Whether and how the campaign offers the mission ([below](#campaign)). |
 | **Texts** | Name, order, briefing, the debriefing for each result, and the words of the radio lines. |
 | **Fields** | Every setting that fits on one line, with the help text of the file format: sort order, star field, sun, surroundings, the player's ship and start, time limit and so on. |
 | **Other parts** | What cannot be edited yet and whether the mission uses it. |
@@ -263,6 +264,65 @@ weight and share, and each choice's rewards below that. With a choice or one of 
 **Add** adds to that choice; **Add a choice** adds another; **Change** on a choice sets its weight.
 The kinds are those of [the action list](missions.md#actions). A `script(…)` and anything the page
 does not know is shown as text and kept.
+
+## Campaign
+
+A mission can bring itself into the campaign: its `offer:` block says how. Nothing else in the campaign's
+files has to name it. The page edits that block; a value it does not show in grey is written in the mission,
+a grey one is what is done anyway and is never written.
+
+At the left, choose how it is offered:
+
+| Choice | `by:` | The player |
+|---|---|---|
+| **Not offered** | no `offer:` | Flies it only from the Launcher and in the simulator. |
+| **An enemy crosses the map** | `contact` | Sees it coming from star to star and can meet it. |
+| **A place to go to** | `place` | Finds it at a star, where it stays a while. |
+| **A message** | `message` | Takes the battle or lets it go. |
+| **A chapter** | `chapter` | Gets it in its turn in a story, with a title card. |
+
+Another choice keeps the values that still fit. If some do not, the page lists them and asks first.
+
+In the middle, **When**:
+
+| Row | Key | Takes |
+|---|---|---|
+| Tried every, Chance | `every`, `chance` | `9d`, `12h` (a plain number is days); `35%` (a plain number is percent). Not for a chapter. |
+| From month, To month | `months` | 30-day months, 0 the first; empty is no end. |
+| Only if | `requires` | The [condition builder](#the-condition-builder), with the campaign's questions. |
+| Research done, Items owned | `ready.research`, `ready.items` | Marked from a list. |
+| Fighters, Pilots, Enemy tech | `ready.craft`, `ready.pilots`, `ready.tech` | At least this many, or this level. |
+| If lost, If won | `after.lost`, `after.won` | *again* or *never*. A chapter that was won is always over. |
+| Rest after | `after.rest` | The shortest time before it is offered again. |
+
+**Suggest** proposes what the player should have, each line with its reason: an item the mission needs, a gun that stops
+engines where something is to be stopped, a gun that is a match for the toughest enemy, and the research that opens them.
+It goes by the mission as it was last saved. **Take these** adds the lines to what is there.
+
+In a campaign that plans the enemy's attacks by the month (`tempo:`), a contact or a place shares those
+attacks: the chance is its weight in the draw and *Tried every* is not used. The page says so.
+
+At the right, what belongs to the way chosen:
+
+| Way | Rows | Keys |
+|---|---|---|
+| Contact | Who, Shown as, Alert says, Sets out from *or* jumps away, Goes to, Speed, Known at once, Met on its way, Attacks | `approach.faction`, `name`, `sighted`, `from`, `jumps`, `to`, `speed`, `known`, `en_route`, `strikes` |
+| Place | Who, Shown as, Alert says, Goes to, Known at once, Stays | `approach.…`, with `stays` (a place needs it) |
+| Message | Card title, Card text, Waits at base | `card`, `waits` |
+| Chapter | Card title, Card text, Story, Comes after | `card`, `arc`, `behind` |
+
+Below a contact's rows stands how long it is under way, and how long fighters from the first base need: the player's
+warning. A map that is drawn anew for every game has no such times.
+
+The names in the lists are those of your pack and its bases. *Sets out from* and *jumps away* exclude each
+other: setting one takes the other away. A text the mission keeps as `@key` is shown and changed as its
+words. The box at the bottom says the whole in plain words. A value typed into a box is taken before
+anything else you press does its work; one that does not fit stays in its box with the reason below.
+
+If the campaign's own raids, events, side missions or stories already name the mission, the left panel
+lists where. An offer does not replace them: the mission then comes up in both ways.
+
+A block the page cannot read (an unknown `by:`, or none) is named and left alone.
 
 ## Check
 

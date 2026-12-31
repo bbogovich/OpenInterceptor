@@ -573,6 +573,43 @@ Under `missions.<id>`:
 | `guards` | text | the role that is the attacked ship's own fighters: the campaign says how many it has |
 | `prisoners` | yes or no | containers of the cargo role the enemy tows away hold people: the campaign can rescue them (no) |
 
+**On the page Campaign** (app 0.22.148)
+
+| Key | Value | What it does |
+|---|---|---|
+| `offer` | group | how the campaign offers it, without a raid or an event of its own |
+| `offer.by` | contact, place, message, chapter | how the player comes to it: contact (an enemy flight on the map), place (it lies at a star for a while), message (an offer on the screen), chapter (a step of a story) |
+| `offer.every` | number or time | contact, place, message: time between rolls (9d); not used by contact and place where the campaign has a tempo: |
+| `offer.chance` | number or fraction | contact, place, message: the chance of each roll (35%); where the campaign has a tempo: the weight beside its other raids |
+| `offer.months` | 2 numbers | [first, last]: whole 30-day months since the campaign began in which it may come (always) |
+| `offer.requires` | text | any campaign condition that must hold as well |
+| `offer.ready` | group | the least the player must have; until then it is not offered |
+| `offer.ready.research` | list of text | topics that must be finished |
+| `offer.ready.craft` | number | fighters the player must own; transports do not count |
+| `offer.ready.pilots` | number | pilots the player must have |
+| `offer.ready.items` | list of text | items the player must have, in a store or fitted |
+| `offer.ready.tech` | number | the enemy's level of technology, 1 to 3, where the campaign has one |
+| `offer.after` | group | what becomes of it once it was offered |
+| `offer.after.lost` | again, never | once lost, declined or missed: does it come again? (again) |
+| `offer.after.won` | again, never | once won: does it come again? (never) |
+| `offer.after.rest` | number or time | at least this long before it comes again (3d) |
+| `offer.card` | text | chapter, message: "Title \| text", the card shown with it; without a \|, a message (chapter: the mission's name) |
+| `offer.arc` | text | chapter: the arc it joins (the campaign's only one) |
+| `offer.behind` | text | chapter: the step it follows, an event or another mission with an offer (the last) |
+| `offer.waits` | yes or no | message: it waits at the base until it is flown, instead of now or not at all (no) |
+| `offer.approach` | group | contact, place: where it comes from and goes to |
+| `offer.approach.faction` | text | who flies it or lies there (the first group that is the player's enemy) |
+| `offer.approach.name` | text | what the map calls it (the mission's name) |
+| `offer.approach.sighted` | text | what the alert says when it is found (words.alert_text) |
+| `offer.approach.from` | text | contact: a star, or a faction or company for one of its places (from far away) |
+| `offer.approach.jumps` | number | contact: it sets out this many lanes from its target, or from the farthest star there is; not with from |
+| `offer.approach.to` | text | base (contact), system, a star's id, or a kind of place such as a facility type (contact: base, place: system) |
+| `offer.approach.speed` | number | contact: map units an hour (600) |
+| `offer.approach.known` | yes or no | the player knows of it from the start (no) |
+| `offer.approach.en_route` | text | contact: the mission flown when it is met on its way (this one) |
+| `offer.approach.strikes` | yes or no | contact: it attacks what it reaches unopposed (yes) |
+| `offer.approach.stays` | number or time | place: how long it is there |
+
 <!-- end -->
 
 ### Group
@@ -765,8 +802,10 @@ Under `roles.<name>`:
 | `en_route` | text | the mission flown when it is met on its way (with pursuit); mission is then the one at its target |
 | `strikes` | yes or no | attacks what it reaches unopposed (default yes); no: a courier or supply run |
 | `stays` | number or time | does not fly: it is at one system for this long (a hidden base) |
-| `at` | text | the system it stays at or flies to (any that suits) |
-| `from` | text | the system it sets out from (far away) |
+| `at` | text | the system it stays at or flies to, or a facility type: one of the systems that have one, and while none has it does not come (any that suits) |
+| `from` | text | the system it sets out from, or a faction or company: one of its places (far away) |
+| `jumps` | number | on a map with lanes: it sets out this many lanes from its target, or from the farthest star there is; not used with from |
+| `after` | group | whether it comes again once it was here (without this key: whenever its time is) |
 | `known` | yes or no | the player knows of it at once, whatever the sensors see (no) |
 | `transport` | yes or no | craft sent there take a free transport along, as on a rescue (no) |
 | `fires` | text | a story event that fires when it arrives (it then leaves the map); nobody can go out to meet it |
@@ -801,6 +840,9 @@ Under `roles.<name>`:
 | `delay` | list of number or time | [min, max]: once it would fire, it fires this much later |
 | `replayable` | yes or no | yes: its mission is offered again until it is won, and the arc's next step waits for it; no: never again (default: once more after the arc's retry) |
 | `latest` | text | checked daily: once it holds the event fires for certain, whatever `check`, `when` and `chance` say |
+| `retry` | number or time | a step of an arc: its mission comes round again after this, instead of the arc's retry |
+| `every` | number or time | checked this often instead of check:; what it brings then waits until tempo: leaves some peace, a craft is ready and nothing else is offered |
+| `after` | group | whether it comes again once its mission was flown or declined, instead of once: and cooldown: |
 
 <!-- end -->
 
@@ -889,5 +931,6 @@ Under `roles.<name>`:
 | `fitted(name)` | how many of this item the player's craft carry |
 | `lost(name)` | how many of this item were lost with craft so far |
 | `sees(name)` | whether a base or probe sees the map's first system of a star class: sees(black_hole) |
+| `fighters_owned` | the player's craft without the transports, all bases |
 
 <!-- end -->
