@@ -138,6 +138,7 @@ missions:
 | `distance` | distance | 0 m | From the reference point. |
 | `bearing` | `[yaw, pitch]` degrees, or `random` | random | Direction from the reference point; `[0, 0]` is straight ahead of the player's start (−Z), positive yaw to the left. Random picks any yaw and a pitch within ±20°. |
 | `from` | role name | the player's start | Place it relative to a role (the centre of its surviving members). |
+| `each` | yes/no | no | App 0.22.151, with `from`: the members are shared out among the members of that role, each placed `distance` and `bearing` from its own one (a `random` bearing is drawn for each). `spread` then holds between those with the same one. Escorts for every ship: `count: 6, at: {from: scholars, each: yes, distance: 250m, bearing: random}`. |
 | `spread` | distance | 120 m | How far apart the members are, side by side across the line of sight. |
 | `clear` | distance | the bigger hull's radius, at least 25 m | App 0.22.104: free space, hull to hull, to every craft already in the battle. A member that would enter closer is moved sideways until it has it, so one ship to protect `at: {distance: 0m}` stands beside the player, not on top. |
 | `hangar` | role name | none | App 0.22.126: it comes out of the hangar of that role's ship, instead of everything above ([Carriers](#carriers-and-docking)). |
@@ -634,6 +635,16 @@ hazards:
     - {class: space_mine, count: 8, radius: 500m, center: [-2000, 0, -3000]}
 ```
 
+**Round a role** (App 0.22.151). An entry of `minefields:` or `asteroid_fields:` with `around: role` lays one such
+field round *each* member of that role; `center` is then measured from the member. The role has to be there from the start
+(no `arrive:`), and a scenario, which has no roles, cannot use it.
+
+```yaml
+hazards:
+  minefields:
+    - {class: laser_mine, around: scholars, count: 6, radius: 900m}   # three scholars: 18 mines
+```
+
 Hazards are placed **last**, after every role (and in a scenario after every object), so the
 asteroids and mines keep clear of everyone. Stations and other objects that never move are not
 pulled by a black hole. Choosing numbers: a black hole's pull at distance d is
@@ -695,6 +706,7 @@ misspelled role is an error with file and line. Difficulty level names are const
 | `returned(role)` | number | App 0.22.126: how many are back in their hangar. |
 | `delivered(role)` | number | App 0.22.126: how many docked and then left the battle safely, by hangar or jump. |
 | `active(role)` | number | App 0.22.127: how many are in the battle and at work: not disabled, broken down or beaten. |
+| `hurt(role, share)` | number | App 0.22.151: how many of the role have less than that share of their hull left, or are out of the fight altogether (disabled, destroyed or away), so a ship destroyed after it was hurt still counts once. Help that comes ship by ship: `arrive: "hurt(scholars, 90%) >= 2"`. |
 | `stolen(role)`, `stranded(role)`, `retaken(role)` | number | App 0.22.127, with [`boarding:`](#ships-that-can-be-boarded): how many have been taken over so far and not won back; how many of those are stopped and still there; how many have been won back. |
 | `boardable(role)` | number | App 0.22.127: how many boarders can still take over: in the battle and never taken yet. |
 | `escaped(role)` | number | App 0.22.127: how many have left the battle safely in their own hands. |
@@ -813,7 +825,7 @@ Four default-campaign missions whose reward is what the Guard *learns*
 | `courier_hunt` | shoots down a courier before it jumps | `goal: guard` on a moving ship |
 | `cargo_inspection` | finds a defector on one of three freighters, then guards the shuttle that fetches them | [`passenger:`](#somebody-aboard), `hostile:`, `delay:` |
 | `mining_raid` | stops harvesters that dig at rocks in turn | `do: dock` with `stops:` |
-| `strange_ring` | stops a ring's research ships, far apart in a ball of laser mines (app 0.22.144), within ten minutes; the first one lost calls saucers in three waves, the second two frigates, the third a carrier (app 0.22.144) | `arrive: "members(scholars) - active(scholars) >= 1"`, `waves:` with `times: 2`, `hazards: minefield`, `secured`, `jump_only`, `timer` |
+| `strange_ring` | stops a ring's research ships within ten minutes; they are far apart in a ball of laser mines, each with a cluster of mines and robots of its own; the first one hurt calls saucers in three waves, the second two frigates, the third a carrier (app 0.22.151) | `arrive: "hurt(scholars, 90%) >= 2 and arrived(saucers)"`, `at: {from:, each: yes}`, `minefields: [{around:}]`, `waves:` with `times: 2`, `secured`, `jump_only`, `timer` |
 | `survey_flight` | stops a survey ship and takes its charts | `yields:`, `inspect: {disabled: yes}` |
 | `runaway` | sees a stolen shuttle to its jump point while tugs try to drag it back to a frigate | `goal: {take: passenger, to:, destroy_when:}`, `change:`, `passenger: {known:, stopped:}` |
 | `regents_message` | stops a messenger without destroying it, then holds close to take the message off | `yields:`, `inspect: {disabled: yes}`, `inherit:` |

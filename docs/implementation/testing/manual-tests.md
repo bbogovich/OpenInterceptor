@@ -4575,9 +4575,9 @@ Replaced by MT-6-167: since app 0.22.115 fuel, not a number of systems, decides.
 | | |
 |---|---|
 | Scenario | `--mission strange_ring` |
-| Preconditions | App 0.22.144 or later; two wingmen. |
-| Steps | 1. Shoot at the ring for a while. 2. Stop a research ship; beat the saucers that come. 3. Stop the second. 4. Stop the third. 5. Try the hyperdrive away from a jump point, then in one. |
-| Expected | 1: its shields come back faster than one craft can shoot them down. 2: the saucers come three times, 20 seconds apart or more, and go for you, not only for the wingmen. 3: two frigates come. 4: the mission is won, a carrier comes for you, and the radio tells you four times within a minute to get out. 5: it works in the jump point only; the debriefing says that time was bought, no more. |
+| Preconditions | App 0.22.151 or later; two wingmen. |
+| Steps | 1. Shoot at the ring for a while. 2. Hurt a research ship (below 90 % hull); beat the saucers that come. 3. Hurt the second. 4. Hurt the third, then stop all three. 5. Try the hyperdrive away from a jump point, then in one. |
+| Expected | 1: its shields come back faster than one craft can shoot them down. 2: the saucers come three times, 20 seconds apart or more, and go for you, not only for the wingmen. 3: two frigates come. 4: a carrier comes for you when the third is hurt; with all three stopped the mission is won, and the radio tells you four times within a minute to get out. 5: it works in the jump point only; the debriefing says that time was bought, no more. |
 
 ### MT-6-282 — Laser mines round the ring
 
@@ -4900,3 +4900,12 @@ Replaced by MT-6-167: since app 0.22.115 fuel, not a number of systems, decides.
 | **Preconditions** | Enemies strong enough to shoot the player down. |
 | **Steps** | Keep firing until the craft is destroyed, and go on pressing the trigger. |
 | **Expected** | *YOUR CRAFT WAS DESTROYED*, then the campaign's debriefing. The battle does not start again. |
+
+### MT-6-318 — The humming ring defends its scholars
+
+| | |
+|---|---|
+| **Scenario** | `--mission strange_ring`, Cadet and Ranger |
+| **Preconditions** | A Meteor or Comet with two wingmen. |
+| **Steps** | Fly to a research ship. Hurt it without destroying it. Do the same to the second and the third, then stop all three. |
+| **Expected** | Robots come from beside the ship, and mines close to it fire. Saucers come when the first ship is below 90 % of its hull, two frigates after the second, the carrier after the third, in that order. The mission is won only once all three ships are out of action. |

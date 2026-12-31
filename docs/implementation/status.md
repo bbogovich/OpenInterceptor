@@ -1284,6 +1284,11 @@ intelligence ways. Unit-tested; the page and its popups seen in screenshots; typ
 stopped ship as the target, which nothing on the screen said. Being within 300 m is enough now, and a line in the upper middle says how
 near to come and how long to stay (manual test MT-6-311).
 
+**The humming ring defends its scholars** (app 0.22.151; branch `ring-defences`): each research ship has robot sentinels and a cluster of
+laser mines of its own, and help is called when a ship is below 90 % of its hull, not when it is lost. Saucers, frigates and
+carrier keep their order, ten seconds or more apart. New for every mission: the condition `hurt(role, share)`, `at: {each: yes}` and
+`around:` for minefields and rocks. Unit-tested; the battle flown by the computer only (MT-6-318).
+
 **The program has an icon** (app 0.22.150): a Comet firing both guns, painted from the game's own model by
 `tools/default_assets/icon.py` into `assets/icon/`. The macOS app and the window on Windows and Linux use it.
 
