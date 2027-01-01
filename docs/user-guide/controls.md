@@ -32,6 +32,9 @@ traditional space fighter games can choose **Simple** physics instead:
 - In the **launcher**, press **P**. The campaign line shows *Physics: Simple (P: change)* or
   *Physics: Realistic (P: change)*. The choice is saved in `settings.yaml` (`game.physics`,
   [Settings](settings.md)).
+- App 0.22.155: in the X-COM campaign the original's engines work in Simple too: how fast you go
+  depends on the engine fitted, the mass and the power that guns and shields leave. Before, a craft
+  in Simple always reached its hull's top speed.
 - In Simple, your craft always travels where its nose points, at the speed the throttle sets,
   with no drift after a turn or a collision. The slide (VCT) keys still move it sideways.
   Enemy and wingman craft fly as before.

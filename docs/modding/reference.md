@@ -827,6 +827,7 @@ formations:
 | `balance` | `shift` / `share` | `shift` | What the shield balance (`S`) changes (app 0.21.0). `shift`: it moves *capacity* — the favoured facing holds more (`balance_shift`), and each facing recharges at the full rate. `share`: both facings hold the same, and the generator's one stream of points (`shield_recharge`) goes to the favoured facing first and the overflow to the other; *equal* gives each half (the original, verified). |
 | `shield_recharge` | list of numbers | 0, 0.25, 0.5, 0.75, 1 | Per level: fraction of the ship's `shield_recharge`. As many levels as `beam_recharge`. |
 | `budget` | number | 6 | Power steps shared by both settings (level index, A = 0) and switched-on systems. |
+| `engines` | table | none | App 0.22.155: what the beams, the shields and switched-on systems leave of the budget drives the engines. `rated` (required): the steps left at which a craft flies at its class's `max_speed` and `acceleration`. `speed`, `thrust` (100 %): how much of a change in power the top speed and the acceleration follow: factor = 1 + (left / rated − 1) × share. `least` (25 %): the floor of both. `ai` (`false`): whether computer pilots are bound by it too. For campaigns without `flight.drive`, which has its own `power_cost`. |
 | `start_beam` | number | 3 | Starting beam level (0 = A). |
 | `start_shield` | number | 3 | Starting shield level. |
 | `shield_energy` | number | 0 | App 0.22.123: energy a regained shield point costs. Shields and beams then draw on one pool. 0: shields recharge for nothing. Default campaign: 2. |

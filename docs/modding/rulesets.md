@@ -275,7 +275,21 @@ damage:
   repair_rate: 2
 ```
 
-That is the default campaign's set (it sets none of the app 0.21.0 keys and plays as before).
+To make a pilot choose between guns, shields and speed (app 0.22.155), let the engines live on what
+is left. This is what the default campaign does:
+
+```yaml
+power:
+  budget: 12                 # beams and shields take up to 4 steps each
+  start_beam: 2              # C / C: 8 steps left
+  start_shield: 2
+  engines: {rated: 8, speed: 60%, thrust: 100%, least: 25%}
+```
+
+With nothing on guns and shields 12 steps drive the engines, 1.5 times the rated power: 1.3 times
+the top speed and 1.5 times the acceleration. At E / E four are left: 0.7 and 0.5.
+
+The first example is the default campaign's older set (it sets none of the app 0.21.0 keys and plays as before).
 The `interceptor` campaign follows the original program (app 0.21.0, verified): a 1000-point pool
 refilled once a second by `BeamRechargeRate` (0, 7, 10, 15, 22) and shields by
 `ShieldRechargeRate` (0, 1, 2, 3, 5), restated as fractions of their top level; ships start at

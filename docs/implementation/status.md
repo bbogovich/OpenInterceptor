@@ -1302,6 +1302,14 @@ reputation, and below 10 % they refuse to sell: their goods are unavailable (`tr
 of them. `campaign/relations.rs`, `content/relations.rs`. Unit-tested; the missions flown by the computer; the prompt, the market and the
 battles are not yet tried by hand (MT-6-319 to 323).
 
+**Guns, shields or speed** (app 0.22.155): the original's manual (p. 93) and program agree that the engines get whatever power the guns,
+the shields and special systems leave. The default campaign now does the same through `power.engines` (twelve steps; at the start settings
+every craft flies as before; computer pilots are not bound by it, as in the original). In X-COM the third and fourth dial show the real
+shares (they measured against a budget the original does not have, and hardly moved), and Simple physics uses the original's engines
+instead of flying at the hull's top speed. Unit-tested; MT-6-328, 329 by hand. X-Wing and TIE Fighter work
+alike, by [their players' accounts](https://www.gog.com/forum/star_wars_tie_fighter_special_edition/protips_for_the_confused_normal_recharge_speed_no_recharge)
+(read 2026-12-31): recharging guns and shields faster lowers the top speed.
+
 **Every pilot has their own record** (app 0.22.154): without `pilots.promotion` the leader was credited with everything the squadron
 shot down, and chapters and escorts counted for nobody. `Campaign::pilots_flew` writes the record now in every campaign, from what each
 ship shot down (`World::credits`). Kills recorded before cannot be told apart and stay the leader's. Unit-tested (MT-6-326).

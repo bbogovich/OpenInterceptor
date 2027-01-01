@@ -78,12 +78,34 @@ bar, and how many guns are linked. The sign also covers the gun link while a mis
 
 ## Power and systems
 
-- **Power**: the beam and shield charge settings (`B-` and `S-`, A to E), then bars for the fore
-  and aft shields; `used/budget` in yellow when the power budget is spent.
+- **Power**: the beam and shield charge settings (`B-` and `S-`, A to E), what they leave for the
+  engines (`E67`, per cent), then bars for the fore and aft shields.
 - **Systems**: one lamp per fitted system with a three-letter label — green working, cyan
   switched on, amber damaged, red knocked out (blinking while being repaired), dark destroyed.
 
 A cockpit that has no place for them shows them as small panels at the top right.
+
+### Guns, shields or speed
+
+*App 0.22.155.* One power plant feeds everything. Guns and shields take up to a third of it each, a
+switched-on system its share (the invisibility screen half of all there is), and **the engines get
+all that is left**, by themselves. Craft start with guns and shields at C, which leaves the engines
+67 %; that is the speed in the craft's data sheet. In the default campaign:
+
+| Guns / shields | Engines | Top speed | Acceleration |
+|---|---|---|---|
+| A / A | 100 % | 130 % | 150 % |
+| B / B | 83 % | 115 % | 125 % |
+| C / C (start) | 67 % | 100 % | 100 % |
+| D / D | 50 % | 85 % | 75 % |
+| E / E | 33 % | 70 % | 50 % |
+
+At A nothing recharges: empty the guns, then run. The afterburner comes on top. Computer pilots,
+your wingmen among them, fly at the same speed whatever they switch on, as in the original.
+
+The X-COM campaign follows the original's own formula. Its four dials show, from left to right, the
+power of the guns, of the shields, what those two leave for special systems, and what drives the
+engines.
 
 ## The status line and messages
 

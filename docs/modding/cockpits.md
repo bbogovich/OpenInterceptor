@@ -116,7 +116,7 @@ Gauge 3 is still an instrument: a cockpit that wants the needle as well can plac
 
 | Instrument | Shows |
 |---|---|
-| `power` | Four columns: `B-<level>` and `S-<level>` (beam and shield charge setting, A–E, one cell lit per level), then `F` and `A` bars for the fore and aft shields as a fraction of their balanced capacity (red below 25 %; the favoured facing's label is white). When the power budget is fully used, `used/budget` appears in yellow. |
+| `power` | Columns: `B-<level>` and `S-<level>` (beam and shield charge setting, A–E, one cell lit per level), `E<per cent>` with a bar for what is left for the engines (app 0.22.155; only with `power.engines` or `flight.drive`), then `F` and `A` bars for the fore and aft shields as a fraction of their balanced capacity (red below 25 %; the favoured facing's label is white). Without the engines' bar, when the power budget is fully used, `used/budget` appears in yellow. |
 | `status` | The throttle, speed and drive/system flags line (`THR 20%  -274 m/s  VCT  BURN …`), fitted to the rectangle and clipped with `..` when long. |
 | strips | In a strip, `power` reads `B-<level> S-<level>  F<fore %> A<aft %>` (red when a facing is below 25 %), and `systems` lists only the systems that are not plain OK in their lamp colours, or `SYSTEMS OK`. The `interceptor` cockpits put `status`, `power` and `systems` in the two strips of the top display bar. |
 | `systems` | One lamp per fitted system with a three-letter label (`ENG`, `MAN`, `SEN`, `SHD`, `HYP`, `VCT`, `TRC`, `CLK`, `ECM`, `DCC`): green working, bright cyan switched on, amber damaged, red knocked out (blinking while being repaired), dark destroyed. |
@@ -185,7 +185,7 @@ picture's own). `rate` is frames a second (10).
 
 | Cockpit key | Default | Meaning |
 |---|---|---|
-| `gauges` | `[speed, energy, shields, hull]` | What each dial shows: `speed`, `energy`, `shields`, `hull`, `beam_power`, `shield_power`, `system_power`, `engine_power`. |
+| `gauges` | `[speed, energy, shields, hull]` | What each dial shows: `speed`, `energy`, `shields`, `hull`, `beam_power`, `shield_power`, `system_power` (the share of the power that beams and shields leave for special systems), `engine_power` (the share left for the engines after those too). With `flight.drive` a step is worth `power_cost`, else `1 / budget` (app 0.22.155). |
 | `hide` | none | Panels not to draw at all, for example `[power, systems, status]`. Without it a cockpit that places no `power` or `systems` gets one in the corner. |
 | `ship_status.show` | `shields` | `layers`: the outer ring is the shields, the middle one the armour, the inner one the hull. |
 

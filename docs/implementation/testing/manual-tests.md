@@ -4989,3 +4989,21 @@ Replaced by MT-6-167: since app 0.22.115 fuel, not a number of systems, decides.
 | **Preconditions** | Money for a module, and a free attachment point. |
 | **Steps** | 1. BASES, choose a module, click a free point on the base. 2. Answer No. 3. Click again and answer Yes. 4. Click a point where it does not fit. |
 | **Expected** | 1: the question names the module, the base, the price and the days. 2: nothing is built or paid. 3: it is built on that point. 4: refused at once, without a question. |
+
+### MT-6-328 — Guns, shields or speed
+
+| | |
+|---|---|
+| **Scenario** | `duel-hotrod`, campaign `default`, once with Simple and once with Realistic physics |
+| **Preconditions** | Full throttle. |
+| **Steps** | 1. Note the speed. 2. Shields and beams to A (F9, F10). 3. Both to E. 4. Back to C. |
+| **Expected** | The message line and the power panel give the engines 100 %, 33 % and 67 %; the top speed is about 130 %, 70 % and 100 % of the first. The craft feels livelier at A and heavy at E. |
+
+### MT-6-329 — The X-COM dials
+
+| | |
+|---|---|
+| **Scenario** | `flight-test`, campaign `interceptor`, with each of the three hulls |
+| **Preconditions** | Original data. |
+| **Steps** | 1. F9 and F10 through all settings, watching the four dials and the speed. 2. The same with Simple physics. |
+| **Expected** | Dials 1 and 2 go from the left stop (A) to the right (E). Dials 3 and 4 go the other way, from full to a third. With more on guns and shields the craft gets slower in both kinds of physics. |
