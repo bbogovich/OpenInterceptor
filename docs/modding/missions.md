@@ -82,11 +82,13 @@ missions:
 | `outcomes` | mapping result: list of actions | none | What each result does (below). Results: `win`, `lose`, `draw`, `retreat`, `killed`. A mission without `killed` outcomes uses its `lose` outcomes for it. |
 | `chatter` | list of `{when, after, line, voice, speaker}` | none | Radio lines, each said once when its condition first holds, or with `after: 15s` (app 0.22.141) once it has held for that long without a break. `voice` (optional, app 0.6.2) is a sound asset spoken on the radio with the line: `voice: sounds/colony_control.wav`, or a `cue:<Name>` (app 0.6.7). `speaker` (optional, app 0.13.1) is the voice set whose name and face the comms panel shows while the clip plays ([Radio voices › Faces](voices.md#faces-on-the-comms-panel)). |
 | `debrief` | mapping result: text | none | The debrief text for each result (usually `@key`s). `killed` shows its own text if given, otherwise none: the `lose` text usually describes the objective failing, which is not what happened. The debrief appears `flight.debrief_delay` (30 s) after the result; the battle runs on meanwhile (app 0.7.4, [reference](reference.md#flight)). |
+| `debrief_if` | list of `{result, when, text}` | none | App 0.22.161: other words for the same result: the first entry for that result whose condition holds at the end is said instead of its `debrief`. |
 | `environment` | id | open space | Where the battle happens: an [environment](environments.md) such as `orbit` or `moon_surface`. |
 | `hazards` | mapping | none | Asteroid field, minefield, black hole, ion storm ([below](#hazards)). |
 | `offer` | mapping | none | App 0.22.148: [how a campaign offers the mission](offers.md): as a flight on the map, a place, a message or a chapter. Not inherited. |
 | `needs` | `{missile, text}` | none | A missile that one of the player's craft must carry (app 0.22.78). In a campaign the first craft that carries it leads the squadron; if none does, `text` is said and nobody starts. Outside a campaign the player's craft is given one. |
 | `flagship` | base type | none | The [capital ship](capital-ships.md) of the player's that takes the first `protect` role, with its damage (app 0.22.78). If it is lost in the battle, it is lost in the campaign. |
+| `hostile`, `friendly` | list of faction pairs | none | Who is at war, or at peace, in this battle only: `hostile: [[dominion, raiders]]`, `friendly: [[guard, raiders]]` (app 0.22.161). Both go before what the campaign thinks of them. |
 | `jump` | mapping | none | The mission has a [second part](#missions-in-two-parts) (app 0.22.78). |
 | `objects` | list | none | App 0.22.134: [single objects](#single-objects) by position. |
 | `jump_points` | list of arrivals | none | App 0.22.120: further [jump points](#jump-points), each placed like a role's `at` (`{distance, bearing, from}`). |
@@ -129,6 +131,8 @@ missions:
 | `home` | role name | none | App 0.22.126: the role whose ship has the hangar its members go back to (`do: hangar`). |
 | `turns` | `{when, faction}` | none | App 0.22.127: once `when` holds, its members and their modules count for `faction`. The turned station: `{when: docked(rescuers) > 0, faction: guard}`. |
 | `spare` | condition | none | App 0.22.127: while it holds, the player's wingmen do not shoot at its members or their modules unless ordered to. `armed(station) == 0` keeps a silenced station standing. |
+| `superweapon` | `{target, when}` | none | App 0.22.161: its members charge the [superweapon](#superweapons-and-lost-causes) of their class and fire it at the nearest member of the role `target`; from `when` on, or as soon as they are there. |
+| `holds_out` | `{hull, shields, while}` | none | App 0.22.161: while the condition `while` holds (without it: to the end) no shot takes the hull below the share `hull`, or a shield bank below the share `shields`. With `hull` shots do not disable it either. Everything it does lose shows. A superweapon is not bound by it. |
 | `heading` | `[yaw, pitch]` degrees | towards the player's start | App 0.22.127: which way its members face and move when they enter, as in `bearing`. Give a ship that travels the player's own heading, or the two fly at each other. |
 | `aim` | fraction | the behaviour's `skill.aim` | App 0.22.126: how well its members and their gun modules shoot, all of them alike. Without it each gun has the skill of its own behaviour: the carrier's siege guns never miss a station, its batteries do miss fighters. |
 
@@ -414,7 +418,8 @@ time, the optional objectives (met or not), and the outcome's campaign actions. 
 | Key | Default | Meaning |
 |---|---|---|
 | `when` | none | Met once this has held |
-| `keep` | none | Met if this holds when the battle has been **won**. One of the two is required; `id: <condition>` is short for `when` |
+| `keep` | none | Met if this holds when the battle has been **won**. `when`, `keep` or `each` is required; `id: <condition>` is short for `when` |
+| `each`, `of` | none | App 0.22.161: instead of `when` and `keep`, an objective that is **counted**: `each` is a number, `reward` is paid that many times, whatever the result, and the debriefing says *(7 of 10)* with `of`. |
 | `text` | the id | What the briefing and the debriefing call it |
 | `hidden` | no | Not told until it is met |
 | `about` | none | App 0.22.127: the role it is about. A campaign that sends none of that role (a research ship without freighters) drops the objective |
@@ -591,6 +596,45 @@ a [priority target](#roles).
 
 **`hostile`** is a list of pairs of factions. It works in any mission, and for that battle only.
 
+## Superweapons and lost causes
+
+*App 0.22.161.* A ship class can have a [`superweapon:`](reference.md#superweapons): a gun that charges for minutes, for all to
+see, fires once, and may break its owner. The mission says at whom and from when. Its conditions `time_to_fire(role)` and
+`fired(role)` let everything else follow the gun's clock instead of repeating its numbers: change a stage's time and the
+reinforcements and radio lines move with it.
+
+```yaml
+    friendly: [[guard, raiders]]                 # for this battle only
+    roles:
+      station: {class: gateway_station, holds_out: {hull: 25%, while: not fired(ring)}}
+      ring:
+        class: gateway_ring                      # a class with a superweapon:
+        arrive: "time >= 105s"
+        at: {jump_point: 2, from: station}       # faces the station
+        superweapon: {target: station}
+        holds_out: {hull: 80%, while: not fired(ring)}
+      patrols: {class: senate_patrol, arrive: "time_to_fire(ring) <= 45s", at: {jump_point: 3, from: carrier}}
+    objectives:
+      lose: destroyed(ring) and active(carrier) == 0      # no win: this battle cannot be won
+    secondary:
+      shuttles_away: {each: escaped(shuttles), of: members(shuttles), text: "@task.shuttles_away", reward: ["money(25000)"]}
+    debrief: {lose: "@debrief.gateway.left"}
+    debrief_if:
+      - {result: lose, when: destroyed(ring), text: "@debrief.gateway.ring"}
+```
+
+A story sometimes needs a battle that is lost whatever the player does. What keeps it worth flying:
+
+- **Leave out `win`.** The result is then `lose`, and no screen says *victory*. Put what the player did achieve into `secondary`
+  objectives with rewards of their own, and tell of it with `debrief_if`.
+- **`holds_out` instead of enormous hit points.** The target shows every hit it takes, and still falls at its time and not before.
+- **Do not give it away.** Neither the briefing nor the radio should say that the station is lost before it is. Roles with
+  `surprise: yes` stay out of the briefing's picture of the forces.
+- **Give a new order after the shot**, with a radio line at `fired(role)`.
+- In the story give the event `replayable: no`, or an arc's `retry:` offers it again because it was lost.
+
+The checker reports a role with `superweapon:` whose class has none.
+
 ## Disabled enemies
 
 A craft that broke down (its engines shot out) counts as disabled, and since app 0.22.125 so does one that has
@@ -708,6 +752,8 @@ misspelled role is an error with file and line. Difficulty level names are const
 | `delivered(role)` | number | App 0.22.126: how many docked and then left the battle safely, by hangar or jump. |
 | `active(role)` | number | App 0.22.127: how many are in the battle and at work: not disabled, broken down or beaten. |
 | `hurt(role, share)` | number | App 0.22.151: how many of the role have less than that share of their hull left, or are out of the fight altogether (disabled, destroyed or away), so a ship destroyed after it was hurt still counts once. Help that comes ship by ship: `arrive: "hurt(scholars, 90%) >= 2"`. |
+| `fired(role)` | true/false | App 0.22.161: a member has fired its [superweapon](#superweapons-and-lost-causes), and the beam has ended. |
+| `time_to_fire(role)` | number | App 0.22.161: seconds until the next member fires; 0 once one has, and very large while nobody charges. |
 | `stolen(role)`, `stranded(role)`, `retaken(role)` | number | App 0.22.127, with [`boarding:`](#ships-that-can-be-boarded): how many have been taken over so far and not won back; how many of those are stopped and still there; how many have been won back. |
 | `boardable(role)` | number | App 0.22.127: how many boarders can still take over: in the battle and never taken yet. |
 | `escaped(role)` | number | App 0.22.127: how many have left the battle safely in their own hands. |
@@ -830,6 +876,7 @@ Four default-campaign missions whose reward is what the Guard *learns*
 | `survey_flight` | stops a survey ship and takes its charts | `yields:`, `inspect: {disabled: yes}` |
 | `runaway` | sees a stolen shuttle to its jump point while tugs try to drag it back to a frigate | `goal: {take: passenger, to:, destroy_when:}`, `change:`, `passenger: {known:, stopped:}` |
 | `regents_message` | stops a messenger without destroying it, then holds close to take the message off | `yields:`, `inspect: {disabled: yes}`, `inherit:` |
+| `battle_of_gateway` | defends a station that cannot be saved, sees its shuttles away, and destroys the ring that burns it (app 0.22.161) | [`superweapon:`, `holds_out:`](#superweapons-and-lost-causes), `friendly:`, `debrief_if:`, `each:`, no `win:` |
 | `supply_raid` | destroys two guarded supply ships beyond radar range | reached through `track(raid)` |
 
 ### Examples: environments, hazards and ground installations (app 0.6.4)

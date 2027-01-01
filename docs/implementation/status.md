@@ -1118,7 +1118,7 @@ shields are down. The runaway shuttle has 1,200 hull.
 
 **Disabled craft and the runaway** (app 0.22.122; branch `battle/disabled-craft`). In the default campaign electric arcs play round a disabled craft,
 its crew recovers after a minute or two, wingmen spare it, and it counts as beaten and captured once nobody is left to fight. Engine cargo scuttles itself. A new
-chapter 3, *The Man Who Knew*, tells of the Eclipse Engine and starts its shipments; the serial has fifteen chapters. `interceptor` is unchanged.
+chapter 3, *The Man Who Knew*, tells of the Eclipse Engine and starts its shipments; the serial has sixteen chapters (since app 0.22.161). `interceptor` is unchanged.
 
 **Traffic, jump points and gliding visitors** (app 0.22.120; branch `strategy/traffic-and-jump-points`). In the default campaign freighters fly the
 lanes in their operator's colour, ships from Earth come by Gateway Station, and facilities have icons. A probe finds one lane, a survey ship all.
@@ -1320,6 +1320,15 @@ shares (they measured against a budget the original does not have, and hardly mo
 instead of flying at the hull's top speed. Unit-tested; MT-6-328, 329 by hand. X-Wing and TIE Fighter work
 alike, by [their players' accounts](https://www.gog.com/forum/star_wars_tie_fighter_special_edition/protips_for_the_confused_normal_recharge_speed_no_recharge)
 (read 2026-12-31): recharging guns and shields faster lowers the top speed.
+
+**The Battle of Gateway** (app 0.22.161): chapter 15 of `default`, between the test beam and the finale. A Dominion fleet and the humming
+ring, now a superweapon, fall on Gateway Station; the station cannot be saved, its shuttles and the Guard's honour can. New for every
+pack: a class's `superweapon:` (`content/superweapon.rs`, `sim/superweapon.rs`, `render/superweapon.rs`), a role's `superweapon:` and
+`holds_out:`, a mission's `friendly:` and `debrief_if:`, counted objectives (`each:`, `of:`), `fired()` and `time_to_fire()`. Tested with the
+real data (`soak/gateway.rs`: its clock, massed fire, the breakdown, every ending, its place in the story) and flown by the computer pilot
+(`--soak-targets`); not yet flown by hand (MT-6-380 to 388). Its fall cuts the frontier off
+from Earth (`trade.earth.until`, an event's `settled:`, an Archive page's `until:`): the companies build here what they lack; a test
+runs the default campaign 300 days without Earth and finds everything they make on sale (by hand: MT-6-389).
 
 **Enemies that keep up with the player** (app 0.22.158): a rating for each faction (`escalation:`, `content/escalation.rs` and
 `campaign/escalation.rs`), from research, months, story, the rival's technology and how easily the last battles were won. Ship classes

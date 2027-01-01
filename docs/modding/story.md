@@ -23,7 +23,7 @@ in `<pack>/strategy/story.yaml`:
 
 | File | What it holds |
 |---|---|
-| `resources/default/strategy/story.yaml` | The default campaign's fifteen-chapter serial, side events, the Eclipse Engine plan, relations, the Dominion's strategist, four endings, the encyclopaedia (app 0.10.1), with an entry for each thing that is there from the start (app 0.22.96) |
+| `resources/default/strategy/story.yaml` | The default campaign's sixteen-chapter serial, side events, the Eclipse Engine plan, relations, the Dominion's strategist, four endings, the encyclopaedia (app 0.10.1), with an entry for each thing that is there from the start (app 0.22.96) |
 | `packs/interceptor/strategy/story.yaml` | The X-COM Doomsday arc, the Doomsday plan, two side missions, the alien strategist, three endings (app 0.10.2) |
 
 `events`, `arcs`, `plans`, `endings` and `encyclopaedia` are **definition sections**: they
@@ -105,6 +105,7 @@ An event is a condition, a chance, a list of actions and, optionally, choices fo
 | `retry` | time | the arc's | App 0.22.148: for a step of an arc: its mission comes round again after this, instead of the arc's `retry`. |
 | `every` | time | none | App 0.22.148: checked this often, in place of `check`. What it brings then waits until [`tempo`](strategy.md#tempo) leaves some peace, a craft is ready and nothing else is offered. |
 | `after` | `{lost, won, rest}` | none | App 0.22.148: whether it comes again once its mission was flown or declined (as for [raids](strategy.md#raids)), in place of `once` and `cooldown`. |
+| `settled` | actions | none | App 0.22.161: what happens once its mission has been flown or declined, whatever came of it. While the mission only waits for a craft to be ready nothing is settled yet. |
 
 A mission can also [offer itself](offers.md), without an event.
 
@@ -417,6 +418,7 @@ condition holds are listed on the strategy screen's **Archive** tab and in a `da
 | `category` | `General` | The heading it is listed under (text or `@key`). A `databank` list shows one heading at a time, in the order the entries first name them; `category(next)` turns the page. |
 | `met` | none | App 0.22.118: ship, station or module classes. The entry is listed once the player has met one of them in a battle they flew. |
 | `score` | 0 | App 0.22.118: what the first such meeting scores. |
+| `until` | none | App 0.22.161: a condition; the entry is taken out again once it holds. |
 | `picture` | none | An image shown by an `image` widget with `source: selected`. |
 | `shows` | none | What a [`model` widget](screens.md#3d-views) with `source: selected` shows (app 0.22.55): a ship or object class or, since app 0.22.106, a [model set](looks.md), so that a gun, a rocket or a station module needs no object of its own. |
 | `topic` | none | The research topic it is about. Without an `unlock`, the entry opens when that topic is known; it replaces the topic's own row, and the research screen shows its picture. |
@@ -530,17 +532,19 @@ five more queries:
 `resources/default/strategy/story.yaml` (app 0.10.1) is *Perils of the Void*'s serial, as in
 the [campaign definition](../definition/campaigns/default-campaign.md):
 
-- **Arc `serial`**, fifteen chapters (`ch01`, `ch02`, `runaway` (app 0.22.122), `ch03` – `ch09`, `harvest`, `flagship`, `ch10` – `ch12`; saves know them by these ids), each a title card (`card(Chapter N -
+- **Arc `serial`**, sixteen chapters (`ch01`, `ch02`, `runaway` (app 0.22.122), `ch03` – `ch09`, `harvest`, `flagship`, `ch10`, `ch11`, `gateway` (app 0.22.161), `ch12`; saves know them by these ids), each a title card (`card(Chapter N -
   Title | hook)`, app 0.11.1; a `message` before that) and a `mission` offer. Chapters are triggered by the Guard's progress (days,
   research, bases), its relations and the Eclipse Engine's progress (`plan(eclipse_engine)`).
   Chapter 1 is `replayable` and lifts the [veil](strategy.md#veiled) from the Dominion when it is won; chapter 2 begins when the carrier that
   `carrier_sails` puts on the map reaches the Vesta Reach (app 0.22.126); chapter 3, `runaway`, sets `eclipse_known` when it is won, which starts the plan; chapter 4 sets `regent_revealed`; chapter 8 is **the Cartel's choice** —
   escort the Cartel's shipment (the Cartel becomes an ally, money) or raid it (the Cartel turns
   hostile, the Dominion's aggression falls, a mission); since app 0.22.116
-  chapters 11 to 15 are places on the map (`track`) that wait until they are won: **11** a mining station in an asteroid
+  chapters 11 to 13 and the last are places on the map (`track`) that wait until they are won: **11** a mining station in an asteroid
   belt, where a science vessel is to be captured for its cosmium-115; **12** the flagship, to be disabled and taken with a rescue
   transport, whose charts open the topic `engine_location`; **13** the Engine's site at the Dark Moon (sets
-  `engine_site_found`); **14** the test beam; **15** the finale `eclipse_assault`.
+  `engine_site_found`); **14** the test beam; **15** the Battle of Gateway, some days after it (app 0.22.161): it cannot be won, so it is
+  `replayable: no` and offered once, and sets `gateway_fallen` as it begins and `ring_destroyed` if the ring is destroyed; from then on the
+  raid `strange_ring` does not come again; **16** the finale `eclipse_assault`.
 - **Chapters whose bespoke mission is not built yet fly the nearest existing mission**
   (`intercept_scouts`, `pocket_ambush`, `ground_strike`, `defend_station`, `outpost_raid` …).
 - **`pod_115`** (app 0.22.116): when a cosmium-115 drive is lost, a cargo pod with metal for one more is hidden in an asteroid belt. An example

@@ -70,7 +70,7 @@ trades, and which story branches open.
 
 ## Structure: chapters driven by both sides' progress
 
-The campaign is one [arc](../../specification/design/format-campaign.md#arcs-story-progression) of **12 chapters** (14 as built since app 0.22.116: a mining station and the flagship come before the Engine's site; see [the serial](../../modding/story.md#the-default-campaigns-serial)). A
+The campaign is one [arc](../../specification/design/format-campaign.md#arcs-story-progression) of **12 chapters** (16 as built since app 0.22.161, 14 since app 0.22.116: a mining station and the flagship come before the Engine's site; see [the serial](../../modding/story.md#the-default-campaigns-serial)). A
 chapter's cliffhanger mission is triggered by conditions on **the player's progress and the
 Regent's plan**, not by the calendar alone, so a strong player meets the story faster and a
 struggling one sees the villain advance.

@@ -117,7 +117,7 @@ Both are set under `campaign:`:
 ```yaml
 # resources/default/campaign/campaign.yaml
 campaign:
-  menu: {subtitle: "A serial of the space frontier, in fifteen chapters", showcase: comet, starfield_seed: 31}
+  menu: {subtitle: "A serial of the space frontier, in sixteen chapters", showcase: comet, starfield_seed: 31}
   credits:
     lines:
       - "# Perils of the Void"

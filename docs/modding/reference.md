@@ -235,6 +235,7 @@ The same keys; `objects` defaults to `kind: station`.
 | `psi_guard` | number | 0 | App 0.22.69: percentage points taken off the chance of a [psi beam](#psi-beams) working on its pilot. |
 | `fits` | list | none | App 0.22.68: what each ship of the class really carries, by the rival's technology, the difficulty and the month: see [Fits](#fits). |
 | `better` | list | none | App 0.22.158: what its pilots turn up in instead once their side tries harder: see [Better craft](#better-craft). |
+| `superweapon` | mapping | none | App 0.22.161: a gun that charges for a long time and fires once: see [Superweapons](#superweapons). |
 | `pilot_grade` | number | none | The grade of the pilot AI ships of this class carry (app 0.22.8; [`flight.pilot_grades`](#pilot-records-and-grades)); a scenario's `pilot: {grade}` overrides it. `interceptor`: X-COM 0, pirates 1, Wraith and Spectre 1, Phantasm 3, Shade 4 (**verified**), corporate 0 (*derived*). |
 | `grade_rise` | `{from_month, chance, per_month, grade}` | none | App 0.22.50: in a campaign battle from campaign month `from_month` (0 = the first) on, an AI pilot of the class without its own grade flies at `grade` with a chance of `chance + per_month × month`. `interceptor`: Wraith and Spectre grade 2 from month 2 with 50 + 2m % (**verified**; m counted from the campaign's start, *derived*; the higher grades from month 8 − d/2 are not traced). |
 | `auto_resolve` | `{attack, defence}` | none | App 0.22.50: the class's base attack C and defence D in the campaign's [off-screen battles](strategy.md#auto_resolve-and-craft_damage). `interceptor`: the original's table — Lightning 25/10, Firestar 50/35, Super Avenger 60/45, Wraith 50/35, Spectre 60/45, Phantasm 95/50, Shade 150/100, the pirates as their X-COM hulls, freighters 10/5, Harbinger and container 10/10 (**verified**; corporate hulls and the Patton are uninitialised in the original, 0 here). |
@@ -321,6 +322,42 @@ ships:
   [`as_written: yes`](missions.md#roles). Outside a campaign, and in a campaign without `escalation:`, nothing changes.
 - A class that `inherit`s from one with `better` takes the list over; give it `better: []`. Its pilots come from the parent's
   `personalities` too: weight 0 leaves one out.
+
+### Superweapons
+
+*App 0.22.161.* Any class may have one, a ship as well as an object that only hangs there. It does nothing until a mission's role
+says [`superweapon: {target: …}`](missions.md#superweapons-and-lost-causes). Then its stages run one after the other, a beam stands
+between it and the nearest member of the target role, and it pays for the shot with systems of its own.
+
+```yaml
+objects:
+  gateway_ring:
+    inherit: dominion_resonator
+    superweapon:
+      stages:                                  # 210 seconds in all
+        - {time: 30s}
+        - {time: 60s, look: burning}
+        - {time: 120s, look: sparking}
+      disc: {radius: 62m, facing: [0, 0, -1]}
+      beam: {core: [0.95, 1.0, 0.85], edge: [0.35, 1.0, 0.3], width: 70m, time: 4s, hits_after: 1s, sound: superlaser}
+      damage: destroy
+      breaks: [shields, engines]
+```
+
+| Key | Default | Meaning |
+|---|---|---|
+| `stages` | required | The charging, a list of `{time, look, effect}`. `look`: `none`, `burning` (the picture of [`flight.breakdown.effect`](#flightdisabled)) or `sparking` (that of `flight.disabled.effect`). `effect: {texture, color, repeat}` is a picture of the stage's own instead. The disc brightens towards the end of a stage, and in the last 12 seconds a light in the beam's colour gathers in its middle |
+| `disc.radius` | 0 (no disc) | Size of the flat, see-through plane the stages are seen on, in the model's metres (`model_scale` counts). It is light only: craft and shots pass |
+| `disc.at`, `disc.facing` | `[0, 0, 0]`, `[0, 0, -1]` | Its centre and direction in the model. The beam starts at the centre |
+| `beam.core`, `beam.edge` | white, pale blue | Colours of the beam's middle and rim, `[r, g, b]` |
+| `beam.width`, `beam.time` | 20 m, 2 s | How thick it is and how long it stands |
+| `beam.hits_after` | 0 | How long after it starts the target is struck |
+| `beam.sound` | none | A name of [`sounds`](#sounds), heard at full volume all over the battle |
+| `damage` | `destroy` | The target is gone, whatever it had left; or a number of points of ordinary damage |
+| `breaks` | none | [Systems](#systems) of its own that are destroyed for good as the beam ends. `shields`: the banks are gone too. `engines`: it is **broken**: disabled for the rest of the battle, never repaired, with arcs all over it, also when it had no engines to begin with |
+
+A disabled ship does not charge: magnet rays win time, unless the mission says [`holds_out`](missions.md#roles). A ship that is destroyed
+before the shot never fires it.
 
 ### `systems`
 

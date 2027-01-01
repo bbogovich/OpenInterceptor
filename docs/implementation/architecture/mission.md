@@ -129,6 +129,12 @@ player's target each tick: held within `range` for `time`, it goes on the role's
 which the battle query `inspected(role)` counts. With `disabled: yes` the nearest stopped member in
 range counts, whatever the target. `MissionRun::inspection_hint` words what is left to do for the screen.
 
+### Superweapons and guarantees (app 0.22.161)
+
+`mission::superweapon` arms the guns of roles with `superweapon:` and writes each `holds_out:` to its members, at the start of an update and
+again after the arrivals, so that nobody is unprotected for a tick. `MissionRun::closing_words` picks the `debrief_if:` that fits. The
+pairs of `hostile:` and `friendly:` are put into the battle's own copy of the rules (`MissionDef::take_sides`) and win over the campaign's stances.
+
 ### AI changes made with missions
 
 Enemies now launch missiles only when closing in (within 2.5 × their attack `range`, at least

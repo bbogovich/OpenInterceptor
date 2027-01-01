@@ -620,6 +620,8 @@ amount (an expression) added or taken every period (`every`, default 30 days). E
 Module `maintenance`, hull `upkeep` and pilot `salary` are charged monthly on their own; use
 `expenses` for anything else.
 
+App 0.22.161: either may have a `when:` condition and is then only paid while it holds: `when: flag(gateway_fallen)`.
+
 ### `shipments` and `speed_by_mass`
 
 `shipments: {capacity, speed, unload, refuel}` (app 0.22.33, RQ-S-19/21) — purchases and finished
@@ -2012,6 +2014,8 @@ a corporation's mine by convoy, or from Earth when nobody here digs them. The it
 | `earth` | `{price: 125%, time: 5d}` | Purchases that no corporation here has in stock. Craft always come from Earth, at their list price |
 | `freight` | none | App 0.22.120: `{stock: 40, load: 10}`: a works keeps so many units of each material it uses, and sends for a `load` when that much is gone. Without it, only what the next item needs is carried |
 | `earth.gate` | none | App 0.22.120: `{system, carrier, color, text}`: ships from Earth appear at this system and fly the lanes from there; `sales` go out through it. Its lanes are known from the start |
+| `earth.until` | none | App 0.22.161: a campaign flag. Once it is set, [Earth is out of reach](#cut-off-from-earth) |
+| `earth.gate.lost` | none | App 0.22.161: `{name, text}`: what the gate's system is called, and what its box says, from then on |
 | `transports` | `{speed: 200, unload: 1h, ambush_chance: 5%}` | Purchases from stock, and the convoys with their materials |
 | `supply_from_earth` | no | App 0.22.156: what no company has in stock for a job comes from Earth, instead of waiting for a maker |
 | `supply_jobs` | no | App 0.22.116: the companies supply the player's workshops, see [Parts for the workshops](#parts-for-the-workshops) |
@@ -2100,6 +2104,19 @@ the first of these that has it:
 With `trade.supply_from_earth: yes` (app 0.22.156) a job does not wait for step 3. What is on a maker's bench already is counted, and the
 rest comes from Earth at once: parts for as many units as the workshop makes while they travel, and one more, as far as money and
 room in the store allow.
+
+#### Cut off from Earth
+
+App 0.22.161. `trade.earth.until: <flag>` names a campaign flag. A story action sets it (`set_flag(gateway_fallen)` in the default campaign,
+as part of an event's [`settled`](story.md#events)), and from then on
+
+- nothing can be bought from Earth: goods, craft and capital ships. What no company here has in stock reads UNAVAILABLE;
+- the companies sell nothing there and get no ore from there; the gate is off the map, and no colony ship comes;
+- a company that makes things and has no factory here builds one, and a mining company opens a mine for each raw material nobody
+  digs, one after the other, however far it is and however little money it has;
+- what had already been paid for still arrives, and pilots can still be hired.
+
+A company that refuses to sell, or has changed sides, is not replaced by anybody: then only the player's own works make its goods.
 
 **Raw materials as wares** (app 0.22.156). An item with the id of a resource and a `cost` is on the market: it comes from the
 stores of the mines, else from Earth. What supply convoys brought to a base, resources and components alike, can be sold and sent

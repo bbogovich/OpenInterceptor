@@ -5169,3 +5169,93 @@ Replaced by MT-6-167: since app 0.22.115 fuel, not a number of systems, decides.
 | **Preconditions** | A supply ship with cargo on its way, raiders on the map. |
 | **Steps** | 1. Wait until it is ambushed. 2. Fly the escort and lose it; repeat and win. |
 | **Expected** | The notice names our supply ship. Lost: ship and cargo are gone and the next transfer is offered a hired one. Won: the cargo arrives. |
+
+### MT-6-380 — The Battle of Gateway, from the start
+
+| | |
+|---|---|
+| **Scenario** | `--mission battle_of_gateway` |
+| **Preconditions** | A Meteor or Thunderbolt, two wingmen, Cadet and Ranger. |
+| **Steps** | 1. Read the briefing. 2. Fly to the station and fight what comes. 3. Listen to the radio. |
+| **Expected** | Fleet out of hyperspace within 15 s; the first shuttles at 20 s; the ring at 2:00 at a jump point, announced as charging. Neither briefing nor radio says that the station cannot be saved, and the ring and the friends are not in the briefing's picture. Enough to do, but not everybody is after you. |
+
+### MT-6-381 — The ring charges
+
+| | |
+|---|---|
+| **Scenario** | `--mission battle_of_gateway` |
+| **Preconditions** | As MT-6-380. |
+| **Steps** | 1. Fly to the ring at 2:00 and look at its mouth from in front, behind and the side. 2. Fly through it. 3. Shoot at it. |
+| **Expected** | 2:30 to 3:30 it burns, 3:30 to 5:30 blue arcs jump about, in the last seconds a green light gathers. Flat, see-through, the same from both sides; nothing stops you but the star and its needles. Shields fall as you shoot; the hull stays above 80 %. |
+
+### MT-6-382 — The shot
+
+| | |
+|---|---|
+| **Scenario** | `--mission battle_of_gateway` |
+| **Preconditions** | As MT-6-380; sound on. |
+| **Steps** | 1. Watch from a distance at 5:30. 2. Watch once from close to the station. |
+| **Expected** | Senate rockets and pirates come at 5:00 and go for the big ships. A thick green beam from the middle of the ring, a sound to match, the station blows up a second later. The ring is dark, arcs run over it, the target display says BROKEN. One radio line gives the new order. |
+
+### MT-6-383 — The ring destroyed
+
+| | |
+|---|---|
+| **Scenario** | `--mission battle_of_gateway` |
+| **Preconditions** | After the shot. |
+| **Steps** | 1. Target the ring, tell the wing to attack your target, and shoot. 2. Watch the fleet at half its hull. 3. Wait for the end. |
+| **Expected** | A Comet with two wingmen needs one to two minutes. At 50 % every Dominion craft makes for a jump point. When the ring and the fleet are gone the battle ends: MISSION FAILED, never a victory, and the debriefing tells of the ring's end, with its reward. |
+
+### MT-6-384 — The shuttles
+
+| | |
+|---|---|
+| **Scenario** | `--mission battle_of_gateway` |
+| **Preconditions** | As MT-6-380. |
+| **Steps** | 1. Follow a pair of shuttles. 2. Let a grappler take one. 3. Shoot a grappler off another. |
+| **Expected** | Saucers with arrester rays stop them, grapplers tow them to a jump point. The debriefing says how many of the ten got away and pays for each. |
+
+### MT-6-385 — Leaving Gateway early
+
+| | |
+|---|---|
+| **Scenario** | `--mission battle_of_gateway` |
+| **Preconditions** | — |
+| **Steps** | 1. Jump out before the shot. 2. Again after it. 3. Get shot down before and after the ring is destroyed. |
+| **Expected** | Every time words that fit what happened. |
+
+### MT-6-386 — Chapter 15 in the campaign
+
+| | |
+|---|---|
+| **Scenario** | Campaign `default` |
+| **Preconditions** | The test beam has been flown; or Ctrl+D on the strategy screen, `gateway`, *Fire now* (`--chapter 15` does not get there: the Engine is lit first). |
+| **Steps** | 1. Wait some days. 2. Fly the chapter and lose, as one must. 3. Play on for a month. |
+| **Expected** | The card says Chapter 15. It is not offered again. No more Dominion research ships round a ring. The finale is Chapter 16 and comes as before. |
+
+### MT-6-387 — Pirates who are enemies elsewhere
+
+| | |
+|---|---|
+| **Scenario** | Campaign `default` |
+| **Preconditions** | The Black Comet hostile. |
+| **Steps** | 1. Fly chapter 15 to 5:00. 2. Target a pirate. 3. Meet pirates in a later battle. |
+| **Expected** | Friends at Gateway, on the radar too; enemies again afterwards. |
+
+### MT-6-388 — A superweapon for a mod
+
+| | |
+|---|---|
+| **Scenario** | A pack of your own |
+| **Preconditions** | Give any class a `superweapon:` ([Modding](../../modding/reference.md#superweapons)) and a mission a role that uses it. |
+| **Steps** | 1. `--check`. 2. Fly it. 3. Open the mission in the mission editor. |
+| **Expected** | It fires as written, with your colours and times. The editor shows *Superweapon at* and *Hull holds at* and keeps every key. |
+
+### MT-6-389 — The frontier without Earth
+
+| | |
+|---|---|
+| **Scenario** | Campaign `default` |
+| **Preconditions** | A copy of a late save; Ctrl+D, `gateway`, *Fire now*, and fly, lose or decline the battle. |
+| **Steps** | 1. Look at the old Gateway system on the map and in the Archive. 2. Open *Market > Buy*. 3. Order a rocket in a workshop. 4. Race on for two months. 5. Save and load. |
+| **Expected** | 1: *Gateway Wreck*, no gate; a page *The Fall of Gateway* in place of the station's. 2: nothing is offered from Earth; what no company has reads UNAVAILABLE. 3: parts come from the region or the job waits. 4: Meridian and Faraday have factories here, somebody digs dilithium, and everything is on sale again from time to time; no colony ship comes; the Senate pays less. 5: all as before. |

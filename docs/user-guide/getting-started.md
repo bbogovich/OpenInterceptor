@@ -160,6 +160,7 @@ scripts/check.sh
 | `--soak-rating <N>` | With `--soak` on a mission: the enemies come as in a campaign in which their side has that [rating](../modding/strategy.md#escalation) (app 0.22.158). Without it the mission is as written. |
 | `--soak-topics <A,B>`, `--soak-tech <N>` | With `--soak` on a mission: what the player has researched, and the rival's tech level (app 0.22.158). |
 | `--soak-fit <A,B>` | With `--soak` on a mission: items that every craft of the squadron is fitted with, e.g. `heat_ray,heat_ray,deflector_screen,steel_plating` (app 0.22.158). The report ends with the squadron's average hull, its losses and what it met. |
+| `--soak-targets <A,B>` | With `--soak` on a mission and `--soak-pilot lead`: the roles the squadron goes for, the most important first, e.g. `ring,grapplers,raiders` (app 0.22.161). What cannot be brought down yet is left alone. |
 | `--language <CODE>` | Text language: the packs' `text/<CODE>/` folders (default `en`, or `settings.yaml` `game.language`). |
 | `--write-schemas <DIR>` | Write the JSON Schema files of the mod file types (`pack.schema.json`, `rules.schema.json`, `scenario.schema.json`) for editor completion and checking, then exit. |
 | `--extract <DIR>` | Convert the original data to OBJ/PNG/WAV at the paths where mod files override it ([Overrides and extraction](../modding/overrides.md)), then exit. |

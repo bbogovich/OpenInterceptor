@@ -377,6 +377,13 @@ from the battle's clock and the ship's number, so that it is the same in a repea
 A craft that has broken down (app 0.22.123) wears `flight.breakdown.effect` instead: a shell of its own, since `repeat` and `size` may differ, moved by `arcs::burn`, which creeps
 and flickers where `strike` jumps.
 
+## A superweapon's disc and beam (`render::superweapon`, app 0.22.161)
+
+`superweapon::glow` says what the disc shows at a moment of the charging, `superweapon::disc` makes the flat wheel with the picture laid on it,
+`superweapon::beam` two ribbons with `beams::push_bolt`; all three are plain functions with unit tests. `Renderer::draw_superweapons` draws them
+with the additive glow material: nothing is written to the depth buffer and no face is culled, so the disc is seen through and from both
+sides. The pictures and their movement are those of the arcs above. The beam's texture is painted once for its two colours.
+
 ## Inside a jump point (`render::jump`, app 0.22.120)
 
 `Renderer::draw_jump_point` draws three spheres round the jump point's middle while the eye is inside, after the glows and with the same

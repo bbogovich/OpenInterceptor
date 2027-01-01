@@ -688,6 +688,25 @@ on, often with a great attack in the last week. After anything that calls your f
 Not every operation is an attack. You may find **harvesters** at a cosmium field, **research ships** round a humming ring (mind the laser mines, app 0.22.144), or a
 **survey ship** with its charts. They leave after a few days if you let them be.
 
+### The Battle of Gateway
+
+*App 0.22.161, default campaign.* Late in the story the Dominion comes for Gateway Station. The briefing says what is asked of you; this is
+how to read what you see:
+
+- **Escape shuttles** leave the station two at a time, for the nearest jump point. Saucers stop them and **grapplers** drag them off: shoot
+  the grappler and the shuttle can go on once its crew has mended it. Every shuttle that gets away is paid for.
+- **The ring** can be targeted like any other craft, and the display shows its shields and hull. When its mouth begins to burn it is charging.
+- A craft shown as **BROKEN** has neither shields nor engines, and will never have them again.
+- Your wingmen leave the ring to you until it is worth their while. Then target it and tell them to attack your target.
+- The Senate and the Black Comet may turn up. In this battle neither is your enemy.
+- You can leave by any jump point, at any time.
+
+**Afterwards there is no way to Earth**, however the battle went, and also if you did not fly it. The market sells what the companies have
+here; a thing nobody has reads UNAVAILABLE until somebody makes one. Within a few weeks those that made theirs on Earth have built
+factories on the frontier, and mines are opened for what is missing. New rockets come from your own workshops only, capital ships
+not at all. Pilots still sign up. The Senate pays $150,000 a month less. What you had ordered before still arrives. Before the battle is a good
+time to fill the stores.
+
 ### Enemies that get better
 
 *App 0.22.158.* The Black Comet and the Dominion notice how you are doing. The more your laboratory knows, the longer the war lasts and

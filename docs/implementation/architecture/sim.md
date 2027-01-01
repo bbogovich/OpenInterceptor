@@ -878,6 +878,14 @@ what was destroyed and `Campaign::parts_lost` takes it off the craft; `Craft::ba
 
 Debugging: a tug that hovers beside its prey without towing has no free power step for the tractor (`power.budget`, `systems.tractor.power`).
 
+## Superweapons (`sim::superweapon`, app 0.22.161)
+
+`World::superweapons` has one `Charge` for every gun a mission has armed (`superweapon::arm`): its clock, the `Shot` while the beam stands,
+and `spent`. `superweapon::step` runs in each tick between the collisions and the systems. A battle without one has an empty list and
+does nothing here. The strike is `combat::blow_up` or an ordinary `apply_hit` in the firer's name; afterwards `break_systems` sets
+`Ship::burnt_out`, which `systems::is_disabled` honours for ever. `Ship::hull_floor` and `shield_floor` are the mission's `holds_out`, applied
+where a hit reaches the hull or a bank; at 0 the arithmetic is the old one to the last bit. `SimEvent::SuperweaponFired` plays the sound.
+
 ## Jump points (`sim::jump`, app 0.22.120)
 
 `World::jump_points` holds the ways out of a battle in space. `World::may_jump` is the one question everybody asks: the hyperdrive
