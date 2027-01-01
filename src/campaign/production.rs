@@ -144,6 +144,7 @@ impl Campaign {
             }
             let product = job.product;
             job.count -= 1;
+            self.logistics.stats.finished += 1;
             job.started = false;
             job.left = match product {
                 Product::Item(i) => def.items[i].prod_time,

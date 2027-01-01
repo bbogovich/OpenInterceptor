@@ -1033,6 +1033,10 @@ impl StrategyScreen {
                 self.say("Click the system to build the new base in");
             }
             Some(UiAction::Topic(op)) => self.topic_op(def, op),
+            Some(op @ (UiAction::Origin | UiAction::Swap | UiAction::Carrier)) => self.shipping_op(def, &op),
+            Some(UiAction::Destination) if crate::campaign::haulage::carriers(def).is_some() => {
+                self.shipping_op(def, &UiAction::Destination)
+            }
             Some(UiAction::Destination) => self.next_destination(def),
             Some(UiAction::List(op)) => self.list_op(def, op),
             None => {}

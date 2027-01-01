@@ -57,6 +57,7 @@ mod prompts;
 mod relations;
 mod report;
 mod saving;
+mod shipping;
 mod starmap;
 mod system;
 mod tabs;
@@ -111,6 +112,8 @@ pub enum Tab {
     Recruits,
     Sell,
     Transfer,
+    /// The supply ships, and what is on its way (see `shipping`).
+    Shipments,
     /// What the current base is making.
     Production,
     /// Lists about a base (see `facts`): topics it can research, its modules, the modules
@@ -196,6 +199,7 @@ impl Tab {
             Tab::Recruits => "Recruits",
             Tab::Sell => "Sell",
             Tab::Transfer => "Transfer",
+            Tab::Shipments => "Shipments",
             Tab::Production => "Production",
             Tab::Topics => "Topics",
             Tab::Modules => "Modules",
@@ -323,6 +327,13 @@ enum Act {
     Survey(usize),
     /// Switch the standing order for hired convoy escorts on or off.
     HireEscorts(bool),
+    /// Whether ships may be hired for automatic orders (`logistics.carriers`).
+    HireShips(bool),
+    /// Buy a supply ship for a place; sell one by its number.
+    BuyShip(crate::campaign::logistics::Dest),
+    SellShip(u32),
+    /// Cancel an order that no ship has loaded yet (an index into `logistics.orders`).
+    CancelShipment(usize),
     BuildFacility(usize, usize),   // facility type, system
     StationResearch(usize, usize), // facility, topic
     /// Take a craft into the mission being launched, or leave it out.
@@ -431,6 +442,11 @@ impl Row {
             Act::Survey(_) => "Survey",
             Act::HireEscorts(true) => "Hire escorts",
             Act::HireEscorts(false) => "Stop hiring",
+            Act::HireShips(true) => "Hire ships",
+            Act::HireShips(false) => "Hire none",
+            Act::BuyShip(_) => "Buy",
+            Act::SellShip(_) => "Sell",
+            Act::CancelShipment(_) => "Cancel",
             Act::StationResearch(..) => "Start",
             Act::Fit(_) => "Fit",
             Act::Unfit => "Remove",
@@ -468,10 +484,18 @@ impl Row {
     /// What Enter or a double click does: the first action, unless it is destructive
     /// (dismantling, dismissing), which only its own button does.
     fn default_act(&self) -> Option<Act> {
-        self.acts
-            .first()
-            .map(|(_, a)| *a)
-            .filter(|a| !matches!(a, Act::Dismantle(_) | Act::DismantleBase | Act::Dismiss(_) | Act::CancelJob(_)))
+        self.acts.first().map(|(_, a)| *a).filter(|a| {
+            !matches!(
+                a,
+                Act::Dismantle(_)
+                    | Act::DismantleBase
+                    | Act::Dismiss(_)
+                    | Act::CancelJob(_)
+                    | Act::BuyShip(_)
+                    | Act::SellShip(_)
+                    | Act::CancelShipment(_)
+            )
+        })
     }
 
     /// Adds another action.
@@ -536,6 +560,7 @@ fn tab_of(source: &str) -> Option<Tab> {
         Tab::Recruits,
         Tab::Sell,
         Tab::Transfer,
+        Tab::Shipments,
         Tab::Production,
     ];
     let facts =
@@ -832,6 +857,8 @@ pub struct StrategyScreen {
     /// The order form being filled in, and the base transfers go to.
     order: forms::Order,
     dest: Option<usize>,
+    /// The transfers page's choices, in a campaign with carriers.
+    shipping: shipping::Shipping,
     /// Squadrons that lost their target, each by one of its craft and with the target's name:
     /// the orders asked for next.
     lost: std::collections::VecDeque<(usize, String)>,
@@ -1168,6 +1195,7 @@ impl StrategyScreen {
             craft: 0,
             order: Default::default(),
             dest: None,
+            shipping: Default::default(),
             map_round: false,
             map_labels: None,
             map_half: 0.0,
@@ -1508,6 +1536,7 @@ impl StrategyScreen {
             | Tab::Recruits
             | Tab::Sell
             | Tab::Transfer
+            | Tab::Shipments
             | Tab::Production => {}
             // And by `fact_rows`.
             Tab::Topics
@@ -1724,6 +1753,10 @@ impl StrategyScreen {
             }
             Act::Survey(s) => c.survey(def, base, s),
             Act::HireEscorts(on) => c.set_hire_escorts(def, on),
+            Act::HireShips(on) => c.set_own_ships_only(def, !on),
+            Act::BuyShip(home) => c.buy_supply_ship(def, home),
+            Act::SellShip(id) => c.sell_supply_ship(def, id),
+            Act::CancelShipment(n) => c.cancel_order(def, n),
             Act::BuildFacility(t, s) => c.build_facility(def, t, s),
             Act::StationResearch(f, t) => c.start_station_research(def, f, t),
             // Handled above.
@@ -2668,6 +2701,7 @@ impl StrategyScreen {
         // Facilities too.
         let gone = std::mem::take(&mut self.campaign.removed_facilities);
         let place = |f: usize| crate::campaign::follow_craft(f, &gone);
+        self.shipping.follow(place);
         self.strike = self.strike.and_then(place);
         if let Some(Sel::Facility(f)) = self.sel {
             self.sel = place(f).map(Sel::Facility);
@@ -3065,8 +3099,14 @@ impl StrategyScreen {
                     format!("{size:.1}")
                 }
             }
+            "origin" | "destination" | "distance" | "arrival" | "carrier" | "carrier_kind"
+                if crate::campaign::haulage::carriers(def).is_some() =>
+            {
+                self.shipping_value(def, name).unwrap_or_default()
+            }
             "destination" if self.destination(def) != self.base => c.bases[self.destination(def)].name.clone(),
             "destination" => String::new(),
+            "origin" => c.bases.get(self.base).map(|b| b.name.clone()).unwrap_or_default(),
             // The current base's store: used of its capacity ("no limit" without one).
             "store" if self.base < c.bases.len() => match c.storage(def, self.base) {
                 (Some(cap), used) => format!("{used:.0} / {cap:.0}"),

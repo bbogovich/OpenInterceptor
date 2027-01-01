@@ -53,6 +53,18 @@ logistics:
   survey_speed: 60
   convoy_speed: 60
   attacks_per_day: yes
+  # Nothing flies for nothing. A supply ship of the Guard's own costs its price once, then the
+  # upkeep that pays its crew; a trip burns cosmium. A hired one costs money for every trip. A
+  # light year is 1000 map units: two or three from star to star.
+  carriers:
+    fuel: cosmium
+    own: {price: 250000, upkeep: 12000, delivery: 3d, resale: 50%, capacity: 120, speed: 60, burns: 1}
+    hired: {fee: 5000, per_ly: 4000, capacity: 120, speed: 60}
+    # What jobs and facilities order leaves when a ship is a quarter full, or after a day.
+    bundle: {part: 25%, wait: 24h, barred: 10d}
+    # What we dig and make ourselves is used before anything is bought, if it is no more than so
+    # much later: the companies fly faster.
+    prefer_own: 2d
   color: [0.45, 1.0, 0.55]         # our convoys on the map; each company has its own
   survey_charts: yes               # a survey ship finds every lane of its star; a probe one
   ambush_mission: convoy_ambush    # fly the escort when a convoy is ambushed

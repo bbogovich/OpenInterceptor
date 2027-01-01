@@ -444,6 +444,7 @@ pub(super) fn logistics(c: &Campaign, def: &StrategyDef, base: usize, system: Op
                 let text = format!("Convoy escorts: {state} ({} each)", money(fee as f64));
                 rows.push(Row::new(text, Act::HireEscorts(!on)));
             }
+            rows.extend(super::shipping::hire_row(c, def));
             match system {
                 Some(s) => {
                     if !c.logistics.surveyed[s] {

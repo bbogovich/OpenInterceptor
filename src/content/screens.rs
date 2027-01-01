@@ -252,6 +252,11 @@ pub enum UiAction {
     Topic(TopicOp),
     /// `destination`: the next base to send transfers to.
     Destination,
+    /// `origin`: the next place transfers leave from; `swap`: *From* and *To* change places;
+    /// `carrier`: the next kind of supply ship (all three with `logistics.carriers`).
+    Origin,
+    Swap,
+    Carrier,
     /// `period(prev)`, `period(next)`: the month the reports are about, earlier or later.
     Period(i32),
 }
@@ -446,6 +451,9 @@ impl UiAction {
             },
             "new_base" => Ok(UiAction::NewBase),
             "destination" => Ok(UiAction::Destination),
+            "origin" => Ok(UiAction::Origin),
+            "swap" => Ok(UiAction::Swap),
+            "carrier" => Ok(UiAction::Carrier),
             "topic" | "links" => match (name, arg) {
                 ("topic", "prev") => Ok(UiAction::Topic(TopicOp::Prev)),
                 ("topic", "next") => Ok(UiAction::Topic(TopicOp::Next)),
@@ -480,7 +488,7 @@ impl UiAction {
                 _ => Err(format!("craft({arg}): expected craft(best|clear|remove|rename|save|delete)")),
             },
             _ => Err(format!(
-                "'{s}' is not open(<screen>), menu(<screen>), replace(<screen>), back, speed(n), save, menu, testbed, traffic, list(prev|next|page_up|page_down|text_up|text_down|act|<n>), craft(best|clear|remove|rename|save|delete), order(submit|cancel), base(prev|next|rename|dismantle), overlay(normal|defences|damage|next), view(<yaw>, <pitch>), turn(left|right|up|down), zoom(in|out), category(prev|next|<n>[, <screen>]), battle(launch|abort), mission(launch|cancel|choose|lead), period(prev|next), new_base, destination, topic(prev|next|assign), links(up|down), toggle(<panel>), hide(<panel>) or show(<panel>)"
+                "'{s}' is not open(<screen>), menu(<screen>), replace(<screen>), back, speed(n), save, menu, testbed, traffic, list(prev|next|page_up|page_down|text_up|text_down|act|<n>), craft(best|clear|remove|rename|save|delete), order(submit|cancel), base(prev|next|rename|dismantle), overlay(normal|defences|damage|next), view(<yaw>, <pitch>), turn(left|right|up|down), zoom(in|out), category(prev|next|<n>[, <screen>]), battle(launch|abort), mission(launch|cancel|choose|lead), period(prev|next), new_base, origin, destination, swap, carrier, topic(prev|next|assign), links(up|down), toggle(<panel>), hide(<panel>) or show(<panel>)"
             )),
         }
     }
@@ -781,7 +789,7 @@ pub const WIDGET_KINDS: [(&str, WidgetKind); 18] = [
 
 /// What a `list` can show (`source:`). The strategy screen draws each of them; its tests
 /// check that it knows them all.
-pub const LIST_SOURCES: [&str; 44] = [
+pub const LIST_SOURCES: [&str; 45] = [
     "corporations",
     "base_ships",
     "base_stock",
@@ -819,6 +827,7 @@ pub const LIST_SOURCES: [&str; 44] = [
     "recruits",
     "sell",
     "transfer",
+    "shipments",
     "production",
     "topics",
     "modules",
@@ -1365,10 +1374,10 @@ pub fn schema() -> Ty {
                     f(
                         "action",
                         Ty::Text,
-                        "open(<screen>), menu(<screen>), replace(<screen>), back, speed(n) (an index into clock.speeds), save, menu, testbed, traffic, list(prev|next|page_up|page_down|text_up|text_down|act|<n>), craft(best|clear|remove|rename|save|delete), order(submit|cancel), base(prev|next|rename|dismantle), overlay(normal|defences|damage|next), view(<yaw>, <pitch>), turn(left|right|up|down), zoom(in|out), category(prev|next|<n>[, <screen>]), battle(launch|abort), mission(launch|cancel|choose|lead), period(prev|next), new_base, destination, toggle(<panel>), hide(<panel>), show(<panel>)",
+                        "open(<screen>), menu(<screen>), replace(<screen>), back, speed(n) (an index into clock.speeds), save, menu, testbed, traffic, list(prev|next|page_up|page_down|text_up|text_down|act|<n>), craft(best|clear|remove|rename|save|delete), order(submit|cancel), base(prev|next|rename|dismantle), overlay(normal|defences|damage|next), view(<yaw>, <pitch>), turn(left|right|up|down), zoom(in|out), category(prev|next|<n>[, <screen>]), battle(launch|abort), mission(launch|cancel|choose|lead), period(prev|next), new_base, origin, destination, swap, carrier, toggle(<panel>), hide(<panel>), show(<panel>)",
                     ),
-                    f("value", Ty::Name, "a value: date, time, money, score, base, speed, selection, store, order_total, order_size, category, mission, briefing, result, debriefing, debriefing_story, destination, craft, craft_pilot; of what the list has chosen: item, item_price, item_size, item_work, pilot, callsign, pilot_rank, pilot_kills, pilot_salary; and room, hangar_room, quarters_room, order_craft, order_pilots"),
-                    f("source", Ty::Name, "a list: debriefing, bases, research, build, market, factory, hangar, contacts, supply, archive, reports, messages, ships, fit, pilots, recruits, sell, transfer, production, topics, modules, construct, base_info, base_costs"),
+                    f("value", Ty::Name, "a value: date, time, money, score, base, speed, selection, store, order_total, order_size, category, mission, briefing, result, debriefing, debriefing_story, origin, destination, distance, arrival, carrier, carrier_kind, craft, craft_pilot; of what the list has chosen: item, item_price, item_size, item_work, pilot, callsign, pilot_rank, pilot_kills, pilot_salary; and room, hangar_room, quarters_room, order_craft, order_pilots"),
+                    f("source", Ty::Name, "a list: debriefing, bases, research, build, market, factory, hangar, contacts, supply, archive, reports, messages, ships, fit, pilots, recruits, sell, transfer, shipments, production, topics, modules, construct, base_info, base_costs"),
                     f("text", Ty::Text, "fixed text (a text key)"),
                     f("label", Ty::Text, "a button's caption when it has no images"),
                     f("size", Ty::Num, "text size, design pixels"),
@@ -1741,6 +1750,9 @@ mod tests {
             ("craft(remove)", UiAction::Craft(CraftOp::Remove)),
             ("base(prev)", UiAction::Base(-1)),
             ("destination", UiAction::Destination),
+            ("origin", UiAction::Origin),
+            ("swap", UiAction::Swap),
+            ("carrier", UiAction::Carrier),
             ("topic(assign)", UiAction::Topic(TopicOp::Assign)),
             ("links(down)", UiAction::Topic(TopicOp::LinkDown)),
             ("list(page_down)", UiAction::List(ListOp::PageDown)),

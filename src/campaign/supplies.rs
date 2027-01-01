@@ -24,12 +24,13 @@ use crate::content::logistics::{LogisticsDef, Role};
 use crate::content::strategy::StrategyDef;
 
 /// Units of each job for which parts are bought: the one that waits, and one more.
-const AHEAD: u32 = 2;
+pub(super) const AHEAD: u32 = 2;
 
-/// Raw materials on their way from Earth to a base.
+/// Raw materials on their way from Earth.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Import {
-    pub base: usize,
+    /// The base they are for (with `logistics.carriers` a facility of the player's, too).
+    pub to: Dest,
     pub goods: String,
     pub amount: f32,
     /// The hour they arrive.
@@ -77,7 +78,7 @@ impl Campaign {
 
     /// What the jobs of base `b` lack for the units they still have to begin, at most `units`
     /// of each job: neither here nor on its way. Nothing for a base where nobody can make them.
-    fn lacking(&self, def: &StrategyDef, b: usize, units: u32) -> Vec<(String, f32)> {
+    pub(super) fn lacking(&self, def: &StrategyDef, b: usize, units: u32) -> Vec<(String, f32)> {
         let mut needs: Vec<(String, f32)> = Vec::new();
         if self.work_rate(def, b) <= 0.0 {
             return needs;
@@ -120,12 +121,18 @@ impl Campaign {
         let bought = |d: &&Delivery| d.base == b && matches!(d.product, Product::Item(i) if def.items[i].id == goods);
         super::logistics::inbound(self, Dest::Base(b), goods)
             + self.deliveries.iter().filter(bought).map(|d| d.count as f32).sum::<f32>()
-            + self.logistics.imports.iter().filter(|m| m.base == b && m.goods == goods).map(|m| m.amount).sum::<f32>()
+            + self.logistics.imports.iter().filter(|m| m.to == Dest::Base(b) && m.goods == goods).map(|m| m.amount).sum::<f32>()
+            // (What is ordered and has not left: without carriers that is a facility's affair.)
+            + def.logistics.as_ref().filter(|l| l.carriers.is_some()).map_or(0.0, |_| self.ordered(Dest::Base(b), goods))
     }
 
     /// Whether a facility of the player's own sends `goods` to base `b`: a mine that digs them,
-    /// or a manufacturing center that can get everything its recipe takes.
-    pub(super) fn own_source(&self, l: &LogisticsDef, b: usize, goods: &str) -> bool {
+    /// or a manufacturing center that can get everything its recipe takes. (With carriers: any
+    /// place of theirs from which they arrive first.)
+    pub(super) fn own_source(&self, def: &StrategyDef, l: &LogisticsDef, b: usize, goods: &str) -> bool {
+        if l.carriers.is_some() {
+            return self.own_wins(def, b, goods);
+        }
         let at = self.bases[b].system;
         if l.is_resource(goods) {
             return self.supplier(l, Role::Mining, goods, at).is_some();
@@ -195,14 +202,19 @@ impl Campaign {
     /// see to themselves).
     pub fn source_of(&self, def: &StrategyDef, b: usize, goods: &str) -> Option<Source> {
         let l = self.supplied(def)?;
+        let ordered = if l.carriers.is_some() { self.ordered(Dest::Base(b), goods) } else { 0.0 };
+        if ordered > 0.0 {
+            return Some(Source::Own);
+        }
         if self.on_the_way(def, b, goods) > 0.0 {
             let mine = |d: &&Delivery| d.base == b && matches!(d.product, Product::Item(i) if def.items[i].id == goods);
             let bought = self.deliveries.iter().filter(mine).map(|d| d.arrive_at);
-            let sent = self.logistics.imports.iter().filter(|m| m.base == b && m.goods == goods).map(|m| m.at);
+            let sent =
+                self.logistics.imports.iter().filter(|m| m.to == Dest::Base(b) && m.goods == goods).map(|m| m.at);
             let first = bought.chain(sent).min_by(f64::total_cmp);
             return Some(Source::Coming(first.map(|t| (t - self.hours).max(0.0))));
         }
-        if self.own_source(l, b, goods) {
+        if self.own_source(def, l, b, goods) {
             return Some(Source::Own);
         }
         let earth = l.trade.earth_time as f64;
@@ -237,7 +249,7 @@ impl Campaign {
         let short = |b: usize| {
             let lacks = self.lacking(def, b, u32::MAX);
             let n = amount(&lacks, id);
-            if n > 0.0 && !self.own_source(l, b, id) {
+            if n > 0.0 && !self.own_source(def, l, b, id) {
                 n.ceil() as u32
             } else {
                 0
@@ -269,21 +281,13 @@ impl Campaign {
 
 /// One slice: what has come from Earth is unloaded, and what the jobs lack is bought.
 pub(super) fn step(c: &mut Campaign, def: &StrategyDef, l: &LogisticsDef) {
-    let now = c.hours;
-    let (come, rest) = std::mem::take(&mut c.logistics.imports).into_iter().partition(|m: &Import| m.at <= now);
-    c.logistics.imports = rest;
-    let come: Vec<Import> = come;
-    for m in come {
-        if let Some(store) = c.logistics.base_goods.get_mut(m.base) {
-            super::logistics::add(store, &m.goods, m.amount);
-        }
-    }
+    unload_imports(c);
     if c.supplied(def).is_none() {
         return;
     }
     for b in 0..c.bases.len() {
         for (goods, n) in c.lacking(def, b, AHEAD) {
-            if c.own_source(l, b, &goods) {
+            if c.own_source(def, l, b, &goods) {
                 continue;
             }
             if l.is_resource(&goods) {
@@ -295,8 +299,25 @@ pub(super) fn step(c: &mut Campaign, def: &StrategyDef, l: &LogisticsDef) {
     }
 }
 
+/// Unloads what has come from Earth.
+pub(super) fn unload_imports(c: &mut Campaign) {
+    let now = c.hours;
+    let (come, rest) = std::mem::take(&mut c.logistics.imports).into_iter().partition(|m: &Import| m.at <= now);
+    c.logistics.imports = rest;
+    let come: Vec<Import> = come;
+    for m in come {
+        let store = match m.to {
+            Dest::Base(b) => c.logistics.base_goods.get_mut(b),
+            Dest::Facility(f) => c.logistics.facilities.get_mut(f).map(|x| &mut x.store),
+        };
+        if let Some(store) = store {
+            super::logistics::add(store, &m.goods, m.amount);
+        }
+    }
+}
+
 /// The player pays `cost` for `what`; `false`: there is not enough money.
-fn pay(c: &mut Campaign, cost: f64, what: String) -> bool {
+pub(super) fn pay(c: &mut Campaign, cost: f64, what: String) -> bool {
     if c.money < cost {
         return false;
     }
@@ -307,7 +328,7 @@ fn pay(c: &mut Campaign, cost: f64, what: String) -> bool {
 }
 
 /// Buys up to `n` of `item` from the corporations' shelves, or from Earth when none makes it.
-fn buy_parts(c: &mut Campaign, def: &StrategyDef, l: &LogisticsDef, b: usize, item: usize, n: u32) {
+pub(super) fn buy_parts(c: &mut Campaign, def: &StrategyDef, l: &LogisticsDef, b: usize, item: usize, n: u32) {
     let Some(mut plan) = c.buy_plan(def, b, item, n) else { return };
     if c.maker_of(l, item).is_some() {
         // What a maker has on its bench is waited for; the rest too, or it comes from Earth.
@@ -368,12 +389,14 @@ fn buy_raw(c: &mut Campaign, def: &StrategyDef, l: &LogisticsDef, b: usize, good
             raider: None,
             owner: Some(k),
             errand: None,
+            carrier: None,
+            waits: None,
         });
     } else if c.mine_with(l, b, goods, 0.0).is_none() && c.mine_shut(l, b, goods).is_none() {
         let cost = (l.trade.material(goods) * l.trade.earth_price * n) as f64;
         if pay(c, cost, format!("{n:.0} x {name} from Earth")) {
             let at = c.hours + l.trade.earth_time as f64;
-            c.logistics.imports.push(Import { base: b, goods: goods.to_string(), amount: n, at });
+            c.logistics.imports.push(Import { to: Dest::Base(b), goods: goods.to_string(), amount: n, at });
         }
     }
 }
@@ -499,14 +522,14 @@ mod tests {
         let ftype = l.facility_types.iter().position(|t| t.role == Role::Manufacturing).unwrap();
         let center = crate::campaign::logistics::Facility::new(ftype, c.bases[0].system, c.hours, None);
         c.logistics.facilities.push(center);
-        assert!(!c.own_source(l, 0, "ray_emitter"), "no gold and no dilithium");
+        assert!(!c.own_source(d, l, 0, "ray_emitter"), "no gold and no dilithium");
         assert!(until(&mut c, d, 25, |c| c.stock_at(0, ray) > 0), "bought instead");
         assert!(c.logistics.orders.iter().all(|o| o.goods != "ray_emitter"), "and not ordered twice");
         // (Others may have built one since.)
         let f = c.logistics.facilities.iter().rposition(|x| x.site.is_none()).unwrap();
         c.logistics.facilities[f].store = vec![("gold".into(), 10.0), ("dilithium".into(), 10.0)];
         c.logistics.facilities[f].ready_at = 0.0;
-        assert!(c.own_source(l, 0, "ray_emitter"), "with them it makes its own");
+        assert!(c.own_source(d, l, 0, "ray_emitter"), "with them it makes its own");
     }
 
     #[test]

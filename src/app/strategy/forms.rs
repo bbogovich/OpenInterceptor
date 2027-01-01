@@ -37,7 +37,7 @@ pub(super) struct ListState {
 #[derive(Debug, Clone, Default)]
 pub(super) struct Order {
     /// The list and base the quantities are for; another list or base starts a new form.
-    of: Option<(Tab, usize)>,
+    pub(super) of: Option<(Tab, usize)>,
     pub(super) lines: Vec<(Product, u32)>,
 }
 
@@ -624,6 +624,10 @@ impl StrategyScreen {
             Tab::Market => Some(OrderKind::Buy),
             Tab::Factory => Some(OrderKind::Make),
             Tab::Sell => Some(OrderKind::Sell),
+            Tab::Transfer if crate::campaign::haulage::carriers(def).is_some() => {
+                let [from, to] = self.ways(def)?;
+                Some(OrderKind::Send { from, to, by: self.ship_choice() })
+            }
             Tab::Transfer => Some(OrderKind::Transfer(self.destination(def))),
             _ => None,
         }
@@ -728,6 +732,9 @@ impl StrategyScreen {
 
     /// How many of an item the current base has in store.
     fn here(&self, def: &StrategyDef, item: usize) -> u32 {
+        if self.tab == Tab::Transfer && crate::campaign::haulage::carriers(def).is_some() {
+            return self.campaign.sendable(def, self.origin(def), item);
+        }
         self.campaign.on_hand(def, self.base, item)
     }
 
@@ -763,7 +770,7 @@ impl StrategyScreen {
                 OrderKind::Buy => "Purchase order placed",
                 OrderKind::Sell => "Sold",
                 OrderKind::Make => "Production order placed",
-                OrderKind::Transfer(_) => "Transfer on its way",
+                OrderKind::Transfer(_) | OrderKind::Send { .. } => "Transfer on its way",
             }),
             Err(e) => {
                 self.order.lines = lines;
@@ -959,6 +966,8 @@ impl StrategyScreen {
                     rows.push(Row::new("No recruits".into(), Act::None));
                 }
             }
+            Tab::Transfer if crate::campaign::haulage::carriers(def).is_some() => rows = self.origin_rows(def),
+            Tab::Shipments => rows = self.shipment_rows(def),
             // The base's store: name, quantity, the order, then the price or the size.
             Tab::Sell | Tab::Transfer => {
                 // In the order things came, then what only the supply chain brought.

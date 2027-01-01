@@ -508,6 +508,7 @@ impl Campaign {
                 .map(|m| def.modules[m.module].maintenance)
                 .sum();
             let ships: f32 = (0..self.bases.len()).filter_map(|b| self.capital(def, b)).map(|c| c.upkeep).sum();
+            let ships = ships + self.haulage_upkeep(def);
             let upkeep: f32 = self.craft.iter().map(|c| def.hulls[c.hull].upkeep).sum::<f32>() + ships;
             let salaries: f32 =
                 self.pilots.iter().filter(|p| p.state != PilotState::Dead).map(|p| Self::salary(def, p)).sum();

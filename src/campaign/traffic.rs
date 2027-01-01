@@ -7,7 +7,7 @@
 //! while the view is on.
 
 use super::outposts::FreighterFlight;
-use super::{distance, Campaign};
+use super::Campaign;
 use crate::content::strategy::StrategyDef;
 
 /// One supply ship (or convoy) under way.
@@ -42,13 +42,7 @@ impl Campaign {
         let Some(l) = &def.logistics else { return runs };
         // (What the corporations carry for themselves is not the player's.)
         for c in self.logistics.convoys.iter().filter(|c| c.owner.is_none()) {
-            let mut way = 0.0;
-            let mut last = c.pos;
-            for p in &c.route {
-                way += distance(last, *p);
-                last = *p;
-            }
-            let hours = (way / l.convoy_speed) as f64;
+            let hours = self.convoy_hours(l, c) + c.waits.map_or(0.0, |t| (t - self.hours).max(0.0));
             runs.push(SupplyRun { from: None, pos: c.pos, ahead: c.route.clone(), hours, held: c.held });
         }
         runs

@@ -36,6 +36,7 @@ pub mod debrief;
 pub mod escalation;
 pub mod fleets;
 mod flights;
+pub mod haulage;
 pub mod intel;
 pub mod labs;
 mod lanes;
@@ -51,6 +52,7 @@ pub mod reports;
 pub mod save;
 pub mod science;
 mod slots;
+mod sources;
 pub mod standings;
 mod step;
 pub mod story;
@@ -1531,7 +1533,7 @@ impl Campaign {
                 Product::Hull(_) | Product::Pilot(_) | Product::Craft(_) => None,
             })
             .sum();
-        Some(self.store_free(def, base) - inbound)
+        Some(self.store_free(def, base) - inbound - self.haul_size(def, base))
     }
 
     /// Room in a base's store for something arriving now: its capacity less what it
@@ -1765,6 +1767,7 @@ impl Campaign {
             .filter(|m| !m.wrecked)
             .map(|m| def.modules[m.module].cost as f64 * share)
             .sum::<f64>();
+        self.unpack_all(base);
         // Craft: rehoused where there is hangar room, else sold.
         let mut sold = 0;
         let mut k = 0;
@@ -1839,6 +1842,7 @@ impl Campaign {
     /// base `heir` (craft, deliveries, convoys, goods), and the indices after it move down by
     /// one. Without an heir what was bound for it is gone.
     pub(crate) fn forget_base(&mut self, base: usize, heir: Option<usize>) {
+        self.haulage_loses(logistics::Dest::Base(base));
         let after = |b: usize| if b > base { b - 1 } else { b };
         if heir.is_none() {
             while let Some(k) = self.craft.iter().position(|c| c.base == base) {
@@ -1847,7 +1851,7 @@ impl Campaign {
             self.deliveries.retain(|d| d.base != base);
             self.aliens.hunts.retain(|h| h.base != base);
             self.logistics.convoys.retain(|c| c.to != logistics::Dest::Base(base));
-            self.logistics.imports.retain(|m| m.base != base);
+            self.logistics.imports.retain(|m| m.to != logistics::Dest::Base(base));
         }
         let to_nearest = heir.map_or(0, after);
         for c in &mut self.craft {
@@ -1875,14 +1879,17 @@ impl Campaign {
             }
         }
         lg.orders.retain(|o| o.to != logistics::Dest::Base(base));
-        // (Paid for: they go where the stores went.)
-        lg.imports.iter_mut().for_each(|m| m.base = if m.base == base { to_nearest } else { after(m.base) });
+        // (What is paid for goes where the stores went.)
         let redirect = |d: &mut logistics::Dest| {
             if let logistics::Dest::Base(b) = d {
                 *b = if *b == base { to_nearest } else { after(*b) };
             }
         };
+        lg.imports.iter_mut().for_each(|m| redirect(&mut m.to));
+        lg.ships.iter_mut().for_each(|s| redirect(&mut s.home));
+        lg.barred.iter_mut().flat_map(|x| [&mut x.source, &mut x.to]).for_each(redirect);
         for o in &mut lg.orders {
+            redirect(&mut o.source);
             redirect(&mut o.to);
         }
         for cv in &mut lg.convoys {

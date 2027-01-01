@@ -129,7 +129,11 @@ impl Campaign {
             }
             Prey::Convoy(v) => match (&def.logistics, l.convoys[v].owner) {
                 (Some(d), Some(k)) => format!("the {} convoy", d.corporations[k].name),
-                _ => "the supply convoy".into(),
+                _ => match l.convoys[v].carrier {
+                    Some(super::haulage::Carrier::Own(_)) => "our supply ship".into(),
+                    Some(super::haulage::Carrier::Hired) => "the hired supply ship".into(),
+                    None => "the supply convoy".into(),
+                },
             },
             Prey::Survey(s) => {
                 let v = &l.surveys[s];
@@ -430,6 +434,7 @@ impl Campaign {
             Prey::Facility(f) => self.remove_facility(f),
             Prey::Convoy(v) => {
                 let gone = self.logistics.convoys.remove(v);
+                self.carrier_lost(gone.carrier);
                 self.logistics.stats.vessels_lost += gone.vessels;
                 self.voyage_lost(&gone);
             }
@@ -638,6 +643,8 @@ logistics: {ambush_chance: 0%, survey_attack_chance: 0%, response: {raid: band, 
                 raider: None,
                 owner: None,
                 errand: None,
+                carrier: None,
+                waits: None,
             });
         }
         run(&mut c, &d, 12.0);

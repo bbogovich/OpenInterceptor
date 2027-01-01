@@ -165,6 +165,19 @@ fn headless(options: &cli::Options) -> Option<i32> {
                 t.delivered,
                 lg.orders.len()
             );
+            // (With `logistics.carriers`.) Then what the workshops have finished.
+            if def.logistics.as_ref().is_some_and(|l| l.carriers.is_some()) {
+                println!(
+                    "  carriers: {} own ships, {} trips by own and {} by hired ships ({:.0} paid), {:.0} fuel burnt",
+                    lg.ships.len(),
+                    t.trips_own,
+                    t.trips_hired,
+                    t.hire,
+                    t.fuel
+                );
+            }
+            let open: usize = c.bases.iter().map(|b| b.jobs.iter().map(|j| j.count as usize).sum::<usize>()).sum();
+            println!("  jobs: {} units finished, {open} open", c.logistics.stats.finished);
         }
         println!(
             "  story: arcs [{}], plans [{}], aggression {:.2}, ending {ending}",

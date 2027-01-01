@@ -96,6 +96,21 @@ fn dest(d: &logistics::Dest) -> Node {
     }
 }
 
+/// Whose ship a convoy is: `own:<id>` or `hired`.
+fn carrier(k: &super::haulage::Carrier) -> Node {
+    match k {
+        super::haulage::Carrier::Own(id) => s(format!("own:{id}")),
+        super::haulage::Carrier::Hired => s("hired"),
+    }
+}
+
+fn read_carrier(t: &str) -> Option<super::haulage::Carrier> {
+    match t.split_once(':') {
+        Some(("own", id)) => id.parse().ok().map(super::haulage::Carrier::Own),
+        _ => (t == "hired").then_some(super::haulage::Carrier::Hired),
+    }
+}
+
 /// What a ship of the science stations is about.
 fn errand(e: super::science::Errand) -> Node {
     use super::science::Errand;
@@ -128,7 +143,9 @@ fn write_logistics(l: &logistics::Logistics, def: &StrategyDef) -> Node {
     // Corporations and items are written by their ids, which outlive a change of the lists.
     let corp = |k: usize| def.logistics.as_ref().and_then(|d| d.corporations.get(k)).map_or("", |c| c.id.as_str());
     let item = |i: usize| def.items[i].id.as_str();
-    map(vec![
+    // (Written only where they are used: other campaigns keep the save they had.)
+    let carriers = def.logistics.as_ref().is_some_and(|d| d.carriers.is_some());
+    let mut all = vec![
         (
             "facilities",
             seq(l
@@ -190,12 +207,30 @@ fn write_logistics(l: &logistics::Logistics, def: &StrategyDef) -> Node {
                 .orders
                 .iter()
                 .map(|o| {
-                    map(vec![
+                    let mut all = vec![
                         ("goods", s(&o.goods)),
                         ("amount", n(o.amount as f64)),
                         ("to", dest(&o.to)),
-                        ("source", n(o.source as f64)),
-                    ])
+                        // (A facility is just its number, as it was before bases could be one.)
+                        (
+                            "source",
+                            match o.source {
+                                logistics::Dest::Facility(f) => n(f as f64),
+                                logistics::Dest::Base(_) => dest(&o.source),
+                            },
+                        ),
+                    ];
+                    if carriers {
+                        use super::haulage::Means;
+                        all.extend([
+                            ("since", n(o.since)),
+                            ("by_hand", s(o.by_hand)),
+                            ("packed", s(o.packed)),
+                            ("ship", o.ship.map_or(Node::null(0), |i| n(i as f64))),
+                            ("by", o.by.map_or(Node::null(0), |b| s(if b == Means::Own { "own" } else { "hired" }))),
+                        ]);
+                    }
+                    map(all)
                 })
                 .collect()),
         ),
@@ -205,7 +240,7 @@ fn write_logistics(l: &logistics::Logistics, def: &StrategyDef) -> Node {
                 .convoys
                 .iter()
                 .map(|v| {
-                    map(vec![
+                    let mut all = vec![
                         ("cargo", store(&v.cargo)),
                         ("to", dest(&v.to)),
                         ("pos", nums(&[v.pos[0] as f64, v.pos[1] as f64])),
@@ -218,7 +253,14 @@ fn write_logistics(l: &logistics::Logistics, def: &StrategyDef) -> Node {
                         ("condition", n(v.condition as f64)),
                         ("raider", v.raider.map_or(Node::null(0), |r| n(r as f64))),
                         ("errand", v.errand.map_or(Node::null(0), errand)),
-                    ])
+                    ];
+                    if let Some(k) = &v.carrier {
+                        all.push(("carrier", carrier(k)));
+                    }
+                    if let Some(t) = v.waits {
+                        all.push(("waits", n(t)));
+                    }
+                    map(all)
                 })
                 .collect()),
         ),
@@ -302,7 +344,10 @@ fn write_logistics(l: &logistics::Logistics, def: &StrategyDef) -> Node {
             seq((l.imports.iter())
                 .map(|m| {
                     map(vec![
-                        ("base", n(m.base as f64)),
+                        match m.to {
+                            logistics::Dest::Base(b) => ("base", n(b as f64)),
+                            logistics::Dest::Facility(_) => ("to", dest(&m.to)),
+                        },
                         ("goods", s(&m.goods)),
                         ("amount", n(m.amount as f64)),
                         ("at", n(m.at)),
@@ -344,18 +389,43 @@ fn write_logistics(l: &logistics::Logistics, def: &StrategyDef) -> Node {
         ("base_goods", seq(l.base_goods.iter().map(|g| store(g)).collect())),
         ("stats", {
             let t = &l.stats;
-            nums(&[
-                t.convoys as f64,
-                t.shipped as f64,
-                t.delivered as f64,
-                t.ambushes as f64,
-                t.vessels_lost as f64,
-                t.surveys as f64,
-                t.surveys_attacked as f64,
-                t.surveys_lost as f64,
-            ])
+            nums(
+                &[
+                    t.convoys as f64,
+                    t.shipped as f64,
+                    t.delivered as f64,
+                    t.ambushes as f64,
+                    t.vessels_lost as f64,
+                    t.surveys as f64,
+                    t.surveys_attacked as f64,
+                    t.surveys_lost as f64,
+                ]
+                .into_iter()
+                .chain(
+                    carriers
+                        .then_some([t.trips_own as f64, t.trips_hired as f64, t.fuel as f64, t.hire, t.finished as f64])
+                        .into_iter()
+                        .flatten(),
+                )
+                .collect::<Vec<_>>(),
+            )
         }),
-    ])
+    ];
+    if carriers {
+        let ship = |x: &super::haulage::SupplyShip| {
+            map(vec![("id", n(x.id as f64)), ("home", dest(&x.home)), ("ready_at", n(x.ready_at))])
+        };
+        let barred = |x: &super::haulage::Barred| {
+            map(vec![("goods", s(&x.goods)), ("source", dest(&x.source)), ("to", dest(&x.to)), ("until", n(x.until))])
+        };
+        all.extend([
+            ("own_ships_only", s(l.own_ships_only)),
+            ("next_ship", n(l.next_ship as f64)),
+            ("ships", seq(l.ships.iter().map(ship).collect())),
+            ("barred", seq(l.barred.iter().map(barred).collect())),
+        ]);
+    }
+    map(all)
 }
 
 /// The story state: event counts, arcs, plans, standings, the rival's mood, the ending.
@@ -691,11 +761,25 @@ fn read_logistics(
     }
     for o in list("orders") {
         let o = Get(&o);
+        use super::haulage::Means;
+        let goods = o.str("goods").unwrap_or("");
+        let source = match o.str("source").filter(|t| t.contains(':')) {
+            Some(t) => dest_of(t)?,
+            None => logistics::Dest::Facility(num(o, "source") as usize),
+        };
         out.orders.push(logistics::Order {
-            goods: o.str("goods").unwrap_or("").into(),
-            amount: num(o, "amount") as f32,
-            to: dest_of(o.str("to").unwrap_or(""))?,
-            source: num(o, "source") as usize,
+            // (An order from before there were carriers has waited long enough: hour 0.)
+            since: num(o, "since"),
+            by_hand: o.bool("by_hand").unwrap_or(false),
+            packed: o.bool("packed").unwrap_or(false),
+            item: def.item(goods).filter(|_| !l.is_goods(goods)),
+            ship: o.num("ship").map(|i| i as u32),
+            by: match o.str("by") {
+                Some("own") => Some(Means::Own),
+                Some("hired") => Some(Means::Hired),
+                _ => None,
+            },
+            ..logistics::Order::new(goods, num(o, "amount") as f32, dest_of(o.str("to").unwrap_or(""))?, source)
         });
     }
     for v in list("convoys") {
@@ -720,6 +804,8 @@ fn read_logistics(
             condition: v.num("condition").unwrap_or(1.0),
             raider: v.num("raider").map(|r| r as u32),
             errand: v.node("errand").and_then(|n| read_errand(n, systems)),
+            carrier: v.str("carrier").and_then(read_carrier),
+            waits: v.str("waits").and_then(|t| t.parse().ok()),
         });
     }
     if let Some(x) = g.node("science").map(Get) {
@@ -740,13 +826,16 @@ fn read_logistics(
     for m in list("imports") {
         let m = Get(&m);
         out.imports.push(super::supplies::Import {
-            base: num(m, "base") as usize,
+            to: match m.str("to") {
+                Some(t) => dest_of(t)?,
+                None => logistics::Dest::Base(num(m, "base") as usize),
+            },
             goods: m.str("goods").unwrap_or("").to_string(),
             amount: num(m, "amount") as f32,
             at: num(m, "at"),
         });
     }
-    out.imports.retain(|m| m.base < bases);
+    out.imports.retain(|m| !matches!(m.to, logistics::Dest::Base(b) if b >= bases));
     for x in list("exports") {
         let x = Get(&x);
         // (One whose company or goods the packs no longer have is forgotten: it was paid for.)
@@ -786,6 +875,22 @@ fn read_logistics(
         .map(|r| r.as_seq().unwrap_or(&[]).iter().map(|x| x.as_str().and_then(|t| t.parse().ok())).collect())
         .collect();
     out.hire_escorts = g.bool("hire_escorts").unwrap_or(false);
+    out.own_ships_only = g.bool("own_ships_only").unwrap_or(false);
+    out.next_ship = num(g, "next_ship") as u32;
+    for x in list("ships") {
+        let x = Get(&x);
+        let home = dest_of(x.str("home").unwrap_or(""))?;
+        out.ships.push(super::haulage::SupplyShip { id: num(x, "id") as u32, home, ready_at: num(x, "ready_at") });
+    }
+    for x in list("barred") {
+        let x = Get(&x);
+        out.barred.push(super::haulage::Barred {
+            goods: x.str("goods").unwrap_or("").to_string(),
+            source: dest_of(x.str("source").unwrap_or(""))?,
+            to: dest_of(x.str("to").unwrap_or(""))?,
+            until: num(x, "until"),
+        });
+    }
     out.base_goods = list("base_goods").iter().map(|g| store_of(Some(g))).collect();
     // The supply totals, in a fixed order (saves from before 0.20.0 have none: zeros).
     let t = g.node("stats").map(nums_of).unwrap_or_default();
@@ -799,6 +904,11 @@ fn read_logistics(
         surveys: at(5) as u32,
         surveys_attacked: at(6) as u32,
         surveys_lost: at(7) as u32,
+        trips_own: at(8) as u32,
+        trips_hired: at(9) as u32,
+        fuel: at(10) as f32,
+        hire: at(11),
+        finished: at(12) as u32,
     };
     // (A map that has grown since: its new systems are not surveyed yet.)
     if out.surveyed.len() < systems {
@@ -809,7 +919,10 @@ fn read_logistics(
     }
     // Everything that names a facility or a system by its place in a list.
     let facility_ok = |d: &logistics::Dest| !matches!(d, logistics::Dest::Facility(f) if *f >= out.facilities.len());
-    if out.orders.iter().any(|o| o.source >= out.facilities.len() || !facility_ok(&o.to))
+    if out.orders.iter().any(|o| !facility_ok(&o.source) || !facility_ok(&o.to))
+        || out.ships.iter().any(|x| !facility_ok(&x.home))
+        || out.barred.iter().any(|x| !facility_ok(&x.source) || !facility_ok(&x.to))
+        || out.imports.iter().any(|m| !facility_ok(&m.to))
         || out.convoys.iter().any(|v| !facility_ok(&v.to))
         || out.surveys.iter().any(|v| v.system >= systems)
     {

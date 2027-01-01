@@ -26,6 +26,7 @@ pub mod aliens;
 pub mod autoresolve;
 pub mod beam_look;
 pub mod behaviour;
+pub mod carriers;
 pub mod corporations;
 pub mod cutscene;
 pub mod earliest;

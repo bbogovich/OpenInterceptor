@@ -324,6 +324,8 @@ fn ship(r: &ScienceDef, pos: [f32; 2], route: Vec<[f32; 2]>, to: usize, errand: 
         raider: None,
         owner: Some(r.corporation),
         errand: Some(errand),
+        carrier: None,
+        waits: None,
     }
 }
 

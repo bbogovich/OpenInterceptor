@@ -833,6 +833,8 @@ fn buy_material(c: &mut Campaign, def: &StrategyDef, l: &LogisticsDef, f: usize,
             raider: None,
             owner: Some(owner),
             errand: None,
+            carrier: None,
+            waits: None,
         });
     } else if !dug {
         let each = price * t.earth_price;

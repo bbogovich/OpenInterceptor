@@ -364,6 +364,8 @@ fn a_freighter_is_taken_with_all_its_cargo_and_a_poor_victim_pays_what_it_has() 
         raider: None,
         owner: Some(1),
         errand: None,
+        carrier: None,
+        waits: None,
     });
     c.logistics.firms.list[1].money = 1000.0;
     let until = c.hours + 24.0;

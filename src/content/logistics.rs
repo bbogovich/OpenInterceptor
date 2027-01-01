@@ -196,6 +196,8 @@ pub struct LogisticsDef {
     /// Companies with facilities of their own, and how they trade.
     pub corporations: Vec<super::corporations::Corporation>,
     pub trade: super::corporations::TradeRules,
+    /// `carriers:`: moving goods needs a ship, own or hired. `None`: convoys are free.
+    pub carriers: Option<super::carriers::Carriers>,
     /// `science:`: one of the corporations keeps science stations.
     pub science: Option<super::science::ScienceDef>,
 }
@@ -421,7 +423,15 @@ impl LogisticsDef {
         if let Some(g) = trade.gate.as_ref().filter(|g| !map_systems.iter().any(|(id, _)| *id == g.system)) {
             errors.push(format!("trade.earth.gate: no system '{}'", g.system));
         }
+        let carriers = lg.and_then(|g| g.node("carriers")).map(|n| {
+            // (As a convoy, where the block says nothing: see `vessels` and `cargo_capacity`.)
+            let load = num("cargo_capacity", 0.0) * num("vessels", 3.0).max(1.0);
+            let convoy = (if load > 0.0 { load } else { 1.0e9 }, num("convoy_speed", 500.0));
+            let has = |x: &str| known(x) || items.iter().any(|(id, _)| *id == x);
+            super::carriers::Carriers::parse(n, convoy, &has, errors)
+        });
         Some(LogisticsDef {
+            carriers,
             corporations,
             trade,
             science,
@@ -599,6 +609,7 @@ pub fn sections() -> Vec<super::schema::Field> {
                 f("survey_loss", Ty::Qty(Unit::Fraction), "chance an attacked survey ship is lost when not flown (50 %)"),
                 f("survey_speed", Ty::Num, "survey ship speed, map units an hour"),
                 f("convoy_speed", Ty::Num, "convoy speed, map units an hour"),
+                super::carriers::schema(),
                 f("attacks_per_day", Ty::Bool, "ambush_chance, survey_attack_chance and trade.transports.ambush_chance are for each day under way, not for a trip; a survey ship may then be caught anywhere on its way out (no)"),
                 f("ambush_mission", Ty::Name, "the mission flown when the player escorts an ambushed convoy (its cargo: role's surviving share arrives)"),
                 f(

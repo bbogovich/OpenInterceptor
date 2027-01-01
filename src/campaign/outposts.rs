@@ -17,6 +17,7 @@
 //! `system_scores` and `pool_scores`; the rules in `StrategyDef::outposts`
 //! ([`OutpostRules`]). A campaign without `outposts:` keeps all of this empty.
 
+use super::logistics::Dest;
 use super::*;
 use crate::content::strategy::OutpostRules;
 
@@ -192,10 +193,20 @@ impl Campaign {
         }
         // Raw materials from Earth: the player's, and the corporations' own.
         let Some(from) = gate else { return };
-        for m in self.logistics.imports.iter().filter(|m| m.base < self.bases.len()) {
-            let plan =
-                FlightPlan { from, base: m.base, arrive: m.at, owner: None, earth: true, site: None, sold: None };
-            self.fly(l.trade.speed, plan, || self.transport_route(def, from, m.base), out);
+        for m in &self.logistics.imports {
+            let (base, site, sys) = match m.to {
+                Dest::Base(b) if b < self.bases.len() => (b, None, None),
+                Dest::Facility(f) if f < self.logistics.facilities.len() => {
+                    (0, Some(f), Some(self.logistics.facilities[f].system))
+                }
+                _ => continue,
+            };
+            let plan = FlightPlan { from, base, arrive: m.at, owner: None, earth: true, site, sold: None };
+            let way = || match sys {
+                Some(s) => self.lane_route(def, from, s),
+                None => self.transport_route(def, from, base),
+            };
+            self.fly(l.trade.speed, plan, way, out);
         }
         for (f, x) in self.logistics.facilities.iter().enumerate() {
             for (_, _, at) in x.site.iter().flat_map(|s| &s.imports) {

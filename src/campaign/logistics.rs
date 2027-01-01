@@ -13,6 +13,9 @@
 //!    (several convoys when it is more than one can carry, `cargo_capacity`).
 //!    At launch a roll decides whether it will be ambushed, and where along its route;
 //!    there, each vessel may be lost (auto-resolved), and the surviving share arrives.
+//!    With `logistics.carriers` no convoy is free: ships are the player's own or hired, goods
+//!    come from wherever they arrive first, and [`super::haulage`] and [`super::sources`] do
+//!    what steps 1 and 4 say.
 //! 5. A **survey ship** reveals a system's deposits and which facilities suit it; a roll
 //!    at launch decides whether it is attacked. An attacked ship fights at the survey
 //!    site (the campaign's `survey_mission`, flown or auto-resolved) before it reports.
@@ -26,6 +29,7 @@
 //! The state lives in [`Logistics`] inside the campaign; [`step`] runs one slice of time.
 
 use super::corporations::{Firms, Site};
+use super::haulage::{Carrier, Means, SupplyShip};
 use super::science::Errand;
 use super::threats::Prey;
 use super::{distance, travel, Campaign, Event, Message, NoticeKind};
@@ -33,7 +37,7 @@ use crate::content::logistics::{FacilityType, LogisticsDef, Role};
 use crate::content::strategy::StrategyDef;
 
 /// Where goods go: a base or a facility (indices).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Dest {
     Base(usize),
     Facility(usize),
@@ -86,13 +90,44 @@ impl Facility {
     }
 }
 
-/// An order: `amount` of `goods` wanted at `to`, to be filled by facility `source`.
+/// An order: `amount` of `goods` wanted at `to`, to be filled by `source`: a facility, or with
+/// `logistics.carriers` a base's store too. The fields after that are only used with carriers.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Order {
     pub goods: String,
     pub amount: f32,
     pub to: Dest,
-    pub source: usize,
+    pub source: Dest,
+    /// The hour it was given.
+    pub since: f64,
+    /// By the player's own hand, not by a job or a facility that lacks something.
+    pub by_hand: bool,
+    /// The goods have been taken out of the store and wait for a ship.
+    pub packed: bool,
+    /// Which item they are, if they are nothing the supply chain knows (a gun, a prisoner).
+    pub item: Option<usize>,
+    /// The own ship that is on its way to fetch them ([`SupplyShip::id`]).
+    pub ship: Option<u32>,
+    /// The kind of ship the player chose. `None`: whichever is there first.
+    pub by: Option<Means>,
+}
+
+impl Order {
+    /// An order as a job or a facility gives it.
+    pub fn new(goods: &str, amount: f32, to: Dest, source: Dest) -> Order {
+        Order {
+            goods: goods.to_string(),
+            amount,
+            to,
+            source,
+            since: 0.0,
+            by_hand: false,
+            packed: false,
+            item: None,
+            ship: None,
+            by: None,
+        }
+    }
 }
 
 /// A supply convoy on its way.
@@ -116,6 +151,11 @@ pub struct Convoy {
     pub owner: Option<usize>,
     /// What a ship of the science stations is about ([`super::science`]).
     pub errand: Option<Errand>,
+    /// The player's own ship or a hired one (`logistics.carriers`); `None`: nobody asks. An own
+    /// ship that flies without cargo, to fetch some or to go home, is a convoy too.
+    pub carrier: Option<Carrier>,
+    /// It lies at its destination and cannot unload: the hour it tries again.
+    pub waits: Option<f64>,
 }
 
 /// A survey ship on its way.
@@ -163,6 +203,14 @@ pub struct LogisticsStats {
     pub surveys: u32,
     pub surveys_attacked: u32,
     pub surveys_lost: u32,
+    /// With `logistics.carriers`: trips with cargo by own and by hired ships, the fuel burnt and
+    /// the money paid for hiring.
+    pub trips_own: u32,
+    pub trips_hired: u32,
+    pub fuel: f32,
+    pub hire: f64,
+    /// Units the workshops have finished (saved only with carriers).
+    pub finished: u32,
 }
 
 /// The logistics state of a campaign.
@@ -181,6 +229,13 @@ pub struct Logistics {
     pub stats: LogisticsStats,
     /// The standing order: convoys that leave hire an escort while there is money for it.
     pub hire_escorts: bool,
+    /// The other one: automatic orders wait for a supply ship of the player's own and hire none.
+    pub own_ships_only: bool,
+    /// The player's supply ships (`logistics.carriers`).
+    pub ships: Vec<SupplyShip>,
+    pub next_ship: u32,
+    /// Automatic orders that the player has cancelled.
+    pub barred: Vec<super::haulage::Barred>,
     /// The corporations' money and what is in demand.
     pub firms: Firms,
     /// Raw materials for the workshops, on their way from Earth.
@@ -217,7 +272,7 @@ pub(super) fn add(store: &mut Vec<(String, f32)>, goods: &str, n: f32) {
     store.retain(|(_, a)| *a > 1e-4);
 }
 
-fn total(store: &[(String, f32)]) -> f32 {
+pub(super) fn total(store: &[(String, f32)]) -> f32 {
     store.iter().map(|(_, a)| a).sum()
 }
 
@@ -261,7 +316,7 @@ impl Campaign {
 
     /// Uses up `n` of `goods` at base `b`: first what the supply chain brought, then whole
     /// items from the store, whose unused part joins the goods.
-    fn use_goods(&mut self, def: &StrategyDef, b: usize, goods: &str, n: f32) {
+    pub(super) fn use_goods(&mut self, def: &StrategyDef, b: usize, goods: &str, n: f32) {
         let brought = amount(&self.logistics.base_goods[b], goods);
         let short = (n - brought).max(0.0);
         let whole = short.ceil();
@@ -271,7 +326,7 @@ impl Campaign {
         add(&mut self.logistics.base_goods[b], goods, whole - n);
     }
 
-    fn dest_system(&self, d: Dest) -> usize {
+    pub fn dest_system(&self, d: Dest) -> usize {
         match d {
             Dest::Base(b) => self.bases[b].system,
             Dest::Facility(f) => self.logistics.facilities[f].system,
@@ -339,7 +394,9 @@ impl Campaign {
         let ordered: f32 = self.logistics.orders.iter().filter(|o| o.to == to).map(|o| o.amount).sum();
         let shipping: f32 = self.logistics.convoys.iter().filter(|v| v.to == to).map(|v| total(&v.cargo)).sum();
         let making: f32 = fac.lines.iter().map(|x| l.recipes[x.recipe].output).sum();
-        l.facility_types[fac.ftype].storage - total(&fac.store) - ordered - shipping - making
+        // (What is packed can still be unpacked: its place is kept.)
+        let packed: f32 = self.logistics.orders.iter().filter(|o| o.packed && o.source == to).map(|o| o.amount).sum();
+        l.facility_types[fac.ftype].storage - total(&fac.store) - ordered - shipping - making - packed
     }
 
     /// Makes sure `amount` of `goods` is ordered for `to` (adding to an open order). A
@@ -363,7 +420,7 @@ impl Campaign {
                 let store = l.facility_types[self.logistics.facilities[source].ftype].storage;
                 short = short.min((store * ORDER_PART).max(1.0));
             }
-            self.logistics.orders.push(Order { goods: goods.to_string(), amount: short, to, source });
+            self.logistics.orders.push(Order::new(goods, short, to, Dest::Facility(source)));
         }
     }
 
@@ -650,12 +707,20 @@ pub fn step(c: &mut Campaign, def: &StrategyDef, dt: f64, events: &mut Vec<Event
     c.logistics.base_goods.resize(c.bases.len(), Vec::new());
     announce_finished(c, l, now, dt, events);
     roll_strikes(c, def, l, now, dtf, events);
-    order_components(c, def, l);
-    super::supplies::step(c, def, l);
+    if l.carriers.is_some() {
+        super::supplies::unload_imports(c);
+        super::sources::order_parts(c, def, l);
+    } else {
+        order_components(c, def, l);
+        super::supplies::step(c, def, l);
+    }
     work_facilities(c, def, l, dtf, events);
     super::corporations::step(c, def, l, dt, events);
     super::science::step(c, def, events);
-    dispatch_convoys(c, def, l);
+    match &l.carriers {
+        Some(k) => super::haulage::dispatch(c, def, l, k, events),
+        None => dispatch_convoys(c, def, l),
+    }
     move_convoys(c, def, l, dtf, events);
     start_jobs_with_parts(c, def);
     move_surveys(c, def, l, dtf, events);
@@ -717,14 +782,14 @@ fn roll_strikes(c: &mut Campaign, def: &StrategyDef, l: &LogisticsDef, now: f64,
 }
 
 /// The largest part of its supplier's storage that one order of a base asks for.
-const ORDER_PART: f32 = 1.0 / 8.0;
+pub(super) const ORDER_PART: f32 = 1.0 / 8.0;
 
 /// Less than this of anything is not worth a convoy.
-const CRUMB: f32 = 0.01;
+pub(super) const CRUMB: f32 = 0.01;
 
 /// How much of a mine's store each of its `deposits` may fill. With one store for all, the
 /// deposit nobody orders from would fill it, and leave no room to dig what is wanted.
-fn share(ft: &FacilityType, deposits: usize) -> f32 {
+pub(super) fn share(ft: &FacilityType, deposits: usize) -> f32 {
     ft.storage / deposits.max(1) as f32
 }
 
@@ -742,7 +807,7 @@ fn order_components(c: &mut Campaign, def: &StrategyDef, l: &LogisticsDef) {
         for (product, count) in units {
             for (goods, n) in super::parts_of(def, product) {
                 // (Else the corporations send it: `supplies`.)
-                if c.supplied(def).is_some() && !c.own_source(l, b, goods) {
+                if c.supplied(def).is_some() && !c.own_source(def, l, b, goods) {
                     continue;
                 }
                 add(&mut needs, goods, n * count as f32);
@@ -766,7 +831,7 @@ fn work_facilities(c: &mut Campaign, def: &StrategyDef, l: &LogisticsDef, dtf: f
             // (A corporation's factory works for itself: `corporations`.)
             // (And the science stations work for science.)
             Role::Manufacturing | Role::Research if c.owner_of(f).is_some() => {}
-            Role::Manufacturing => manufacture(c, l, f, ft, dtf),
+            Role::Manufacturing => manufacture(c, def, l, f, ft, dtf),
             Role::Research => station_work(c, def, l, f, ft, dtf, events),
         }
     }
@@ -777,7 +842,10 @@ fn mine(c: &mut Campaign, l: &LogisticsDef, f: usize, ft: &FacilityType, dtf: f3
     let sys = c.logistics.facilities[f].system;
     for (k, d) in l.systems[sys].deposits.iter().enumerate() {
         let full = share(ft, l.systems[sys].deposits.len());
-        let room = (full - amount(&c.logistics.facilities[f].store, &d.resource)).max(0.0);
+        // (What is packed for a ship may come back: it still counts.)
+        let here = |o: &&Order| o.packed && o.source == Dest::Facility(f) && o.goods == d.resource;
+        let packed: f32 = c.logistics.orders.iter().filter(here).map(|o| o.amount).sum();
+        let room = (full - amount(&c.logistics.facilities[f].store, &d.resource) - packed).max(0.0);
         let left = c.logistics.reserves[sys][k].unwrap_or(f32::MAX);
         let got = (d.rate / 24.0 * dtf).min(room).min(left);
         if got > 0.0 {
@@ -791,7 +859,7 @@ fn mine(c: &mut Campaign, l: &LogisticsDef, f: usize, ft: &FacilityType, dtf: f3
 
 /// A manufacturing center runs its lines, then makes (or orders inputs for) what its
 /// orders are short of.
-fn manufacture(c: &mut Campaign, l: &LogisticsDef, f: usize, ft: &FacilityType, dtf: f32) {
+fn manufacture(c: &mut Campaign, def: &StrategyDef, l: &LogisticsDef, f: usize, ft: &FacilityType, dtf: f32) {
     // Running lines.
     let mut done = Vec::new();
     for line in &mut c.logistics.facilities[f].lines {
@@ -806,8 +874,9 @@ fn manufacture(c: &mut Campaign, l: &LogisticsDef, f: usize, ft: &FacilityType, 
         add(&mut c.logistics.facilities[f].store, &rc.component, rc.output);
     }
     // For each order it must fill: make what is short.
+    let mine = |o: &&Order| o.source == Dest::Facility(f) && !o.packed;
     let wanted: Vec<(String, f32)> =
-        c.logistics.orders.iter().filter(|o| o.source == f).map(|o| (o.goods.clone(), o.amount)).collect();
+        c.logistics.orders.iter().filter(mine).map(|o| (o.goods.clone(), o.amount)).collect();
     for (goods, n) in wanted {
         let Some(rc) = l.recipe_for(&goods) else { continue };
         let r = l.recipes.iter().position(|x| x.id == rc.id).expect("found above");
@@ -826,6 +895,13 @@ fn manufacture(c: &mut Campaign, l: &LogisticsDef, f: usize, ft: &FacilityType, 
                 add(&mut c.logistics.facilities[f].store, g, -a);
             }
             c.logistics.facilities[f].lines.push(Line { recipe: r, hours_left: rc.hours });
+        } else if l.carriers.is_some() {
+            // Ships cost something: all that the order still takes comes at once.
+            let short = n - amount(&c.logistics.facilities[f].store, &goods) - making;
+            let runs = (short / rc.output).ceil().max(1.0);
+            for (g, a) in &rc.inputs {
+                super::sources::fetch(c, def, l, g, a * runs, f);
+            }
         } else if !ready {
             for (g, a) in rc.inputs.clone() {
                 let have = amount(&c.logistics.facilities[f].store, &g) + inbound(c, Dest::Facility(f), &g);
@@ -862,6 +938,10 @@ fn station_work(
             c.logistics.facilities[f].project = Some((topic, true));
         } else {
             for (g, a) in st.start_cost {
+                if l.carriers.is_some() {
+                    super::sources::fetch(c, def, l, &g, a, f);
+                    continue;
+                }
                 let have = amount(&c.logistics.facilities[f].store, &g) + inbound(c, Dest::Facility(f), &g);
                 c.want(l, &g, a - have, Dest::Facility(f));
             }
@@ -888,10 +968,15 @@ fn dispatch_convoys(c: &mut Campaign, def: &StrategyDef, l: &LogisticsDef) {
     let mut k = 0;
     while k < c.logistics.orders.len() {
         let mut o = c.logistics.orders[k].clone();
-        let have = amount(&c.logistics.facilities[o.source].store, &o.goods);
+        // (Without carriers only facilities fill orders.)
+        let Dest::Facility(source) = o.source else {
+            c.logistics.orders.remove(k);
+            continue;
+        };
+        let have = amount(&c.logistics.facilities[source].store, &o.goods);
         // What the mine will never have more of leaves now. The rest is ordered anew, from
         // whoever can deliver it then.
-        if have < o.amount && c.dug_out(l, o.source, &o.goods) {
+        if have < o.amount && c.dug_out(l, source, &o.goods) {
             o.amount = have;
             if have <= CRUMB {
                 c.logistics.orders.remove(k);
@@ -899,61 +984,70 @@ fn dispatch_convoys(c: &mut Campaign, def: &StrategyDef, l: &LogisticsDef) {
             }
         }
         if have + 1e-4 >= o.amount {
-            add(&mut c.logistics.facilities[o.source].store, &o.goods, -o.amount);
-            let from = c.logistics.facilities[o.source].system;
+            add(&mut c.logistics.facilities[source].store, &o.goods, -o.amount);
+            let from = c.logistics.facilities[source].system;
             let to = c.dest_system(o.to);
             // (A company's ships know its ways.)
-            let route = match c.logistics.facilities[o.source].site {
+            let route = match c.logistics.facilities[source].site {
                 None => c.own_route(def, from, to),
                 Some(_) => c.lane_route(def, from, to),
-            };
-            let length: f32 = {
-                let mut p = c.systems[from].pos;
-                route
-                    .iter()
-                    .map(|q| {
-                        let d = distance(p, *q);
-                        p = *q;
-                        d
-                    })
-                    .sum()
             };
             let mut left = o.amount;
             while left > 1e-4 {
                 let load = left.min(per_convoy);
                 left -= load;
-                // Each convoy rolls its own ambush, at its own point on the route.
-                let chance = l.attack_chance(l.ambush_chance, length / l.convoy_speed);
-                let later = l.attacks_on_the_way();
-                let ambush_in = (c.roll() < chance && (later || !c.calm(def))).then(|| c.roll() * length);
-                if ambush_in.is_some() && !later {
-                    c.alarmed();
-                }
-                // The standing order hires an escort for each convoy that can be paid for.
-                let fee = l.escort_fee.filter(|f| c.logistics.hire_escorts && c.money >= *f as f64);
-                c.money -= fee.unwrap_or(0.0) as f64;
-                c.logistics.convoys.push(Convoy {
-                    cargo: vec![(o.goods.clone(), load)],
-                    to: o.to,
-                    pos: c.systems[from].pos,
-                    route: route.clone(),
-                    vessels: l.vessels,
-                    ambush_in,
-                    held: false,
-                    escorted: fee.is_some(),
-                    condition: 1.0,
-                    raider: None,
-                    owner: None,
-                    errand: None,
-                });
-                c.logistics.stats.convoys += 1;
-                c.logistics.stats.shipped += load;
+                let (cargo, at) = (vec![(o.goods.clone(), load)], c.systems[from].pos);
+                send_convoy(c, def, l, Leaving { cargo, to: o.to, at, route: route.clone(), carrier: None });
             }
             c.logistics.orders.remove(k);
         } else {
             k += 1;
         }
     }
+}
+
+/// A convoy about to leave.
+pub(super) struct Leaving {
+    pub cargo: Vec<(String, f32)>,
+    pub to: Dest,
+    pub at: [f32; 2],
+    pub route: Vec<[f32; 2]>,
+    pub carrier: Option<Carrier>,
+}
+
+/// Sends a convoy off with its cargo: it rolls its own ambush, at its own point on the route, and
+/// takes an escort along if the standing order says so.
+pub(super) fn send_convoy(c: &mut Campaign, def: &StrategyDef, l: &LogisticsDef, v: Leaving) {
+    let Leaving { cargo, to, at, route, carrier } = v;
+    let length = super::lanes::length(at, route.iter().copied());
+    let chance = l.attack_chance(l.ambush_chance, length / super::haulage::speed(l, carrier));
+    let later = l.attacks_on_the_way();
+    let ambush_in = (c.roll() < chance && (later || !c.calm(def))).then(|| c.roll() * length);
+    if ambush_in.is_some() && !later {
+        c.alarmed();
+    }
+    // The standing order hires an escort for each convoy that can be paid for.
+    let fee = l.escort_fee.filter(|f| c.logistics.hire_escorts && c.money >= *f as f64);
+    c.money -= fee.unwrap_or(0.0) as f64;
+    c.logistics.stats.convoys += 1;
+    c.logistics.stats.shipped += total(&cargo);
+    c.logistics.convoys.push(Convoy {
+        cargo,
+        to,
+        pos: at,
+        route,
+        // (A supply ship of one's own is one ship: it gets through or it does not.)
+        vessels: if matches!(carrier, Some(Carrier::Own(_))) { 1 } else { l.vessels },
+        ambush_in,
+        held: false,
+        escorted: fee.is_some(),
+        condition: 1.0,
+        raider: None,
+        owner: None,
+        errand: None,
+        carrier,
+        waits: None,
+    });
 }
 
 /// What a hired escort leaves of an ambush's danger: 1 without one.
@@ -968,6 +1062,9 @@ pub(super) fn hired_factor(l: &LogisticsDef, escorted: bool) -> f32 {
 /// Moves the convoys along, then unloads those that arrived.
 fn move_convoys(c: &mut Campaign, def: &StrategyDef, l: &LogisticsDef, dtf: f32, events: &mut Vec<Event>) {
     // 4. Convoys travel; ambushes; deliveries.
+    if l.carriers.is_some() {
+        super::haulage::reroute(c, def, l);
+    }
     let mut arrived = Vec::new();
     for v in 0..c.logistics.convoys.len() {
         if advance_convoy(c, def, l, v, dtf, events) {
@@ -984,6 +1081,10 @@ fn move_convoys(c: &mut Campaign, def: &StrategyDef, l: &LogisticsDef, dtf: f32,
                 Errand::Parts if s.ship_lost => s.parts[1] += 1,
                 _ => {}
             }
+            continue;
+        }
+        if l.carriers.is_some() && c.bound_for_player(&cv) {
+            super::haulage::arrive(c, def, l, cv, events);
             continue;
         }
         let share = cv.vessels as f32 / l.vessels as f32;
@@ -1012,10 +1113,10 @@ fn advance_convoy(
 ) -> bool {
     let now = c.hours;
     // (With regular freight the companies' own ships carry it, at their pace.)
-    let speed = l.speed_of(&c.logistics.convoys[v].owner);
+    let speed = super::haulage::pace(l, &c.logistics.convoys[v]);
     let step = speed * dtf;
     let cv = &mut c.logistics.convoys[v];
-    if cv.held {
+    if cv.held || cv.waits.is_some_and(|t| now < t) {
         return false;
     }
     // A research ship at the system it was sent to works there for a while.
@@ -1097,12 +1198,17 @@ fn advance_convoy(
             let cv = &mut c.logistics.convoys[v];
             cv.vessels -= lost;
             c.logistics.stats.vessels_lost += lost;
+            // (Nothing is left to fly on: it is taken off the map as if it had arrived.)
+            let nothing_left = cv.vessels == 0 && cv.carrier.is_some();
             let cv = &c.logistics.convoys[v];
             let what =
                 cv.cargo.iter().map(|(g, a)| format!("{a:.0} {}", l.goods_name(g))).collect::<Vec<_>>().join(", ");
             let t = format!("Supply convoy ({what}) ambushed: {lost} of {n} vessels lost");
             c.messages.push(Message { hour: now, text: t.clone(), kind: Default::default() });
             events.push(Event::Notice(t, NoticeKind::Damage));
+            if nothing_left {
+                return true;
+            }
         }
     }
     at_end
@@ -1355,6 +1461,9 @@ impl Campaign {
         if f >= self.logistics.facilities.len() {
             return;
         }
+        // What a ship carries there, or was to fetch there, is seen to first, while the places in
+        // the list still mean what they meant.
+        self.haulage_loses(Dest::Facility(f));
         self.logistics.facilities.remove(f);
         self.removed_facilities.push(f);
         let shift = |d: &mut Dest| {
@@ -1364,17 +1473,19 @@ impl Campaign {
                 }
             }
         };
-        self.logistics.orders.retain(|o| o.source != f && o.to != Dest::Facility(f));
+        self.logistics.orders.retain(|o| o.source != Dest::Facility(f) && o.to != Dest::Facility(f));
         for o in &mut self.logistics.orders {
-            if o.source > f {
-                o.source -= 1;
-            }
+            shift(&mut o.source);
             shift(&mut o.to);
         }
         self.logistics.convoys.retain(|c| c.to != Dest::Facility(f));
         for c in &mut self.logistics.convoys {
             shift(&mut c.to);
         }
+        self.logistics.imports.retain(|m| m.to != Dest::Facility(f));
+        self.logistics.imports.iter_mut().for_each(|m| shift(&mut m.to));
+        self.logistics.ships.iter_mut().for_each(|x| shift(&mut x.home));
+        self.logistics.barred.iter_mut().flat_map(|x| [&mut x.source, &mut x.to]).for_each(shift);
     }
 
     /// The system of the player's base fewest lane jumps from system `s` (ties, and
@@ -1461,6 +1572,10 @@ impl Campaign {
                 }
                 let cv = &mut self.logistics.convoys[convoy];
                 cv.vessels -= lost;
+                if cv.vessels == 0 && cv.carrier.is_some() {
+                    // Its way ends here: the next slice takes it off the map.
+                    cv.route.clear();
+                }
                 self.logistics.stats.vessels_lost += lost;
                 format!("The convoy fought through alone: {lost} of {n} vessels lost")
             }
@@ -1544,6 +1659,19 @@ pub fn autoplay_day(c: &mut Campaign, def: &StrategyDef) {
         }
         if let Some(t) = (0..def.research.len()).find(|&t| l.station_topics[t].is_some() && !c.known[t]) {
             let _ = c.start_station_research(def, f, t);
+        }
+    }
+    // Every mine and center gets a supply ship of its own, once it stands.
+    if let Some(own) = l.carriers.as_ref().and_then(|k| k.own.as_ref()) {
+        let homes = (0..c.logistics.facilities.len()).filter(|&f| {
+            let x = &c.logistics.facilities[f];
+            let needs = l.facility_types[x.ftype].role != Role::Research;
+            needs && x.site.is_none() && x.ready_at <= c.hours
+        });
+        let without = |d: &Dest| !c.logistics.ships.iter().any(|s| s.home == *d);
+        let next = homes.map(Dest::Facility).find(without);
+        if let Some(home) = next.filter(|_| c.money > own.price as f64 + 500_000.0) {
+            let _ = c.buy_supply_ship(def, home);
         }
     }
     // Demand: one hull (the cheapest that needs components) waiting at the first base.
@@ -1713,6 +1841,8 @@ logistics: {vessels: 4, ambush_chance: 0%, survey_attack_chance: 0%, survey_spee
             raider: None,
             owner: None,
             errand: None,
+            carrier: None,
+            waits: None,
         });
         let runs = c.supply_traffic(&d, &[]);
         assert_eq!((runs.len(), &runs[0].ahead), (1, &route));
@@ -1772,13 +1902,13 @@ logistics: {vessels: 4, ambush_chance: 0%, survey_attack_chance: 0%, survey_spee
         run(&mut c, &d, 2.0);
         c.build_facility(&d, 0, 1).unwrap();
         c.build_facility(&d, 1, 0).unwrap();
-        c.logistics.orders.push(Order { goods: "iron".into(), amount: 5.0, to: Dest::Facility(1), source: 0 });
-        c.logistics.orders.push(Order { goods: "iron".into(), amount: 5.0, to: Dest::Base(0), source: 1 });
+        c.logistics.orders.push(Order::new("iron", 5.0, Dest::Facility(1), Dest::Facility(0)));
+        c.logistics.orders.push(Order::new("iron", 5.0, Dest::Base(0), Dest::Facility(1)));
         let lost = d.logistics.as_ref().unwrap().facility_types[0].id.clone();
         c.mission_result(&d, "lose", &[format!("lose({lost})")], 0);
         assert_eq!(c.logistics.facilities.len(), 1);
         assert_eq!(c.logistics.orders.len(), 1, "the lost facility's own orders went with it");
-        assert_eq!(c.logistics.orders[0].source, 0, "the other facility's index moved down");
+        assert_eq!(c.logistics.orders[0].source, Dest::Facility(0), "the other facility's index moved down");
         assert!(c.notices.iter().any(|n| n.contains("lost")), "{:?}", c.notices);
     }
 
@@ -1865,7 +1995,7 @@ logistics: {vessels: 4, ambush_chance: 0%, survey_attack_chance: 0%, survey_spee
             c.set_hire_escorts(&d, hire).unwrap();
             c.money = money;
             c.logistics.facilities[0].store = vec![("ore".into(), 5.0)];
-            c.logistics.orders.push(Order { goods: "ore".into(), amount: 5.0, to: Dest::Base(0), source: 0 });
+            c.logistics.orders.push(Order::new("ore", 5.0, Dest::Base(0), Dest::Facility(0)));
             dispatch_convoys(&mut c, &d, l);
             let paid = money - c.money;
             let escorted = c.logistics.convoys[0].escorted;
@@ -1962,7 +2092,7 @@ logistics: {vessels: 4, ambush_chance: 0%, survey_attack_chance: 0%, survey_spee
         let store = &c.logistics.facilities[0].store;
         assert!((amount(store, "gold") - 200.0).abs() < 0.1, "half the store, and no more: {store:?}");
         assert!(amount(store, "iron") > 1.0, "the slow one is still dug");
-        c.logistics.orders.push(Order { goods: "iron".into(), amount: 30.0, to: Dest::Base(0), source: 0 });
+        c.logistics.orders.push(Order::new("iron", 30.0, Dest::Base(0), Dest::Facility(0)));
         run(&mut c, &d, 24.0 * 5.0);
         assert!(c.logistics.orders.is_empty(), "nothing waits for iron that will never be dug");
         let got = amount(&c.logistics.base_goods[0], "iron");
@@ -1998,7 +2128,7 @@ logistics: {vessels: 4, ambush_chance: 0%, survey_attack_chance: 0%, survey_spee
         run(&mut c, &d, 11.0);
         // Stock the mine by hand and order from it (no hull job: nothing else moves).
         c.logistics.facilities[0].store = vec![("iron".into(), 10.0)];
-        c.logistics.orders.push(Order { goods: "iron".into(), amount: 10.0, to: Dest::Base(0), source: 0 });
+        c.logistics.orders.push(Order::new("iron", 10.0, Dest::Base(0), Dest::Facility(0)));
         c.advance(&d, 0.1);
         let loads: Vec<f32> = c.logistics.convoys.iter().map(|v| v.cargo[0].1).collect();
         assert_eq!(loads, vec![4.0, 4.0, 2.0], "split at the capacity");

@@ -49,15 +49,21 @@ impl Campaign {
         }
     }
 
+    /// The cells free at base `base` for the prisoner `item`. `None`: it is no prisoner, or they
+    /// need no cells.
+    pub(super) fn free_cells(&self, def: &StrategyDef, base: usize, item: usize) -> Option<u32> {
+        let rules = def.captures.as_ref()?;
+        let is_prisoner = |i: usize| rules.craft.iter().any(|(_, _, crew)| crew.as_ref() == Some(&def.items[i].id));
+        let cells = rules.cells.as_ref().filter(|_| is_prisoner(item))?;
+        let held: u32 = self.bases[base].stock.iter().filter(|(i, _)| is_prisoner(*i)).map(|(_, k)| k).sum();
+        Some((self.effect(def, base, cells).max(0.0) as u32).saturating_sub(held))
+    }
+
     /// Of `n` of an item that come to base `base`, how many can stay. Goods all do. Prisoners
     /// need a cell each (`captures.cells`, an effect of the base's modules): for those without
     /// one there is a line in the account of the battle, and no more is said about it.
     pub(super) fn take_in(&mut self, def: &StrategyDef, base: usize, item: usize, n: u32) -> u32 {
-        let Some(rules) = &def.captures else { return n };
-        let is_prisoner = |i: usize| rules.craft.iter().any(|(_, _, crew)| *crew == Some(def.items[i].id.clone()));
-        let Some(cells) = rules.cells.as_ref().filter(|_| is_prisoner(item)) else { return n };
-        let held: u32 = self.bases[base].stock.iter().filter(|(i, _)| is_prisoner(*i)).map(|(_, k)| k).sum();
-        let free = (self.effect(def, base, cells).max(0.0) as u32).saturating_sub(held);
+        let (Some(rules), Some(free)) = (&def.captures, self.free_cells(def, base, item)) else { return n };
         let kept = n.min(free);
         match n - kept {
             0 => {}

@@ -13,6 +13,8 @@
 //! keeps the fitted items without gaps, so emptying a point moves later items of the same
 //! kind up one.
 
+use super::haulage::Means;
+use super::logistics::Dest;
 use super::{Campaign, Delivery, Product, QUEUED};
 use crate::content::strategy::StrategyDef;
 
@@ -24,6 +26,13 @@ pub enum OrderKind {
     Make,
     /// To this base (an index into `Campaign::bases`).
     Transfer(usize),
+    /// With `logistics.carriers`: from any place of the player's to any other, by whichever ship
+    /// is there first or by the kind asked for.
+    Send {
+        from: Dest,
+        to: Dest,
+        by: Option<Means>,
+    },
 }
 
 impl Campaign {
@@ -56,6 +65,7 @@ impl Campaign {
                 (OrderKind::Sell, Product::Item(i)) => self.sell(def, base, i, count),
                 (OrderKind::Sell, Product::Craft(k)) => self.sell_craft(def, k),
                 (OrderKind::Transfer(to), Product::Item(i)) => self.transfer(def, base, to, i, count),
+                (OrderKind::Send { from, to, by }, Product::Item(i)) => self.send(def, [from, to], i, count, by),
                 _ => Err("only items in store can be sold or transferred".into()),
             };
             if let Err(e) = done {
@@ -127,6 +137,9 @@ impl Campaign {
     ) -> Result<(), String> {
         if from == to || to >= self.bases.len() {
             return Err("choose another base to send it to".into());
+        }
+        if super::haulage::carriers(def).is_some() {
+            return self.send(def, [Dest::Base(from), Dest::Base(to)], item, count, None);
         }
         if self.bases[from].ship.is_some() || self.bases[to].ship.is_some() {
             return self.load(def, from, to, item, count);
