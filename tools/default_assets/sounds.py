@@ -258,6 +258,31 @@ def superlaser():
     return fade_out(out, 0.4)
 
 
+def portal_collapse():
+    """A door the size of a town falls shut: everything is drawn in, a rising rush and a wail that
+    climbs with it, then a blow so deep that it is felt, and its echo rolling away."""
+    T, shut = 5.0, 0.55
+    rng = random.Random(58)
+    wail, second, sub, ring = Phase(), Phase(), Phase(), Phase()
+    rush, roll = LowPass(), LowPass()
+    out = []
+    for i in range(n_samples(T)):
+        t = i / RATE
+        noise = rng.random() * 2 - 1
+        if t < shut:
+            k = t / shut
+            drawn = rush(noise, 300 + 6000 * k * k) * k * k
+            high = sine(wail.step(180 + 1500 * k * k)) + 0.6 * sine(second.step(183 + 1540 * k * k))
+            out.append(0.8 * drawn + 0.3 * high * k)
+        else:
+            a = t - shut
+            blow = sine(sub.step(26 + 60 * math.exp(-a * 5))) * math.exp(-a * 0.9)
+            crack = rush(noise, 200 + 7000 * math.exp(-a * 7)) * math.exp(-a * 2.2)
+            far = roll(noise, 160) * 2.2 * math.exp(-a * 0.8) * (0.7 + 0.3 * sine(ring.step(3.1)))
+            out.append(1.1 * blow + 0.9 * crack + far)
+    return fade_out(out, 0.5)
+
+
 def boom(T, seed, depth, bursts):
     """An explosion: low-passed noise whose cutoff falls as it decays, a sinking sub-bass
     thump, and extra bursts at the given times."""
@@ -624,7 +649,7 @@ SOUNDS = [
     ("radio_taunt", radio_taunt), ("radio_answer", radio_answer),
     ("radio_static", radio_static),
     ("mission_win", mission_win), ("mission_fail", mission_fail),
-    ("plasma_bolt", plasma_bolt), ("jump_alarm", jump_alarm), ("superlaser", superlaser),
+    ("plasma_bolt", plasma_bolt), ("jump_alarm", jump_alarm), ("superlaser", superlaser), ("portal_collapse", portal_collapse),
 ]
 
 

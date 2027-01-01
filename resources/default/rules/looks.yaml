@@ -11,6 +11,41 @@ effects:
   explosion_station: {size: 1.6, duration: 4s, color: [1, 0.75, 0.4], shockwave: true}
 
 debris:
+  gateway_station:
+    pieces: [models/gateway_station_debris1.obj, models/gateway_station_debris2.obj, models/gateway_station_debris3.obj, models/gateway_station_debris4.obj, models/gateway_station_debris5.obj, models/gateway_station_debris6.obj]
+    pick: [5, 6]
+    speed: [10, 50]
+    spin: [2, 15]
+    life: 60s
+    chunks: {models: [models/chunk1.obj, models/chunk2.obj, models/chunk3.obj], count: 16, speed: [20, 90]}
+  gateway_base:
+    pieces: [models/gateway_base_debris1.obj, models/gateway_base_debris2.obj, models/gateway_base_debris3.obj, models/gateway_base_debris4.obj, models/gateway_base_debris5.obj]
+    pick: [4, 5]
+    speed: [10, 50]
+    spin: [2, 15]
+    life: 60s
+    chunks: {models: [models/chunk1.obj, models/chunk2.obj, models/chunk3.obj], count: 16, speed: [20, 90]}
+  gateway_coil1:
+    pieces: [models/gateway_coil1_debris1.obj, models/gateway_coil1_debris2.obj, models/gateway_coil1_debris3.obj, models/gateway_coil1_debris4.obj]
+    pick: [4, 4]
+    speed: [10, 50]
+    spin: [2, 15]
+    life: 60s
+    chunks: {models: [models/chunk1.obj, models/chunk2.obj, models/chunk3.obj], count: 16, speed: [20, 90]}
+  gateway_coil2:
+    pieces: [models/gateway_coil2_debris1.obj, models/gateway_coil2_debris2.obj, models/gateway_coil2_debris3.obj, models/gateway_coil2_debris4.obj]
+    pick: [4, 4]
+    speed: [10, 50]
+    spin: [2, 15]
+    life: 60s
+    chunks: {models: [models/chunk1.obj, models/chunk2.obj, models/chunk3.obj], count: 16, speed: [20, 90]}
+  gateway_coil3:
+    pieces: [models/gateway_coil3_debris1.obj, models/gateway_coil3_debris2.obj, models/gateway_coil3_debris3.obj, models/gateway_coil3_debris4.obj]
+    pick: [4, 4]
+    speed: [10, 50]
+    spin: [2, 15]
+    life: 60s
+    chunks: {models: [models/chunk1.obj, models/chunk2.obj, models/chunk3.obj], count: 16, speed: [20, 90]}
   visitor_triangle:
     pieces: [models/visitor_triangle_debris1.obj, models/visitor_triangle_debris2.obj, models/visitor_triangle_debris3.obj, models/visitor_triangle_debris4.obj]
     pick: [3, 4]
@@ -560,6 +595,32 @@ debris:
     chunks: {models: [models/chunk2.obj, models/chunk3.obj], count: 4, speed: [40, 120]}
 
 modelsets:
+  gateway_station:
+    intact: models/gateway_station.obj
+    damage:
+      - {below: 66%, textures: {senate_hull: textures/senate_hull_scorched.png}}
+      - {below: 33%, textures: {senate_hull: textures/senate_hull_burnt.png}}
+    debris: gateway_station
+    destroyed_effect: explosion_station
+  gateway_base:
+    intact: models/gateway_base.obj
+    damage:
+      - {below: 66%, textures: {senate_hull: textures/senate_hull_scorched.png}}
+      - {below: 33%, textures: {senate_hull: textures/senate_hull_burnt.png}}
+    debris: gateway_base
+    destroyed_effect: explosion_station
+  gateway_coil1:
+    intact: models/gateway_coil1.obj
+    debris: gateway_coil1
+    destroyed_effect: explosion_large
+  gateway_coil2:
+    intact: models/gateway_coil2.obj
+    debris: gateway_coil2
+    destroyed_effect: explosion_large
+  gateway_coil3:
+    intact: models/gateway_coil3.obj
+    debris: gateway_coil3
+    destroyed_effect: explosion_large
   tuned_rod:
     intact: models/tuned_rod.obj
     damage:

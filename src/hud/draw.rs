@@ -1505,7 +1505,8 @@ pub fn draw_targeting(f: &HudFrame) {
             let speed = rules.ship(me.class).beams.first().map(|b| rules.beam(*b).speed).unwrap_or(2000.0);
             // Relative velocity when shots carry the ship's own (`flight.bolt_inherit`).
             let rel = if rules.flight.bolt_inherit { target.velocity - me.velocity } else { target.velocity };
-            let lead = ai::lead_point(me.position, target.position, rel, speed);
+            let mark = me.target.and_then(|t| f.world.mark(t, me.position)).unwrap_or(target.position);
+            let lead = ai::lead_point(me.position, mark, rel, speed);
             if let Some(l) = f.camera.project(lead, screen) {
                 let d = 4.0 * f.layout.scale.max(1.0);
                 draw_poly_lines(l.x, l.y, 4, d, 0.0, 1.5, aim);

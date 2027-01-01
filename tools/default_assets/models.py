@@ -2586,6 +2586,79 @@ def landlady():
     return m
 
 
+# Gateway Station: the hoop of the hyperspace gate, in real metres. The chart of it in the Archive
+# and in the technical manual (`chart_gateway`) has the same parts.
+GATE_RINGS = [(1, 285.0, 40.0), (2, 207.0, 120.0), (3, 130.0, 200.0)]  # number, radius, how far behind the hoop
+
+
+def gateway_station():
+    """The hyperspace gate at the lane to Earth, 800 m across: a white hoop with a gold rail on
+    either side, and twelve navy coil houses with a lamp on each. The three rings in its mouth and
+    the station under it are modules of their own (gateway_coil1-3, gateway_base)."""
+    m = Model("gateway_station", dict(SENATE, chrome=(CHROME, None), **SLOT), CAPITAL)
+    m.add(torus("hoop", 400.0, 30.0, "hull", 72, 10, uv=(0, 24, 0, 1)))
+    m.add(torus("lit_edge", 369.0, 3.5, "exhaust", 72, 4))
+    for z in (-26.0, 26.0):
+        m.add(torus("rail", 406.0, 5.0, "gold", 72, 4).transformed(IDENTITY, (0, 0, z)))
+    for k in range(12):
+        a = math.radians(30 * k)
+        d = (math.sin(a), math.cos(a), 0)
+        m.add(cylinder_between("coil_house", mul(d, 356.0), mul(d, 462.0), 38.0, "navy", 14, radius_b=29.0))
+        m.add(cylinder_between("collar", mul(d, 434.0), mul(d, 441.0), 35.5, "gold", 14, radius_b=34.5))
+        if k != 6:  # (there the station's neck begins)
+            m.add(sphere("lamp", 17.0, "gold", 10, 6).transformed(IDENTITY, mul(d, 474.0)))
+    for k, a in enumerate((45, 135, 225, 315)):
+        d = (math.sin(math.radians(a)), math.cos(math.radians(a)), 0)
+        m.add(slot(f"slot_turret{k + 1}", mul(d, 430.0), d, 3.0))
+    for k, a in enumerate((75, 285)):
+        d = (math.sin(math.radians(a)), math.cos(math.radians(a)), 0)
+        m.add(slot(f"slot_shield{k + 1}", mul(d, 430.0), d, 3.0))
+    for k, _, z in GATE_RINGS:
+        m.add(slot(f"slot_coil{k}", (0, 0, z), (0, 0, -1), 3.0))
+    m.add(slot("slot_base", (0, -560.0, 0), (0, 0, -1), 3.0))
+    return m
+
+
+def gateway_coil(k, radius, _):
+    """One of the gate's three rings: the white ring of a Guard power plant, as large as a
+    stadium, with a gold band, a lit inner edge and four navy blades. It touches nothing."""
+    m = Model(f"gateway_coil{k}", dict(SENATE, chrome=(CHROME, None)), CAPITAL)
+    m.add(torus("ring", radius, 13.0, "white", 56, 8).transformed(scale_m(1, 1, 2.0)))
+    m.add(torus("band", radius + 11.0, 4.0, "gold", 56, 4).transformed(scale_m(1, 1, 2.0)))
+    m.add(torus("lit_edge", radius - 12.0, 2.5, "exhaust", 56, 4).transformed(scale_m(1, 1, 3.0)))
+    for a in (45, 135, 225, 315):
+        blade = [(radius + 8, -24.0), (radius + 8, 24.0), (radius + 34, 14.0), (radius + 34, -4.0)]
+        m.add(fin(f"blade{a}", a, blade, "navy", 9.0, 4.0, root_s=radius + 8))
+    return m
+
+
+def gateway_base():
+    """The manned station under the gate: a round house on a wide gold-edged deck, a neck up to the
+    hoop, and the tapering foot with fins and rings that every Guard station has, but in the
+    Senate's white, navy and gold."""
+    m = Model("gateway_base", dict(SENATE, chrome=(CHROME, None), lights=((1.0, 0.92, 0.55), None), **SLOT), CAPITAL)
+    prof = [(-330, 0.0, "gold"), (-326, 3.0, "gold"), (-232, 9.0, "gold"), (-226, 17, "navy"), (-218, 17, "white"),
+            (-90, 62, "hull"), (-62, 74, "gold"), (-52, 78, "gold"), (-44, 104, "white"), (-20, 124, "white"),
+            (-12, 178, "navy"), (-8, 186, "gold"), (8, 186, "gold"), (12, 178, "navy"), (16, 128, "white"),
+            (22, 127, "lights"), (32, 122, "lights"), (36, 120, "white"), (56, 98, "white"), (68, 70, "gold"),
+            (74, 62, "glass"), (84, 52, "glass"), (90, 40, "gold"), (96, 36, "navy"), (122, 34, "navy"), (122, 0.0, "navy")]
+    m.add(upright(lathe("house", prof, "hull", 32, uv=(0, 1, 0, 1), uv_mode="around", u_repeat=4)))
+    for a in (0, 90, 180, 270):
+        outline = [(10, -228), (58, -62), (72, -62), (158, -139), (158, -153), (17, -228)]
+        m.add(fin(f"focuser{a}", a, outline, "navy", 12.0, 5.0, root_s=72, axis="y"))
+    for at, y in ((98, -103), (127, -146), (84, -189)):
+        m.add(upright(torus("focuser_ring", at, 3.8, "white", 40, 6).transformed(scale_m(1, 1, 2.4)), y=y))
+    for a in (45, 135, 225, 315):  # berths for the freighters from Earth
+        d = horizontal(a)
+        m.add(cylinder_between("arm", mul(d, 180), mul(d, 232), 6.0, "chrome", 8))
+        m.add(cylinder_between("cradle", add(mul(d, 240), (0, -16, 0)), add(mul(d, 240), (0, 16, 0)), 17.0, "navy", 14))
+        m.add(cylinder_between("cradle_light", add(mul(d, 240), (0, 16, 0)), add(mul(d, 240), (0, 20, 0)), 9.0, "lights", 12))
+    for k, a in enumerate((0, 180)):
+        d = horizontal(a)
+        m.add(slot(f"slot_turret{k + 1}", mul(d, 186), d, 2.0))
+    return m
+
+
 SHIPS = [
     (comet, 4), (meteor, 4), (thunderbolt, 4), (victory, 5),
     (scout_saucer, 4), (raider_saucer, 4), (dreadnought, 5), (robot_sentinel, 3), (grappler, 4), (cargo_orb, 4),
@@ -2628,7 +2701,9 @@ SHIPS = [
     (tuned_rod, 3), (magpie, 4), (bad_debt, 4), (monocle_saucer, 4), (marshal_saucer, 5), (screened_sentinel, 3),
     # The pirates' old and big ones, as their own catalogue shows them.
     (patched_rod, 3), (landlady, 4),
-]
+    # Gateway Station: the hoop, what hangs under it, and the rings in its mouth.
+    (gateway_station, 6), (gateway_base, 5),
+] + [(lambda r=r: gateway_coil(*r), 4) for r in GATE_RINGS]
 
 
 def reach_of(model):

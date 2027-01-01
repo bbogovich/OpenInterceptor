@@ -585,7 +585,7 @@ screens:
           words: {dominion: SAUCER, dreadnought: DREADNOUGHT, robot_sentinel: ROBOT, screened_sentinel: ROBOT, monocle_saucer: MONOCLE, marshal_saucer: MARSHAL, magpie: MAGPIE, bad_debt: BAD DEBT, grappler: GRAPPLER, cargo_orb: CARGO ORB, dominion_courier: COURIER, dominion_messenger: MESSENGER, dominion_shuttle: SHUTTLE, dominion_frigate: FRIGATE, dominion_catcher: SAUCER, dominion_hauler: HAULER, dominion_harvester: HARVESTER, dominion_science: SCHOLAR, dominion_surveyor: SURVEYOR, dominion_resonator: RING, laser_mine: MINE, guard_shuttle: SHUTTLE, raider_shuttle: CHARABANC, dominion_outpost: OUTPOST, raiders: RAIDER,
                   prospector_hauler: HAULER, visitor_triangle: TRIANGLE, visitor_wedge: WEDGE, visitor_sphere: SPHERE, visitor_drone: CUBE, visitor_probe: CAPSULE, static_buoy: BUOY,
                   cartel_freighter: FREIGHTER, guard_station: STATION, supply_ship: CLIPPER, consortium_clipper: CLIPPER, dominion_carrier: CARRIER, dominion_boarder: SHUTTLE, hijack_shuttle: DOORBELL, comet_boarder: LANDLADY, hotrod: SCREAMER, patched_rod: PATCHWORK, tuned_rod: WORKS ROD, science_station: STATION, turned_station: STATION,
-                  gateway_station: STATION, gateway_ring: RING, gateway_shuttle: SHUTTLE, gateway_catcher: SAUCER, gateway_sentinel: ROBOT}
+                  gateway_station: GATE, gateway_base: STATION, gateway_coil_outer: GATE RING, gateway_coil_middle: GATE RING, gateway_coil_inner: GATE RING, gateway_ring: RING, gateway_shuttle: SHUTTLE, gateway_catcher: SAUCER, gateway_sentinel: ROBOT}
           badges: {raiders: textures/ui_badge_raider.png}
           badge_at: [20, 0]
           badge_size: [16, 16]

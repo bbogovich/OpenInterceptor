@@ -196,6 +196,10 @@ pub struct RoleDef {
     /// The role whose members these keep running, one each (`powers: flak`): each stands
     /// `at.distance` from its own, and with it goes the power. The role comes earlier in the list.
     pub powers: Option<usize>,
+    /// Its members are modules of this role's members, those of its classes (`part_of: station`).
+    pub part_of: Option<usize>,
+    /// Every member is destroyed once this holds (`falls:`).
+    pub falls: Option<Expr>,
     /// While this holds the player's wingmen leave its members alone (`spare:`).
     pub spare: Option<Expr>,
     /// They count for another faction once a condition holds (`turns: {when, faction}`).
@@ -259,6 +263,8 @@ impl RoleDef {
             inspect: None,
             stays_disabled: false,
             powers: None,
+            part_of: None,
+            falls: None,
             spare: None,
             turns: None,
             yields: None,
@@ -849,6 +855,17 @@ impl MissionDef {
                 Some(a) => AiRole::parse(a).ok_or(at(format!("ai: '{a}' is not enemy, wingman, target or idle")))?,
                 None => AiRole::Enemy,
             };
+            // A role that has to stand before this one. (`roles` holds the ones read so far.)
+            let further_up = |key: &str| -> Result<Option<usize>, String> {
+                let Some(p) = r.str(key) else { return Ok(None) };
+                let there = role_names.iter().position(|x| x.eq_ignore_ascii_case(p));
+                let there = there.ok_or(at(format!("{key}: unknown role '{p}'")))?;
+                if there >= roles.len() {
+                    return Err(at(format!("{key}: '{p}' must stand before it in roles:")));
+                }
+                Ok(Some(there))
+            };
+            let (powers, part_of) = (further_up("powers")?, further_up("part_of")?);
             roles.push(RoleDef {
                 name: name.to_ascii_lowercase(),
                 classes: classes_of,
@@ -945,16 +962,10 @@ impl MissionDef {
                     }
                 }),
                 stays_disabled: r.bool("stays_disabled").unwrap_or(false),
-                powers: match r.str("powers") {
-                    Some(p) => {
-                        let there = role_names.iter().position(|x| x.eq_ignore_ascii_case(p));
-                        let there = there.ok_or(at(format!("powers: unknown role '{p}'")))?;
-                        // (`roles` holds the ones read so far.)
-                        if there >= roles.len() {
-                            return Err(at(format!("powers: '{p}' must stand before it in roles:")));
-                        }
-                        Some(there)
-                    }
+                powers,
+                part_of,
+                falls: match r.str("falls") {
+                    Some(t) => Some(cond(t, &at("falls".into()))?),
                     None => None,
                 },
                 yields: r.node("yields").map(|n| {
@@ -987,6 +998,11 @@ impl MissionDef {
         for k in 0..roles.len() {
             if let Some(p) = roles[k].powers {
                 roles[k].count = roles[p].count;
+            }
+            // Parts are where their ship is, and come when it does.
+            if let Some(p) = roles[k].part_of {
+                roles[k].at = Arrival { from: Some(p), distance: 0.0, ..Arrival::default() };
+                (roles[k].arrive, roles[k].delay) = (roles[p].arrive.clone(), roles[p].delay);
             }
         }
         // `orders:` takes the place of `goal:`, `change:` and `escort:`; a `path:` alone is an

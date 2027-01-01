@@ -52,6 +52,11 @@ objects:
     shields: 20000
     shield_recharge: 200
     armor: 5000
+    # Far too heavy for a rocket to turn while it works. Broken, it goes round and round: a seeker
+    # gives it some 14 degrees a second, and nothing aboard stops it.
+    steady: yes
+    mass: 150000
+    angular_damp: 400
     probe: {jamming: 1.5km}
   # The transmitter that drowns the laboratories' radio traffic (strategy/raids.yaml): a buoy
   # the size of a house.

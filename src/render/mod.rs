@@ -54,6 +54,7 @@ pub mod effects;
 pub mod gpu;
 pub mod jump;
 pub mod jump_out;
+pub mod portal;
 pub mod starfield;
 pub mod superweapon;
 pub mod terrain;
@@ -1302,7 +1303,9 @@ impl Renderer {
                 self.draw_super_beam(&gun.beam, shot, cam, axes, radius);
                 continue;
             }
-            let Some(glow) = superweapon::glow(gun, c.clock) else { continue };
+            // (One that holds its shot stays as it was at the end of the charging.)
+            let clock = c.clock.min(gun.charge_time() - 0.001);
+            let Some(glow) = superweapon::glow(gun, clock) else { continue };
             let sparks = glow.look == StageLook::Sparking;
             let usual = match sparks {
                 true => flight.disabled.as_ref().and_then(|d| d.effect.as_ref()),
@@ -1331,6 +1334,69 @@ impl Renderer {
             if glow.heart > 0.0 {
                 let (mut v, mut i) = (Vec::new(), Vec::new());
                 push_flare(&mut v, &mut i, at, axes, radius.max(20.0) * (0.3 + glow.heart), gun.beam.edge, glow.heart);
+                draw_mesh(&Mesh { vertices: v, indices: i, texture: Some(self.glow_texture.clone()) });
+            }
+        }
+        gl_use_default_material();
+    }
+
+    /// The hyperspace portals ([`portal`]): their funnel of light, and the flash of their collapse.
+    pub fn draw_portals(&mut self, content: &Content, world: &World, cam: &SpaceCamera) {
+        use crate::content::superweapon::StageLook;
+        // Hardly any battle has one.
+        if world.portals.is_empty() {
+            return;
+        }
+        let axes = [cam.rotation * Vec3::X, cam.rotation * Vec3::Y, cam.rotation * Vec3::NEG_Z];
+        let flight = &world.rules.flight;
+        let pack = content.packs.len().saturating_sub(1);
+        set_camera(cam);
+        gl_use_material(&self.glow);
+        for p in &world.portals {
+            // (Its station may be gone, but its class is still written in its place.)
+            let class = world.rules.ship(world.ships[p.hub.index as usize].class);
+            let Some(rules) = &class.portal else { continue };
+            let age = p.closed.map(|t| (world.time - t) as f32);
+            let wide = age.map_or(1.0, portal::left);
+            let look = rules.look(p.rings - p.standing.max(1));
+            let effect = match look {
+                StageLook::None => None,
+                StageLook::Sparking => flight.disabled.as_ref().and_then(|d| d.effect.as_ref()),
+                StageLook::Burning => flight.breakdown.as_ref().and_then(|d| d.effect.as_ref()),
+            };
+            let usual = flight.jump_points.as_ref().and_then(|j| j.texture.as_ref());
+            let name = effect.map(|e| &e.texture).or(rules.texture.as_ref()).or(usual);
+            let picture = name.and_then(|n| self.models.texture(content, n, pack));
+            let color = effect.map_or(rules.color, |e| e.color);
+            let scale = class.model_scale;
+            if wide > 0.0 {
+                let place = |v: &mut Vertex| v.position = p.rotation * (v.position * scale);
+                for (k, (size, bright)) in portal::CONES.into_iter().enumerate() {
+                    let (lay, light) = portal::lay(look, k, world.time as f32);
+                    let [r, g, b, _] = rgb8(color, 1.0);
+                    let tint = |share: f32| [r, g, b, (bright * light * share * 255.0) as u8];
+                    // A veil of the same colour under the picture, so that the funnel has a body.
+                    let veils = [(0.22, None), (1.0, picture.clone())];
+                    for (share, texture) in veils.into_iter().filter(|(s, t)| *s < 1.0 || t.is_some()) {
+                        let (mut vertices, indices) = portal::cone(rules, size * wide, lay, tint(share));
+                        vertices.iter_mut().for_each(place);
+                        self.draw_at(p.position - cam.position, vertices, indices, texture);
+                    }
+                }
+            }
+            let (mut v, mut i) = (Vec::new(), Vec::new());
+            let tail = p.position + p.rotation * (rules.tail.0 * scale) - cam.position;
+            if wide > 0.0 {
+                // A light at the far end, whence it all comes.
+                let size = rules.tail.1 * scale * 3.5 * wide;
+                push_billboard(&mut v, &mut i, tail, size, axes[0], axes[1], rgb8(color, 0.8));
+            }
+            let light = age.map_or(0.0, |a| portal::flash(a, rules.time));
+            let middle = p.position + p.rotation * (rules.mouth.0.lerp(rules.tail.0, 0.3) * scale) - cam.position;
+            for (at, half, color, bright) in jump::flare_of(middle, axes[2], rules.flare / 3.0, rules.color, light) {
+                push_billboard(&mut v, &mut i, at, 1.0, axes[0] * half.x, axes[1] * half.y, rgb8(color, bright));
+            }
+            if !i.is_empty() {
                 draw_mesh(&Mesh { vertices: v, indices: i, texture: Some(self.glow_texture.clone()) });
             }
         }

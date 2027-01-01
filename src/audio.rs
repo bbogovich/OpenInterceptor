@@ -264,6 +264,14 @@ impl SoundBank {
             if let Some((key, volume)) = event_sound(world, e, listener, ear) {
                 self.play(&key, volume);
             }
+            // So is the collapse of a portal. (Its station may be gone; its class is still known.)
+            if let SimEvent::PortalClosed { ship, .. } = e {
+                let class = world.rules.ship(world.ships[ship.index as usize].class);
+                if let Some(name) = class.portal.as_ref().and_then(|p| p.sound.as_ref()) {
+                    self.play_named(name, 1.0);
+                    self.play_ui(name);
+                }
+            }
             // A superweapon is heard wherever one is; its sound is any name of `sounds:`.
             if let SimEvent::SuperweaponFired { ship, .. } = e {
                 let class = world.rules.ship(world.ships[ship.index as usize].class);

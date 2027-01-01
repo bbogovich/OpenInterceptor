@@ -3,17 +3,68 @@
 # lane to Earth, its escape shuttles, and the humming ring, finished and armed.
 
 objects:
-  # The largest station in the Reach. What the fleet does to it in five and a half minutes it could
-  # not stand for ever; how much of it is left by then the mission says (holds_out).
+  # The gate to Earth and the largest thing anybody has built in the Reach: a hoop 800 m across with
+  # three rings in its mouth that hold the portal open, and the manned station under it. All of these
+  # are modules of the hoop, so each can be shot away by itself; the mission says when each may
+  # fall (holds_out, falls). It belongs to the Senate, and looks it.
   gateway_station:
-    inherit: guard_station
     name: "@object.gateway_station.name"
     description: "@object.gateway_station.desc"
-    model_scale: 1.6
+    model_set: gateway_station
+    faction: senate
+    point_defence: {range: 1.5km, rate: 4, chance: 40%, energy: 3}
     hit_points: 14000
     shields: 5000
     shield_recharge: 5
     armor: 2500
+    aim_ring: 400m
+    modules:
+      - {slot: coil1, class: gateway_coil_outer}
+      - {slot: coil2, class: gateway_coil_middle}
+      - {slot: coil3, class: gateway_coil_inner}
+      - {slot: base, class: gateway_base}
+      - {slot: turret1, class: guard_turret}
+      - {slot: turret2, class: guard_turret}
+      - {slot: turret3, class: guard_turret}
+      - {slot: turret4, class: guard_turret}
+      - {slot: shield1, class: guard_shield_generator}
+      - {slot: shield2, class: guard_shield_generator}
+    portal:
+      rings: [gateway_coil_outer, gateway_coil_middle, gateway_coil_inner]
+      mouth: {at: [0, 0, 0], radius: 306m}
+      tail: {at: [0, 0, 300], radius: 16m}
+      failing: [sparking, burning]
+      collapse: {time: 5s, flare: 90%, sound: portal_collapse}
+  # The three rings: the widest in front. Steel hoops with nothing behind them, no match for a
+  # fleet; what keeps them up for so long is holds_out in the mission.
+  gateway_coil_outer:
+    name: "@object.gateway_coil_outer.name"
+    description: "@object.gateway_coil.desc"
+    model_set: gateway_coil1
+    faction: senate
+    hit_points: 4000
+    armor: 600
+    aim_ring: 285m
+  gateway_coil_middle:
+    inherit: gateway_coil_outer
+    name: "@object.gateway_coil_middle.name"
+    model_set: gateway_coil2
+    aim_ring: 207m
+  gateway_coil_inner:
+    inherit: gateway_coil_outer
+    name: "@object.gateway_coil_inner.name"
+    model_set: gateway_coil3
+    aim_ring: 130m
+  gateway_base:
+    name: "@object.gateway_base.name"
+    description: "@object.gateway_base.desc"
+    model_set: gateway_base
+    faction: senate
+    hit_points: 9000
+    armor: 1500
+    modules:
+      - {slot: turret1, class: guard_turret}
+      - {slot: turret2, class: guard_turret}
   # The ring of `strange_ring`, twice as large and with its gun fitted. Behind its shields is
   # hardly more than scaffolding: once they are gone, three craft take it apart in a minute or two.
   gateway_ring:
@@ -31,7 +82,7 @@ objects:
         - {time: 120s, look: sparking}
       # The whole mouth of the hoop (its inner edge, in the model's own metres).
       disc: {radius: 62m, facing: [0, 0, -1]}
-      beam: {core: [0.95, 1.0, 0.85], edge: [0.35, 1.0, 0.3], width: 70m, time: 4s, hits_after: 1s, sound: superlaser}
+      beam: {core: [0.95, 1.0, 0.85], edge: [0.35, 1.0, 0.3], width: 70m, time: 4s, hits_after: 1.5s, sound: superlaser}
       damage: destroy
       breaks: [shields, engines]
 

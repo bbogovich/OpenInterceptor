@@ -927,6 +927,9 @@ impl MissionRun {
         // Also when something is wrong with it: one error message, not one every tick.
         self.roles[i].arrived = true;
         let role: RoleDef = self.def.roles[i].clone();
+        if let Some(ship) = role.part_of {
+            return Ok(self.find_parts(w, i, ship));
+        }
         let (lo, hi) = count.unwrap_or(role.count);
         let n = lo + ((next(&mut self.rng) * (hi - lo + 1) as f32) as u32).min(hi - lo);
         let at = at.cloned().unwrap_or_else(|| role.at.clone());
@@ -1123,6 +1126,34 @@ impl MissionRun {
         Ok(n as usize)
     }
 
+    /// A role of parts (`part_of:`) has no craft of its own: its members are the modules of role
+    /// `ship`'s members whose class it names. They are in the battle already, and are now also what
+    /// goals, conditions, `holds_out:` and `falls:` can speak of.
+    fn find_parts(&mut self, w: &mut World, i: usize, ship: usize) -> usize {
+        let role = &self.def.roles[i];
+        let ours = |m: &ShipId| {
+            let class = w.get(*m).map(|s| &w.rules.ship(s.class).id);
+            class.is_some_and(|c| role.classes.iter().any(|k| k.eq_ignore_ascii_case(c)))
+        };
+        let parts: Vec<ShipId> = self.roles[ship].mounts.iter().map(|(_, m)| *m).filter(ours).collect();
+        for m in &parts {
+            let mine = w.get(self.player).map(|s| s.faction);
+            if let Some(s) = w.get_mut(*m) {
+                s.priority |= role.priority;
+                if role.protect {
+                    s.protected_by = mine;
+                }
+            }
+        }
+        w.groups.resize(w.groups.len().max(self.def.roles.len()), Vec::new());
+        // (A second wave of the ship finds the first one's parts again: those are known.)
+        let known = &self.roles[i].members;
+        let new: Vec<ShipId> = parts.into_iter().filter(|m| !known.contains(m)).collect();
+        w.groups[i].extend(&new);
+        self.roles[i].members.extend(&new);
+        new.len()
+    }
+
     /// Members shot down to their role's `yields:` give up, once each.
     fn give_up(&self, w: &mut World, lines: &mut Vec<String>) {
         let rules = w.rules.clone();
@@ -1240,6 +1271,7 @@ impl MissionRun {
         }
         // 1. Losses.
         self.scuttle(w);
+        self.fall(w);
         self.count(w);
         self.give_up(w, &mut lines);
         self.surrender(w, &mut lines);

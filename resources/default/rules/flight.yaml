@@ -112,5 +112,6 @@ sounds:
   jump_alarm: sounds/jump_alarm.wav          # a jump point opens: somebody is coming
   point_defence: sounds/ray_zap.wav
   superlaser: sounds/superlaser.wav          # the ring at Gateway fires
+  portal_collapse: sounds/portal_collapse.wav  # the gate at Gateway closes
   mission_accomplished: sounds/mission_win.wav
   mission_failed: sounds/mission_fail.wav

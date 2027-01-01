@@ -383,6 +383,8 @@ pub struct ShipClass {
     pub atmospheric: bool,
     /// Hull mass, kilograms, before shields, missiles and systems (`flight.drive`).
     pub mass: f32,
+    /// Nothing that hits it shoves or turns it before it is disabled (`steady:`).
+    pub steady: bool,
     /// Has a pilot who can be hurt, knocked out or killed (`crewed:`; default by kind, see
     /// `ShipKind::crewed_by_default`). An uncrewed class never becomes a tumbling wreck.
     pub crewed: bool,
@@ -440,6 +442,11 @@ pub struct ShipClass {
     pub free_jump: bool,
     /// A gun that charges for minutes and fires once (`superweapon:`).
     pub superweapon: Option<crate::content::superweapon::Superweapon>,
+    /// A hyperspace portal in its mouth, held open by modules of its own (`portal:`).
+    pub portal: Option<crate::content::portal::Portal>,
+    /// It is hollow: what is aimed at it is aimed at the nearest point of a circle this large
+    /// round its long axis, metres (`aim_ring:`). 0 = at its middle.
+    pub aim_ring: f32,
     /// Stations: modules mounted at attachment points or at given positions.
     pub modules: Vec<ModuleSlot>,
     /// Weak points that take direct hits inside their sphere while the shields are down

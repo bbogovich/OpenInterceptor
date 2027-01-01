@@ -32,6 +32,8 @@ pub struct Charge {
     pub group: usize,
     /// Seconds charged.
     pub clock: f32,
+    /// It is not to fire yet, even when it is charged (the mission's `superweapon.fires:`).
+    pub held: bool,
     pub shot: Option<Shot>,
     /// The beam has ended and the firer has paid for it. The entry stays: the mission asks.
     pub spent: bool,
@@ -59,11 +61,11 @@ fn gun(w: &World, id: ShipId) -> Option<&Superweapon> {
 /// has none, or if it is charging already.
 pub fn arm(w: &mut World, id: ShipId, group: usize) {
     if gun(w, id).is_some() && !w.superweapons.iter().any(|c| c.firer == id) {
-        w.superweapons.push(Charge { firer: id, group, clock: 0.0, shot: None, spent: false });
+        w.superweapons.push(Charge { firer: id, group, clock: 0.0, held: false, shot: None, spent: false });
     }
 }
 
-/// Seconds until `c` fires, should nothing hold it up: 0 once it has.
+/// Seconds until `c` is charged: 0 once it is, also while it holds its shot.
 pub fn time_left(w: &World, c: &Charge) -> f32 {
     match gun(w, c.firer) {
         Some(g) if c.shot.is_none() && !c.spent => (g.charge_time() - c.clock).max(0.0),
@@ -97,7 +99,7 @@ pub fn step(w: &mut World, dt: f32) {
                 if !w.ships[c.firer.index as usize].disabled {
                     c.clock += dt;
                 }
-                if c.clock >= g.charge_time() {
+                if c.clock >= g.charge_time() && !c.held {
                     c.shot = Some(fire(w, c.firer, c.group, &g));
                 }
             }

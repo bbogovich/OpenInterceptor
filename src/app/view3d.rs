@@ -16,7 +16,7 @@ use super::strategy::Overlay;
 use super::viewer::{near_plane, Orbit};
 use crate::campaign::ModuleInst;
 use crate::content::looks::ModelSetId;
-use crate::content::rules::{Ruleset, ShipClass, ShipClassId};
+use crate::content::rules::{ModuleSlot, Ruleset, ShipClass, ShipClassId};
 use crate::content::strategy::{BaseType, ModuleDef};
 use crate::content::Content;
 use crate::render::camera::SpaceCamera;
@@ -59,7 +59,19 @@ pub enum Subject {
 impl Subject {
     /// What `shows:` names: a ship or object class, else a model set.
     pub fn named(rules: &Ruleset, id: &str) -> Option<Subject> {
-        rules.ship_id(id).map(Subject::Class).or_else(|| rules.model_set_id(id).map(Subject::Model))
+        // A gate is nothing without the rings in its mouth, so it is shown with its modules.
+        let whole = |hub: ShipClassId| {
+            let class = rules.ship(hub);
+            if class.portal.is_none() {
+                return Subject::Class(hub);
+            }
+            let part = |m: &ModuleSlot| {
+                let slot = m.slot.trim_start_matches("slot_").to_string();
+                Mounted { slot, class: m.class, tint: [0.0; 3], mark: None, ring: None }
+            };
+            Subject::Base { hub, modules: class.modules.iter().map(part).collect(), spots: Vec::new() }
+        };
+        rules.ship_id(id).map(whole).or_else(|| rules.model_set_id(id).map(Subject::Model))
     }
 }
 
@@ -290,7 +302,18 @@ pub fn draw(renderer: &mut Renderer, content: &Content, views: &[View], window_h
         };
         let Some(model) = model else { continue };
         let aspect = v.rect[2] / v.rect[3].max(1.0);
-        let distance = fit_distance(model.radius, FOV, aspect) / v.zoom.max(0.1);
+        // Something large may hang far out from its hub: then stand back until it is in the picture.
+        let mut reach = model.radius;
+        if let Subject::Base { modules, .. } = &v.subject {
+            for m in modules {
+                let points = &model.model.attachments;
+                let Some(at) = points.iter().find(|a| a.name.as_deref() == Some(&m.slot)) else { continue };
+                let Some(part) = class_model(renderer, content, m.class) else { continue };
+                let out = at.position.length() + part.radius * 0.8;
+                reach = if out > model.radius * 1.5 { reach.max(out) } else { reach };
+            }
+        }
+        let distance = fit_distance(reach, FOV, aspect) / v.zoom.max(0.1);
         let (pos, rot) = Orbit { yaw: v.yaw, pitch: v.pitch, distance }.pose();
         let cam = SpaceCamera::new(pos, rot, FOV, aspect)
             .with_near(near_plane(distance, model.radius))
@@ -438,6 +461,8 @@ mod tests {
         }
         // A class goes before a model set of the same name.
         assert!(matches!(Subject::named(&content.rules, "comet"), Some(Subject::Class(_))));
+        let gate = Subject::named(&content.rules, "gateway_station");
+        assert!(matches!(gate, Some(Subject::Base { modules, .. }) if modules.len() == 10), "with its rings");
         assert!(matches!(Subject::named(&content.rules, "item_blaster"), Some(Subject::Model(_))));
         assert_eq!(Subject::named(&content.rules, "nothing"), None);
     }

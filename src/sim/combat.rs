@@ -628,6 +628,13 @@ fn move_bolts(w: &mut World, dt: f32) {
     }
 }
 
+/// Whether a blow moves ship `s` at all: not a station, nor what is mounted on a ship, nor a class
+/// that is `steady:` for as long as it works.
+fn budges(s: &Ship, rules: &crate::content::rules::Ruleset) -> bool {
+    let class = rules.ship(s.class);
+    !(class.kind.is_static() || s.mount.is_some() || class.steady && !super::systems::is_disabled(s, rules))
+}
+
 /// A hit at `at` shoves ship `id` straight away from there: `strength` m/s for a ship of
 /// `flight.physics.knock_mass` (10 t), less for a heavier one (the original's `0x45127b`, flight README §16, verified).
 /// The drive then brings the ship back to its course. Stations and what is mounted on a
@@ -635,7 +642,7 @@ fn move_bolts(w: &mut World, dt: f32) {
 pub fn knock(w: &mut World, id: ShipId, at: Vec3, strength: f32) {
     let rules = w.rules.clone();
     let Some(s) = w.get_mut(id).filter(|_| strength > 0.0) else { return };
-    if rules.ship(s.class).kind.is_static() || s.mount.is_some() {
+    if !budges(s, &rules) {
         return;
     }
     s.velocity += (s.position - at).normalize_or_zero() * strength * rules.flight.physics.knock_mass / s.mass.max(1.0);
@@ -660,7 +667,7 @@ pub fn spin_out(w: &mut World, id: ShipId, at: Vec3, along: Vec3, strength: f32)
     let rules = w.rules.clone();
     let Some(radius) = w.get(id).map(|s| w.shapes[s.class.0 as usize].radius) else { return };
     let Some(s) = w.get_mut(id).filter(|_| strength > 0.0) else { return };
-    if rules.ship(s.class).kind.is_static() || s.mount.is_some() {
+    if !budges(s, &rules) {
         return;
     }
     let from = at - s.position;

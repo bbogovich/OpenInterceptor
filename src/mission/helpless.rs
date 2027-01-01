@@ -121,6 +121,21 @@ impl MissionRun {
         }
     }
 
+    /// `falls:`: its time has come, whatever is left of it.
+    pub(super) fn fall(&mut self, w: &mut World) {
+        let def = self.def.clone();
+        for (i, role) in def.roles.iter().enumerate() {
+            let Some(when) = &role.falls else { continue };
+            let there: Vec<ShipId> = self.roles[i].members.iter().copied().filter(|m| w.get(*m).is_some()).collect();
+            if !there.is_empty() && self.holds(w, when) {
+                // (Nobody's kill.)
+                let before = w.striker.take();
+                there.into_iter().for_each(|m| crate::sim::combat::blow_up(w, m));
+                w.striker = before;
+            }
+        }
+    }
+
     /// A tug that has brought its catch to the ship that waits for it hands it over: the catch is
     /// taken aboard and leaves the battle, and its passenger with it.
     pub(super) fn deliver(&mut self, w: &mut World) {

@@ -33,6 +33,11 @@ impl MissionRun {
                     // (`arm` does nothing for one that is charging already.)
                     self.roles[i].members.iter().for_each(|m| superweapon::arm(w, *m, s.target));
                 }
+                if let Some(fires) = &s.fires {
+                    let held = !self.holds(w, fires);
+                    let ours = &self.roles[i].members;
+                    w.superweapons.iter_mut().filter(|c| ours.contains(&c.firer)).for_each(|c| c.held = held);
+                }
             }
             if let Some(h) = &role.holds_out {
                 let holds = h.when.as_ref().is_none_or(|c| self.holds(w, c));

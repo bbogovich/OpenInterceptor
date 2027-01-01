@@ -411,6 +411,7 @@ fn ship() -> Ty {
             "what its pilots come in instead once their faction's rating is high enough (hostile ones, in a campaign)",
         ),
         f("mass", Ty::Num, "hull mass in kg, before shields, missiles and systems (flight.drive)"),
+        f("steady", Ty::Bool, "too massive to be shoved or spun by shots and missiles until it is disabled (no)"),
         f("thrust", Ty::Num, "engine thrust in kN (flight.drive; or fitted: {engine: …})"),
         f(
             "ai_speed",
@@ -500,6 +501,12 @@ fn ship() -> Ty {
         f("self_destruct", Ty::Bool, "it blows itself up when it is disabled (no)"),
         f("free_jump", Ty::Bool, "it can leave a battle from anywhere, not only from jump points (no)"),
         super::superweapon::Superweapon::schema(),
+        super::portal::Portal::schema(),
+        f(
+            "aim_ring",
+            Ty::Qty(Unit::Distance),
+            "it is hollow: gunners and missiles aim at the nearest point of a circle this large round its long axis, in the model's own metres (0: at its middle)",
+        ),
         f("debris", Ty::List(Box::new(Ty::Asset)), "wreckage models"),
         f("engine_color", rgb(), "engine glow colour"),
         f(
@@ -898,6 +905,12 @@ fn mission_fields() -> Vec<Field> {
             name(),
             "a role further up: one of these stands at.distance from each of its members, which is disabled once it is destroyed",
         ),
+        f(
+            "part_of",
+            name(),
+            "a role further up: its members are not new craft but those modules of that role's members whose class is in class:",
+        ),
+        f("falls", Ty::Condition, "every member is destroyed as soon as this holds, whatever it has left"),
         f("stays_disabled", Ty::Bool, "a disabled member never recovers: for craft the mission wants stopped (no)"),
         f(
             "scuttle",

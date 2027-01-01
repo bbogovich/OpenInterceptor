@@ -189,6 +189,7 @@
                 "unique": {"description": "there is only one: shot down or taken, it never comes again (no)", "type": "boolean"}
               }}},
           "mass": {"description": "hull mass in kg, before shields, missiles and systems (flight.drive)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+          "steady": {"description": "too massive to be shoved or spun by shots and missiles until it is disabled (no)", "type": "boolean"},
           "thrust": {"description": "engine thrust in kN (flight.drive; or fitted: {engine: …})", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
           "ai_speed": {"description": "AI drive factor S (flight.drive): acceleration S × throttle, top speed S / drag", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}, {"type": "object", "additionalProperties": false, "properties": {
                 "min": {"description": "lowest factor", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
@@ -273,6 +274,26 @@
               "damage": {"description": "destroy: the target is gone, whatever it had left (default); or points of ordinary damage", "anyOf": [{"enum": ["destroy"]}, {"anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}]},
               "breaks": {"description": "systems of its own that the shot destroys for good: [shields, engines]; without engines it is broken and drifts", "type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}}
             }},
+          "portal": {"description": "a hyperspace portal in its mouth, held open by modules of its own; light only, nothing collides with it", "type": "object", "additionalProperties": false, "properties": {
+              "rings": {"description": "the classes of this station's modules that hold it open", "type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}},
+              "mouth": {"description": "the wide end of the funnel", "type": "object", "additionalProperties": false, "properties": {
+                  "at": {"description": "the middle of this end, in the model's own space ([0, 0, 0])", "type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+                  "radius": {"description": "how large this end is, in the model's own metres", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]}
+                }},
+              "tail": {"description": "its narrow end", "type": "object", "additionalProperties": false, "properties": {
+                  "at": {"description": "the middle of this end, in the model's own space ([0, 0, 0])", "type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+                  "radius": {"description": "how large this end is, in the model's own metres", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]}
+                }},
+              "color": {"description": "its colour while it is whole, [r, g, b], 0..1 (violet)", "type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+              "texture": {"description": "its picture while it is whole (that of flight.jump_points)", "type": "string"},
+              "failing": {"description": "what it shows with one ring lost, with two, …: the arcs of a disabled craft, or the fire of a broken one", "type": "array", "items": {"enum": ["none", "burning", "sparking"]}},
+              "collapse": {"description": "what is seen and heard when the last ring is lost, or the station", "type": "object", "additionalProperties": false, "properties": {
+                  "time": {"description": "how long the flash of its end lasts (3s)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h|d)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h|d)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+                  "flare": {"description": "how much of the view the lens flare fills at its brightest (50%)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+                  "sound": {"description": "a name of sounds:, heard all over the battle", "type": "string", "pattern": "^[a-z0-9_.-]+$"}
+                }}
+            }},
+          "aim_ring": {"description": "it is hollow: gunners and missiles aim at the nearest point of a circle this large round its long axis, in the model's own metres (0: at its middle)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
           "debris": {"description": "wreckage models", "type": "array", "items": {"type": "string"}},
           "engine_color": {"description": "engine glow colour", "type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
           "modules": {"description": "stations: modules mounted at the model's attachment points or at given positions", "type": "array", "items": {"type": "object", "additionalProperties": false, "properties": {
@@ -379,6 +400,7 @@
                 "unique": {"description": "there is only one: shot down or taken, it never comes again (no)", "type": "boolean"}
               }}},
           "mass": {"description": "hull mass in kg, before shields, missiles and systems (flight.drive)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+          "steady": {"description": "too massive to be shoved or spun by shots and missiles until it is disabled (no)", "type": "boolean"},
           "thrust": {"description": "engine thrust in kN (flight.drive; or fitted: {engine: …})", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
           "ai_speed": {"description": "AI drive factor S (flight.drive): acceleration S × throttle, top speed S / drag", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}, {"type": "object", "additionalProperties": false, "properties": {
                 "min": {"description": "lowest factor", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
@@ -463,6 +485,26 @@
               "damage": {"description": "destroy: the target is gone, whatever it had left (default); or points of ordinary damage", "anyOf": [{"enum": ["destroy"]}, {"anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}]},
               "breaks": {"description": "systems of its own that the shot destroys for good: [shields, engines]; without engines it is broken and drifts", "type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}}
             }},
+          "portal": {"description": "a hyperspace portal in its mouth, held open by modules of its own; light only, nothing collides with it", "type": "object", "additionalProperties": false, "properties": {
+              "rings": {"description": "the classes of this station's modules that hold it open", "type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}},
+              "mouth": {"description": "the wide end of the funnel", "type": "object", "additionalProperties": false, "properties": {
+                  "at": {"description": "the middle of this end, in the model's own space ([0, 0, 0])", "type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+                  "radius": {"description": "how large this end is, in the model's own metres", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]}
+                }},
+              "tail": {"description": "its narrow end", "type": "object", "additionalProperties": false, "properties": {
+                  "at": {"description": "the middle of this end, in the model's own space ([0, 0, 0])", "type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+                  "radius": {"description": "how large this end is, in the model's own metres", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]}
+                }},
+              "color": {"description": "its colour while it is whole, [r, g, b], 0..1 (violet)", "type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+              "texture": {"description": "its picture while it is whole (that of flight.jump_points)", "type": "string"},
+              "failing": {"description": "what it shows with one ring lost, with two, …: the arcs of a disabled craft, or the fire of a broken one", "type": "array", "items": {"enum": ["none", "burning", "sparking"]}},
+              "collapse": {"description": "what is seen and heard when the last ring is lost, or the station", "type": "object", "additionalProperties": false, "properties": {
+                  "time": {"description": "how long the flash of its end lasts (3s)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h|d)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h|d)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+                  "flare": {"description": "how much of the view the lens flare fills at its brightest (50%)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+                  "sound": {"description": "a name of sounds:, heard all over the battle", "type": "string", "pattern": "^[a-z0-9_.-]+$"}
+                }}
+            }},
+          "aim_ring": {"description": "it is hollow: gunners and missiles aim at the nearest point of a circle this large round its long axis, in the model's own metres (0: at its middle)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(m|km)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
           "debris": {"description": "wreckage models", "type": "array", "items": {"type": "string"}},
           "engine_color": {"description": "engine glow colour", "type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
           "modules": {"description": "stations: modules mounted at the model's attachment points or at given positions", "type": "array", "items": {"type": "object", "additionalProperties": false, "properties": {
@@ -1129,7 +1171,8 @@
                   }},
                 "superweapon": {"description": "at whom its members fire the superweapon: of their class (conditions ask fired(role) and time_to_fire(role))", "type": "object", "additionalProperties": false, "properties": {
                     "target": {"description": "the role it is fired at: the member nearest to it", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
-                    "when": {"description": "when it begins to charge (default: as soon as it is there)", "type": "string"}
+                    "when": {"description": "when it begins to charge (default: as soon as it is there)", "type": "string"},
+                    "fires": {"description": "once charged it holds its shot until this is true (default: it fires at once)", "type": "string"}
                   }},
                 "holds_out": {"description": "no shot destroys its members for now; only a superweapon does", "type": "object", "additionalProperties": false, "properties": {
                     "hull": {"description": "no shot takes the hull below this share, or disables it", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
@@ -1137,6 +1180,8 @@
                     "while": {"description": "for as long as this holds (default: to the end)", "type": "string"}
                   }},
                 "powers": {"description": "a role further up: one of these stands at.distance from each of its members, which is disabled once it is destroyed", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+                "part_of": {"description": "a role further up: its members are not new craft but those modules of that role's members whose class is in class:", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+                "falls": {"description": "every member is destroyed as soon as this holds, whatever it has left", "type": "string"},
                 "stays_disabled": {"description": "a disabled member never recovers: for craft the mission wants stopped (no)", "type": "boolean"},
                 "scuttle": {"description": "a disabled member blows itself up while this holds (disabled enemies count as destroyed in it)", "type": "string"},
                 "spare": {"description": "while it holds the player's wingmen leave its members and their modules alone", "type": "string"},
@@ -1495,7 +1540,8 @@
                           }},
                         "superweapon": {"description": "at whom its members fire the superweapon: of their class (conditions ask fired(role) and time_to_fire(role))", "type": "object", "additionalProperties": false, "properties": {
                             "target": {"description": "the role it is fired at: the member nearest to it", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
-                            "when": {"description": "when it begins to charge (default: as soon as it is there)", "type": "string"}
+                            "when": {"description": "when it begins to charge (default: as soon as it is there)", "type": "string"},
+                            "fires": {"description": "once charged it holds its shot until this is true (default: it fires at once)", "type": "string"}
                           }},
                         "holds_out": {"description": "no shot destroys its members for now; only a superweapon does", "type": "object", "additionalProperties": false, "properties": {
                             "hull": {"description": "no shot takes the hull below this share, or disables it", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
@@ -1503,6 +1549,8 @@
                             "while": {"description": "for as long as this holds (default: to the end)", "type": "string"}
                           }},
                         "powers": {"description": "a role further up: one of these stands at.distance from each of its members, which is disabled once it is destroyed", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+                        "part_of": {"description": "a role further up: its members are not new craft but those modules of that role's members whose class is in class:", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+                        "falls": {"description": "every member is destroyed as soon as this holds, whatever it has left", "type": "string"},
                         "stays_disabled": {"description": "a disabled member never recovers: for craft the mission wants stopped (no)", "type": "boolean"},
                         "scuttle": {"description": "a disabled member blows itself up while this holds (disabled enemies count as destroyed in it)", "type": "string"},
                         "spare": {"description": "while it holds the player's wingmen leave its members and their modules alone", "type": "string"},

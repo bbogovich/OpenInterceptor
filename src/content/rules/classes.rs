@@ -275,6 +275,7 @@ fn ship_class(
         energy: g.num("energy").unwrap_or(power.energy),
         energy_recharge: g.num("energy_recharge").unwrap_or(power.energy_recharge),
         mass: g.num("mass").unwrap_or(10_000.0).max(1.0),
+        steady: g.bool("steady").unwrap_or(false),
         crewed: g.bool("crewed").unwrap_or(kind.crewed_by_default()),
         thrust: g.num("thrust").unwrap_or(0.0).max(0.0),
         ai_speed: match g.node("ai_speed") {
@@ -307,6 +308,11 @@ fn ship_class(
             None => None,
             Some(n) => Some(crate::content::superweapon::Superweapon::parse(Get(n))?),
         },
+        portal: match g.node("portal") {
+            None => None,
+            Some(n) => Some(crate::content::portal::Portal::parse(Get(n))?),
+        },
+        aim_ring: g.qty("aim_ring", Unit::Distance).unwrap_or(0.0).max(0.0) * model_scale,
         modules: Vec::new(), // resolved once every class is known
         hard_points: hard_points(g),
         destroyed_when: match g.str("destroyed_when") {

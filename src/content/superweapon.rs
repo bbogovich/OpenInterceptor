@@ -39,6 +39,18 @@ pub enum StageLook {
     Sparking,
 }
 
+impl StageLook {
+    /// By its name in a file.
+    pub fn parse(text: &str) -> Option<StageLook> {
+        match text {
+            "none" => Some(StageLook::None),
+            "burning" => Some(StageLook::Burning),
+            "sparking" => Some(StageLook::Sparking),
+            _ => None,
+        }
+    }
+}
+
 /// One stage of the charging.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Stage {
@@ -124,14 +136,9 @@ impl Superweapon {
             let s = Get(n);
             let time = s.qty("time", Unit::Time).filter(|t| *t > 0.0);
             let time = time.ok_or(format!("superweapon.stages[{k}]: needs time: (more than 0)"))?;
-            let look = match s.str("look") {
-                None | Some("none") => StageLook::None,
-                Some("burning") => StageLook::Burning,
-                Some("sparking") => StageLook::Sparking,
-                Some(other) => {
-                    return Err(format!("superweapon.stages[{k}].look: '{other}' is not none, burning or sparking"))
-                }
-            };
+            let look = s.str("look").unwrap_or("none");
+            let look = StageLook::parse(look)
+                .ok_or(format!("superweapon.stages[{k}].look: '{look}' is not none, burning or sparking"))?;
             let effect = s.node("effect").map(Get).and_then(|e| DisabledEffect::parse(e, [1.0; 3]));
             stages.push(Stage { time, look, effect });
         }

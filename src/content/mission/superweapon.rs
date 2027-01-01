@@ -20,6 +20,8 @@ pub struct SuperweaponDef {
     pub target: usize,
     /// When it begins to charge; `None`: as soon as it is in the battle.
     pub when: Option<Expr>,
+    /// Once charged it holds its shot until this is true; `None`: it fires at once.
+    pub fires: Option<Expr>,
 }
 
 /// A role whose members no shot destroys for now.
@@ -43,6 +45,7 @@ impl SuperweaponDef {
         Ok(SuperweaponDef {
             target: there.ok_or(format!("superweapon.target: unknown role '{target}'"))?,
             when: g.str("when").map(|t| cond(t, "superweapon.when")).transpose()?,
+            fires: g.str("fires").map(|t| cond(t, "superweapon.fires")).transpose()?,
         })
     }
 
@@ -50,6 +53,7 @@ impl SuperweaponDef {
         Ty::Struct(vec![
             f("target", Ty::Name, "the role it is fired at: the member nearest to it"),
             f("when", Ty::Condition, "when it begins to charge (default: as soon as it is there)"),
+            f("fires", Ty::Condition, "once charged it holds its shot until this is true (default: it fires at once)"),
         ])
     }
 }

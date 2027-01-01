@@ -320,7 +320,7 @@ fn advance(w: &mut World, mut m: Missile, dt: f32, rules: &Ruleset, decoys: &[(S
         lie_in_wait(w, m, class, rules, dt, &mut out.keep);
         return;
     }
-    let target_pos = lure.or_else(|| m.target.and_then(|t| w.get(t)).map(|t| t.position));
+    let target_pos = lure.or_else(|| m.target.and_then(|t| w.mark(t, m.position)));
     if split_cluster(w, &m, class, rules, target_pos, &mut out.spawned) {
         return;
     }

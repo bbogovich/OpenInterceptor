@@ -111,6 +111,17 @@ fn names(rules: &Ruleset, m: &MissionDef, out: &mut Vec<Finding>) {
                 _ => {}
             }
         }
+        // Parts have to be modules of the ship they are said to be part of.
+        for id in r.classes.iter().filter(|_| r.part_of.is_some()) {
+            let whole = r.part_of.map(|p| &m.roles[p]);
+            let fits = |c: &crate::content::rules::ShipClassId| {
+                rules.ship(*c).modules.iter().any(|x| rules.ship(x.class).id.eq_ignore_ascii_case(id))
+            };
+            let own = |w: &&RoleDef| w.modules.iter().flatten().any(|(_, c)| c.eq_ignore_ascii_case(id));
+            if let Some(w) = whole.filter(|w| !own(w) && !classes_of(rules, w).any(|c| fits(&c))) {
+                wrong(Severity::Error, at("part_of"), format!("no craft of '{}' has a module '{id}'", w.name));
+            }
+        }
         if let Some(state) = r.state.as_ref().filter(|s| !classes_of(rules, r).any(|c| has_state(rules, c, s))) {
             wrong(Severity::Warning, at("state"), format!("no class of the group has a state '{state}'"));
         }

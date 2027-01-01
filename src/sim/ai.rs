@@ -1333,11 +1333,13 @@ pub fn avoid_collision(w: &World, me: ShipId) -> Option<Controls> {
 /// error), extrapolated in between. Returns the world point to aim at.
 fn aim_point(w: &World, me: &Ship, target: ShipId, st: &mut AiState, skill: &Skill, bolt_speed: f32) -> Vec3 {
     let t = w.get(target).expect("callers pass a live target");
+    // (The middle of a ring is a hole: there is its rim to shoot at.)
+    let mark = w.mark(target, me.position).unwrap_or(t.position);
     st.reaction_clock -= TICK;
     let stale = st.seen.is_none_or(|(id, ..)| id != target);
     if st.reaction_clock <= 0.0 || stale {
         st.reaction_clock = skill.reaction;
-        st.seen = Some((target, t.position, t.velocity, w.time));
+        st.seen = Some((target, mark, t.velocity, w.time));
         if let Some(acc) = skill.accuracy {
             // The original's model: `aim_error.x` holds the lead-time scale for this look
             // and `aim_error.y` a sideways miss in metres (see `Skill::accuracy`).

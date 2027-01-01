@@ -591,21 +591,54 @@ missions:
         protect: true
         holds_out: {hull: 25%, while: not fired(ring)}
         at: {distance: 4km, bearing: [0, 0]}
+      base:
+        class: gateway_base
+        part_of: station
+        protect: true
+        holds_out: {hull: 25%, while: not fired(ring)}
+      # The rings that hold the gate open, the fleet's first target. Shot at or not, they go one by
+      # one: each holds out until its time, and if it has been well defended the hum shakes it
+      # apart a little later. With the last one the gate closes, and then the big ring fires.
+      coils: {class: [gateway_coil_outer, gateway_coil_middle, gateway_coil_inner], part_of: station}
+      coil_outer:
+        class: gateway_coil_outer
+        part_of: station
+        protect: true
+        holds_out: {hull: 10%, while: time < 150s}
+        falls: "time >= 200s"
+      coil_middle:
+        class: gateway_coil_middle
+        part_of: station
+        protect: true
+        holds_out: {hull: 10%, while: time < 225s or alive(coil_outer)}
+        falls: "time >= 275s"
+      coil_inner:
+        class: gateway_coil_inner
+        part_of: station
+        protect: true
+        holds_out: {hull: 10%, while: time_to_fire(ring) > 0s}
+        falls: "time >= 350s"
       carrier:
         class: dominion_carrier
         ai: enemy
-        goal: {attack: station}
+        orders:
+          - {do: attack, of: coils}
+          # Two rings down: the small craft see to the last, the big ships turn on the hoop and the base.
+          - {when: destroyed(coil_outer) and destroyed(coil_middle), do: attack, of: [station, base]}
+          - {when: "hull(ring) < 50% or destroyed(ring)", behaviour: carrier_leaves}
         arrive: "time >= 0s"
         at: {jump_point: 1, from: station}
-        change: {when: "hull(ring) < 50% or destroyed(ring)", behaviour: carrier_leaves}
       frigates:
         class: dominion_frigate
         ai: enemy
-        goal: {attack: station}
+        orders:
+          - {do: attack, of: coils}
+          # Two rings down: the small craft see to the last, the big ships turn on the hoop and the base.
+          - {when: destroyed(coil_outer) and destroyed(coil_middle), do: attack, of: [station, base]}
+          - {when: "hull(ring) < 50% or destroyed(ring)", behaviour: frigate_leaves}
         count: 3
         arrive: "time >= 0s"
         at: {jump_point: 1, from: station, spread: 700m}
-        change: {when: "hull(ring) < 50% or destroyed(ring)", behaviour: frigate_leaves}
       # She sees to it that the ring finds its place, and has no other part in this.
       scholar:
         class: dominion_science
@@ -618,14 +651,14 @@ missions:
       raiders:
         class: [raider_saucer, scout_saucer]
         flight: true
-        goal: {attack: station, at_least: 1, respond: 1.5km, leash: 4km}
+        goal: {attack: coils, at_least: 1, respond: 1.5km, leash: 4km}
         count: {per_level: [2, 3, 4, 5]}
         arrive: "time >= 0s"
         at: {jump_point: 1, from: station, spread: 400m}
         change: {when: "hull(ring) < 50% or destroyed(ring)", behaviour: heads_home}
       robots:
         class: gateway_sentinel
-        goal: {attack: station, at_least: 1, respond: 1.2km, leash: 4km}
+        goal: {attack: coils, at_least: 1, respond: 1.2km, leash: 4km}
         count: {per_level: [2, 3, 4, 5]}
         arrive: "time >= 0s"
         at: {jump_point: 1, from: station, spread: 500m}
@@ -655,7 +688,8 @@ missions:
         protect: true
         count: 2
         arrive: "time >= 20s"
-        at: {distance: 260m, from: station, bearing: [150, 0], spread: 120m, clear: 60m}
+        # (Out from under the base, which hangs 560 m below the middle of the gate.)
+        at: {distance: 820m, from: station, bearing: [110, -50], spread: 120m, clear: 60m}
         orders: [{do: escape}]
       ring:
         class: gateway_ring
@@ -664,7 +698,8 @@ missions:
         surprise: true
         arrive: "time >= 105s"
         at: {jump_point: 2, from: station}
-        superweapon: {target: station}
+        # It waits for the gate to close: what it takes its power from is the collapse.
+        superweapon: {target: station, fires: gone(coils)}
         holds_out: {hull: 80%, while: not fired(ring)}
         # The wingmen leave it alone until there is something to be done about it.
         spare: "not fired(ring)"
@@ -713,6 +748,11 @@ missions:
     chatter:
       - {when: "time > 2s", line: "@chat.gateway_hello", speaker: gateway_control}
       - {when: arrived(carrier), line: "@chat.gateway_fleet", speaker: guard_pilot}
+      - {when: "hull(coil_outer) < 80%", line: "@chat.gateway_coils", speaker: gateway_control}
+      - {when: destroyed(coil_outer), line: "@chat.gateway_coil_1", speaker: gateway_control}
+      - {when: destroyed(coil_middle), line: "@chat.gateway_coil_2", speaker: gateway_control}
+      - {when: "time_to_fire(ring) <= 0s and alive(coil_inner)", line: "@chat.gateway_waits", speaker: guard_pilot}
+      - {when: gone(coils), line: "@chat.gateway_closed", speaker: gateway_control}
       - {when: arrived(shuttles), after: 3s, line: "@chat.gateway_shuttles", speaker: gateway_control}
       - {when: arrived(grapplers), after: 4s, line: "@chat.gateway_grapplers", speaker: civilian_ship}
       - {when: "disabled(shuttles) > 0", line: "@chat.gateway_stopped", speaker: civilian_ship}

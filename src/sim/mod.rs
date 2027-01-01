@@ -34,6 +34,7 @@ pub mod flight;
 pub mod guidance;
 pub mod hazards;
 pub mod jump;
+pub mod portal;
 pub mod psi;
 pub mod radio;
 pub mod stations;
@@ -777,6 +778,11 @@ pub enum SimEvent {
         ship: ShipId,
         position: Vec3,
     },
+    /// The portal held open by `ship` collapses ([`portal`]).
+    PortalClosed {
+        ship: ShipId,
+        position: Vec3,
+    },
     /// A jump point has begun to open: somebody will come out of it.
     JumpPointOpening {
         position: Vec3,
@@ -1007,6 +1013,8 @@ pub struct World {
     pub decoy_pulls: Vec<(ShipId, ShipId, f64, [f32; 2])>,
     /// The guns that charge for minutes, and those that have fired ([`superweapon`]).
     pub superweapons: Vec<superweapon::Charge>,
+    /// The hyperspace portals held open by stations, and those that have collapsed ([`portal`]).
+    pub portals: Vec<portal::Portal>,
 }
 
 impl World {
@@ -1025,6 +1033,7 @@ impl World {
         self.timed_lines.clear();
         self.decoy_pulls.clear();
         self.superweapons.clear();
+        self.portals.clear();
         self.hazards = Default::default();
         (self.nova_at, self.battle_over_at) = (None, None);
     }
@@ -1046,6 +1055,7 @@ impl World {
             taunt_answered: f64::NEG_INFINITY,
             decoy_pulls: Vec::new(),
             superweapons: Vec::new(),
+            portals: Vec::new(),
             ships: Vec::new(),
             generations: Vec::new(),
             bolts: Vec::new(),
@@ -1495,6 +1505,19 @@ impl World {
         (self.generations.get(i) == Some(&id.generation)).then(|| &self.ships[i]).filter(|s| s.alive)
     }
 
+    /// Where somebody at `from` aims at ship `id`: at its middle, or for a hollow one
+    /// (`aim_ring:`) at the nearest point of its rim. `None` once it is gone.
+    pub fn mark(&self, id: ShipId, from: Vec3) -> Option<Vec3> {
+        let s = self.get(id)?;
+        let ring = self.rules.ship(s.class).aim_ring;
+        if ring <= 0.0 {
+            return Some(s.position);
+        }
+        let here = s.rotation.inverse() * (from - s.position);
+        let out = Vec2::new(here.x, here.y).normalize_or(Vec2::Y) * ring;
+        Some(s.position + s.rotation * out.extend(0.0))
+    }
+
     /// Mutable version of [`World::get`].
     pub fn get_mut(&mut self, id: ShipId) -> Option<&mut Ship> {
         let i = id.index as usize;
@@ -1583,6 +1606,7 @@ impl World {
         }
         docking::step(self);
         self.update_modules();
+        portal::step(self);
         // Radio lines whose time has come (a Nova bomb's warnings).
         if !self.timed_lines.is_empty() {
             let now = self.time;
@@ -1692,6 +1716,7 @@ impl World {
             }
             .map_err(|e| format!("object {e}"))?;
             self.spawn_minefields(id);
+            portal::open(self, id);
         }
         if p.protect {
             let mine = self.get(player).map(|s| s.faction);

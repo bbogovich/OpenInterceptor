@@ -83,13 +83,18 @@ pub fn flare_share(radius: f32, depth: f32) -> f32 {
 /// flash itself, a streak across it, and ghosts on the line through the middle of the picture,
 /// as in a camera's lenses. Nothing behind the eye.
 pub fn flare(at: Vec3, forward: Vec3, radius: f32, color: [f32; 3], light: f32) -> Vec<Spot> {
+    flare_of(at, forward, flare_share(radius, at.dot(forward).max(1.0)), color, light)
+}
+
+/// [`flare`] with the size of the flash itself given, as a share of its distance.
+pub fn flare_of(at: Vec3, forward: Vec3, share: f32, color: [f32; 3], light: f32) -> Vec<Spot> {
     let depth = at.dot(forward);
     if light <= 0.0 || depth <= 1.0 {
         return Vec::new();
     }
     let middle = forward * depth;
     let warm = color.map(|c| 0.5 + 0.5 * c);
-    let size = depth * flare_share(radius, depth) * (0.5 + 0.5 * light);
+    let size = depth * share * (0.5 + 0.5 * light);
     let ghost = |along: f32, share: f32, tint: [f32; 3], bright: f32| {
         (at + (middle - at) * along, Vec2::splat(depth * share), tint, bright * light)
     };

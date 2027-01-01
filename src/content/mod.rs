@@ -46,6 +46,7 @@ pub mod offers;
 pub mod orders;
 pub mod overlay;
 pub mod pack;
+pub mod portal;
 pub mod reach;
 pub mod relations;
 pub mod rules;

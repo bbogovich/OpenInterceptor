@@ -896,6 +896,23 @@ fn a_warhead_spins_a_craft_by_where_it_struck() {
     assert!(heavy.length() < 0.2 && tumble == 0.0);
 }
 
+/// A `steady:` class takes blows without moving until it is disabled.
+#[test]
+fn what_is_steady_moves_only_once_it_is_disabled() {
+    let (mut w, _, foe) = duel();
+    let mut r = (*w.rules).clone();
+    r.ships[w.get(foe).unwrap().class.0 as usize].steady = true;
+    w.rules = std::sync::Arc::new(r);
+    let (at, before) = (w.get(foe).unwrap().position + Vec3::X * 5.0, w.get(foe).unwrap().velocity);
+    for stopped in [false, true] {
+        w.get_mut(foe).unwrap().burnt_out = stopped;
+        knock(&mut w, foe, at, 2.0);
+        spin_out(&mut w, foe, at, Vec3::Z, 90.0);
+        let s = w.get(foe).unwrap();
+        assert_eq!((s.velocity != before, s.angular_velocity != Vec3::ZERO), (stopped, stopped));
+    }
+}
+
 #[test]
 fn a_collision_takes_a_share_of_the_struck_shield() {
     // (the fore bank left, the aft bank left) as shares of a full one, after a bump at 30 m/s.

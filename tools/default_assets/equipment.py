@@ -520,10 +520,10 @@ def chart_gateway():
     m.add(torus("coil", 1.9, 0.035, "ion", 36, 3).transformed(IDENTITY, (0, 0, 0.12)))
     m.add(torus("coil", 1.3, 0.03, "ion", 28, 3).transformed(IDENTITY, (0, 0, 0.28)))
     m.add(torus("coil", 0.7, 0.025, "ion", 20, 3).transformed(IDENTITY, (0, 0, 0.44)))
-    for k in range(8):  # field coils round the rim, a lamp on each
-        d = (math.sin(math.radians(45 * k)), math.cos(math.radians(45 * k)), 0)
-        m.add(cylinder_between("coil_house", mul(d, 2.3), mul(d, 3.15), 0.27, "red", 12, radius_b=0.2))
-        m.add(sphere("lamp", 0.13, "yellow", 8, 5).transformed(IDENTITY, mul(d, 3.25)))
+    for k in range(12):  # field coils round the rim, a lamp on each
+        d = (math.sin(math.radians(30 * k)), math.cos(math.radians(30 * k)), 0)
+        m.add(cylinder_between("coil_house", mul(d, 2.3), mul(d, 3.15), 0.27, "red", 10, radius_b=0.2))
+        m.add(sphere("lamp", 0.13, "yellow", 6, 4).transformed(IDENTITY, mul(d, 3.25)))
     # The station hangs under the ring: a round house, its deck and its mast.
     m.add(ellipsoid("house", (0, -3.5, 0), (0.85, 0.5, 0.85), "cream", 18, 10))
     m.add(cylinder_between("deck", (0, -3.42, 0), (0, -3.58, 0), 1.2, "chrome", 28))
