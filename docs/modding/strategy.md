@@ -158,7 +158,9 @@ How a new campaign begins. **Without `start:` the campaign has no strategy layer
 | `black_holes` | number or `[min, max]` | 1 | Generated: how many systems are hidden black holes. |
 | `black_hole_spacing` | number | 0 | Generated: with a spacing (app 0.22.22), the black holes are `black_holes` (rolled in its range) existing systems picked at random, each at least this far from the others; without, the last systems become them. `interceptor`: `[4, 5]` and 7,500 (1.25 ly), the original's (**verified**, §14.6). |
 | `unit_ly` | number | 0.001 | Light years per map unit (display only). |
-| `base_reach` | number | 0 (anywhere) | App 0.22.81: how far from one of the player's bases a new one may be built, map units. `default`: 3,000, one lane away. |
+| `base_reach` | number | 0 (anywhere) | App 0.22.81: how far from one of the player's bases a new one may be built, map units. |
+| `base_in_radar` | yes/no | no | App 0.22.154: instead of `base_reach`, a new base may be built at any star in the radar range (`sensor_range`, a probe's `sensors`) of one of the player's bases, capital ships or probes. `default`: yes. |
+| `site_colour` | `[r, g, b]` or `[r, g, b, a]` | none | App 0.22.154: a ring round each star that can take a new base now, while its site is chosen. `default`: green. |
 | `reach_colour` | `[r, g, b]` or `[r, g, b, a]` | `[0.07, 0.12, 0]` | App 0.22.81: the disc that shows that reach while a site is chosen. `default`: `[0.1, 0.16, 0.3, 0.8]`. |
 | `frontier` | number | 0 (everywhere) | App 0.22.103: raids keep to stars at most this far from one of the player's bases, map units, so a large map does not send them out of reach. `default`: 6,500. |
 
@@ -545,12 +547,12 @@ base_modules:
 base_types:
   guard_base:                                   # the default campaign
     storage: 120                                # the hub's store, in item sizes
-    placement: base_distance(system) <= 3500
     limits: {…, storage: 2}                     # at most two supply depots
     # sensor: a group — the deep radar once known
     template: [hangar, sensor, laboratory, quarters, supply_depot, ray_battery]
 ```
 
+The default campaign limits its bases to radar range on the map instead (`base_in_radar`, app 0.22.154).
 The `interceptor` base type sets `placement: base_distance(system) <= 9000` (1.5 light years)
 and `template: [beam_defense_laser, beam_defense_laser, downlink, shield, sensor]` — the best
 downlink, shield and sensor available (*derived* from the guide). It sets no hub `storage`, so
@@ -1230,6 +1232,7 @@ App 0.22.81 adds the words of the map's [boxes](skins.md#boxes-beside-the-map-ap
 | `attack`, `auto_resolve`, `break_off` | Attack; Let them fight it out; Break off |
 | `new_destination`, `patrol_here`, `return_to_base`, `return_slow`, `close` | Select new destination; Patrol here; Return to base; Return to base (slowest); Close |
 | `object_title`, `object_headings` | Object information; `Object\|Name\|Class\|Owner\|Description` |
+| `new_base_marked`, `new_base_none` | Ringed stars can take a base; No star can take a base now. Added where the map has a `site_colour` (app 0.22.154). |
 | `new_base_title`, `new_base_text`, `new_base_cost` (`%s`), `new_base_funds` (`%s`), `cancel` | Build new base; Choose location for base; Cost: $%s; Current funds: $%s; Cancel |
 | `lab_none`, `lab_available`, `lab_downloading`, `lab_idle` | Nothing to research; Available; In progress; Nothing in hand |
 | `lab_early` | Not understood yet (app 0.22.137) |
@@ -1577,8 +1580,10 @@ straight; since app 0.22.116 it stays on the lanes), stays, and sees what comes 
    and stops the clock (app 0.16.2). A flown convoy escort or construction defence applies its
    outcome's actions too (app 0.16.3, 0.16.4), and so does a flown survey-ship battle unless it
    was left early (app 0.20.0).
-   The leader is credited the kills and experience (kills + 1); every pilot in the party a
-   mission. A `killed` result loses the craft, and its pilot ejects injured (`survive`) or dies.
+   Every pilot who flew is credited a mission, their own kills (mines do not count) and
+   experience (kills + 1); a battle settled without being flown shares its kills among the
+   party. Before app 0.22.154 the leader got all the kills and experience, and battles without
+   a contact (chapters, escorts) counted for nobody. With `promotion` its own rules apply. A `killed` result loses the craft, and its pilot ejects injured (`survive`) or dies.
    `win` and `draw` remove the contact; `lose` and `retreat` leave it flying. Leaving a campaign
    battle early from the pause menu is a `retreat`.
 5. A contact that reaches its target **unopposed**: a base target's newest working module is
@@ -2289,6 +2294,7 @@ brackets is what holds without the key. `<id>` stands for a name of yours, `[]` 
 | `words.ask_buy` | asked before a purchase or production order is placed (empty: not asked) |
 | `words.ask_sell` | asked before the goods on the form are sold (empty: not asked) |
 | `words.ask_dismiss` | asked before the pilots on the form are dismissed (empty: not asked) |
+| `words.ask_build` | asked before a base module is ordered; %s: the module, {cost}, {days}, {base} (empty: not asked) |
 | `words.ask_replace` | asked before a module takes the place of another (base_types.replaces); {group}, %s: the new one (empty: not asked) |
 | `words.ask_leave_form` | asked before a page is left with goods still on its order form (empty: they are dropped) |
 | `words.ask_reassign` | asked before a pilot leaves their craft for another, `%s`: the craft (empty: not asked) |
@@ -2401,7 +2407,7 @@ A script can also ask `sees(<class>)`: whether a base or probe sees the map's fi
   the supply depot: 150 more store room, at most two a base) and the `guard_base` type
   (template hangar, the best `sensor` — the radar, the deep radar once known —, laboratory, ray battery and, since
   app 0.22.135, crew quarters and supply depot;
-  at most 6 bases, `placement: base_distance(system) <= 3500`; a hub store of 120 since app
+  at most 6 bases, within radar range (`maps.reach.base_in_radar`; until app 0.22.153 `placement: base_distance(system) <= 3500`); a hub store of 120 since app
   0.19.0). The hangar loses its craft and the quarters their pilots when wrecked
   (`on_destroyed`); `economy.dismantle` and `economy.repair` are both 50 %.
 - **Raids**: Dominion scouts (`intercept_scouts`), saucer raids (`defend_station`, from day

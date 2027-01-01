@@ -250,7 +250,7 @@ battery* gives a base a 15 % chance of driving off a raid that reaches it unoppo
    **Auto-resolve** (app 0.16.12), or **Break off** (the contact flies on). *Auto-resolve* rolls
    the result at once from the strength of your craft there against the raid's — more and
    better hulls give better odds — and reports *Auto-resolved (NN% odds): WIN* or *LOSE*; the
-   result counts like a flown battle's (a win credits the leader with the raid's kills), but your
+   result counts like a flown battle's (a win shares the raid's kills among your pilots there), but your
    craft and pilots come back unharmed even from a loss.
 4. The battle is the raid's mission, with the first craft's hull as your ship and its fitted
    weapons, shields and armour (app 0.7.2, 0.15.0). Fly it as usual. When the result is decided the battle runs on until the
@@ -258,7 +258,7 @@ battery* gives a base a 15 % chance of driving off a raid that reaches it unoppo
    **Esc** returns to the map. Leaving from the pause menu (L or Q)
    counts as a retreat.
 5. Back on the map, a report gives the result and the kills. The outcome's score and money
-   apply; the leader gains the kills and experience; if you were shot down, the craft is lost and
+   apply; each pilot gains their own kills and experience (since app 0.22.154; before, the leader got them all); if you were shot down, the craft is lost and
    its pilot ejected injured — or was killed. A prize you towed home with the tractor beam is
    kept when the mission's outcome says so, and can then be researched (app 0.16.3). With the
    `interceptor` campaign's music a short sting plays as the map returns — upbeat after a win,
@@ -298,8 +298,10 @@ The questions about the map stand in boxes **beside** it, so the map stays in si
 While you choose a site, a disc round each base shows where a new one may be built. Bases still stand
 in star systems only.
 Click a star in the disc: the game asks whether to build there, with the price and the days it takes
-(since app 0.22.153). If no base can stand there, a line at the bottom says why, and you can click
-another star.
+(since app 0.22.153). The stars that can take a base now have a green ring (since app 0.22.154). In *Perils of the
+Void* a star must be in the radar range of one of your bases or probes, have no base yet, and be reached by a
+charted lane. A better radar at a base, or a probe sent to a star, opens more of them. Click any other star and the box says exactly why it will not do, and
+stays open for another try.
 
 ## Trading, crew and fitting
 

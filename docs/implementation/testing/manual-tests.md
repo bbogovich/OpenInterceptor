@@ -4970,4 +4970,22 @@ Replaced by MT-6-167: since app 0.22.115 fuel, not a number of systems, decides.
 | **Scenario** | Campaign `default` |
 | **Preconditions** | At least $1,800,000. |
 | **Steps** | 1. BASES, NEW BASE. 2. Click empty space, your own base's star, and a star outside the disc. 3. Click a star in the disc and answer No. 4. Click it again and answer Yes. |
-| **Expected** | 2: a line at the bottom says why not; you can go on choosing. 3: the question names the star, the price and the days; after No you can choose again. 4: the money is paid, the disc goes away and the base is on the map and in the list, under construction. |
+| **Expected** | 1: the stars that can take a base have a green ring. 2: the box says why not, and names the radar range for a star out of it; stars by your probes are ringed too; you can go on choosing. 3: the question names the star, the price and the days; after No you can choose again. 4: the money is paid, the disc goes away and the base is on the map and in the list, under construction. |
+
+### MT-6-326 — Each pilot has their own kills
+
+| | |
+|---|---|
+| **Scenario** | Campaign `default` |
+| **Preconditions** | Two or three craft with pilots. Note everyone's kills and missions (*Hangar* > *Crew*). |
+| **Steps** | 1. Fly an interception; let a wingman shoot some enemies down. 2. Fly a chapter or an escort. 3. Lose a wingman who had shot something down. |
+| **Expected** | Everyone's missions go up by one in each battle. Kills go to whoever shot, also for the one who was lost, if they lived. What a station, a collision or an ally destroyed counts for nobody. |
+
+### MT-6-327 — A module is built only after a question
+
+| | |
+|---|---|
+| **Scenario** | Campaign `default` |
+| **Preconditions** | Money for a module, and a free attachment point. |
+| **Steps** | 1. BASES, choose a module, click a free point on the base. 2. Answer No. 3. Click again and answer Yes. 4. Click a point where it does not fit. |
+| **Expected** | 1: the question names the module, the base, the price and the days. 2: nothing is built or paid. 3: it is built on that point. 4: refused at once, without a question. |

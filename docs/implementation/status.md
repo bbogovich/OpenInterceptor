@@ -1302,6 +1302,16 @@ reputation, and below 10 % they refuse to sell: their goods are unavailable (`tr
 of them. `campaign/relations.rs`, `content/relations.rs`. Unit-tested; the missions flown by the computer; the prompt, the market and the
 battles are not yet tried by hand (MT-6-319 to 323).
 
+**Every pilot has their own record** (app 0.22.154): without `pilots.promotion` the leader was credited with everything the squadron
+shot down, and chapters and escorts counted for nobody. `Campaign::pilots_flew` writes the record now in every campaign, from what each
+ship shot down (`World::credits`). Kills recorded before cannot be told apart and stay the leader's. Unit-tested (MT-6-326).
+
+**A module is built after a question** (app 0.22.154): `words.ask_build`; `interceptor` has none, as the original (MT-6-327).
+
+**Choosing a new base's star** (app 0.22.153): the first click asks whether to build there, or says why not. Since app 0.22.154 the stars that can take a base
+are ringed (`maps.<id>.site_colour`) and the box gives the reason for any other (`Campaign::base_site`). The limit is the
+radar range of your bases and probes (`maps.<id>.base_in_radar`), no longer one lane (MT-6-325).
+
 **The program has an icon** (app 0.22.150): a Comet firing both guns, painted from the game's own model by
 `tools/default_assets/icon.py` into `assets/icon/`. The macOS app and the window on Windows and Linux use it.
 
