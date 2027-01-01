@@ -376,6 +376,9 @@ the cells. The debriefing lists them all.
 your squadron with a working tractor beam, plus one for every Guard grappler that is left. The most valuable come first. What a mission
 told you to stop or take is always yours, and does not count.
 
+**When your base is attacked** and you win, the base brings in every craft that drifts, and none of them blows up
+(app 0.22.169). You need no grapplers for that.
+
 The **Guard grappler** ($600,000, on the market under *Rockets*, or from your workshops) brings its own crew and needs a hangar bay. Up to three
 go along with a squadron; choose them in the launch dialog. They wait outside. When an enemy drifts helpless, one comes in by the jump
 point you came by, takes it in tow and jumps out with it. Each fetches one craft and flies home. They are unarmed: a grappler that is shot down is

@@ -77,6 +77,7 @@ missions:
 | `orders` | text | none | App 0.22.126: the primary objective in a few words, for the briefing (a `@key`). |
 | `secondary`, `tertiary` | mapping id: objective | none | App 0.22.126: objectives that do not decide the battle ([below](#three-classes-of-objectives)). |
 | `guards` | role name | none | App 0.22.126: the attacked ship's own fighters. A campaign that knows how many it has says so (a research ship's escorts). |
+| `recovers_all` | bool | `no` | After a win every disabled enemy craft is brought home, whoever there is to fetch them, and none blows up in tow ([Recovery](#recovery); app 0.22.169). For battles at a base, which can send its own people out. Default campaign: `defend_station` and `pirate_strike`. |
 | `jump_only` | bool | `no` | The hyperdrive works at a jump point only, to the very end: also when the battle is decided and no enemy is left for the moment (app 0.22.144). |
 | `timer` | `{after, then}` | none | A time limit: after `after` (a time) the result is `then` (`win`, `lose`, `draw`, `retreat` or `killed`; default `draw`). |
 | `outcomes` | mapping result: list of actions | none | What each result does (below). Results: `win`, `lose`, `draw`, `retreat`, `killed`. A mission without `killed` outcomes uses its `lose` outcomes for it. |
@@ -666,6 +667,7 @@ without being towed out. While anybody can still fight for them, disabled craft 
   by the prices of the parts and the crew that [`captures`](strategy.md#captures) makes of them.
 - **What the mission wants** is not counted and always comes home: craft of a role with `stays_disabled`, or one that `win` or `secured` asks about with
   `disabled`, `captured_any`, `inspected` or `active`. Grapplers leave it alone, and it never blows up in tow.
+- **With `recovers_all: yes`** (app 0.22.169) all of them come home after a win, and none blows up. Grapplers work as usual during the battle.
 
 ## Hazards
 

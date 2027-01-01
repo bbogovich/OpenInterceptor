@@ -5385,3 +5385,12 @@ Replaced by MT-6-167: since app 0.22.115 fuel, not a number of systems, decides.
 | **Preconditions** | App 0.22.168 or later, default campaign |
 | **Steps** | 1. Order a new base. 2. Look at it after one and after two weeks. |
 | **Expected** | The whole station is a wire frame that turns solid, and its modules with it. It is whole on the day it opens. |
+
+### MT-6-404 — Disabled raiders at the base
+
+| | |
+|---|---|
+| **Scenario** | Campaign, a saucer raid on a base |
+| **Preconditions** | App 0.22.169 or later, default campaign, no grapplers, magnet rays |
+| **Steps** | 1. Disable two or more saucers. 2. Win the battle. |
+| **Expected** | The debriefing lists the parts and pilots of every saucer that was adrift. |
