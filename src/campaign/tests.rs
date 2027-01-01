@@ -525,7 +525,7 @@ fn modules_bases_purchases_and_manufacture() {
     let price = c.can_build_base(&d, 0, 1).unwrap();
     assert_eq!((c.money, c.bases.len()), (money, bases), "only asked");
     c.money = price - 1.0;
-    assert!(c.can_build_base(&d, 0, 1).unwrap_err().contains("costs"));
+    assert!(c.can_build_base(&d, 0, 1).unwrap_err().contains("not enough money"));
     c.money = money;
     c.build_base(&d, 0, 1, "Outpost").unwrap();
     assert_eq!(c.money, money - price);
@@ -2149,4 +2149,38 @@ fn a_dismantled_base_can_sell_all_it_holds() {
     assert!((c.money - before - expected).abs() < 0.5, "{} is not {expected}", c.money - before);
     assert_eq!((c.bases.len(), c.deliveries.len()), (1, 0));
     assert_eq!(c.bases[0].stock, stock, "nothing moved");
+}
+
+/// Without `promotion`: each pilot is credited with their own kills, whatever the battle was
+/// about, and the result does not count them again.
+#[test]
+fn a_wingmans_kills_are_the_wingmans() {
+    let (d, mut c) = sample();
+    assert!(d.pilots.as_ref().unwrap().promotion.is_none());
+    let pilots: Vec<usize> = (0..2).map(|k| c.pilots.iter().position(|p| p.craft == Some(k)).unwrap()).collect();
+    for &p in &pilots {
+        (c.pilots[p].kills, c.pilots[p].missions, c.pilots[p].experience) = (0, 0, 0.0);
+    }
+    let record = |c: &Campaign| -> Vec<(u32, u32, f32)> {
+        pilots.iter().map(|&p| (c.pilots[p].kills, c.pilots[p].missions, c.pilots[p].experience)).collect()
+    };
+    // An interception: the leader shot down one, the wingman three; a station got the fifth.
+    for x in &mut c.craft[..2] {
+        x.away = Some((77, [0.0, 0.0]));
+    }
+    let mut settled = c.clone();
+    c.pilots_flew(&d, &[(0, 1, 1.0), (1, 3, 3.0)]);
+    c.battle_result(&d, 77, "win", &[], 5);
+    assert_eq!(record(&c), [(1, 1, 2.0), (3, 1, 4.0)]);
+    // A story mission has no contact, but counts all the same.
+    c.pilots_flew(&d, &[(0, 0, 0.0), (1, 1, 1.0)]);
+    c.mission_result(&d, "win", &[], 1);
+    assert_eq!(record(&c), [(1, 2, 3.0), (4, 2, 6.0)]);
+    // Settled without a battle: they share the kills.
+    settled.battle_result(&d, 77, "win", &[], 5);
+    assert_eq!(record(&settled), [(3, 1, 4.0), (2, 1, 3.0)]);
+    // One who is shot down keeps the kills of that battle, and flew it once.
+    c.pilots_flew(&d, &[(1, 2, 2.0)]);
+    c.squadron_result(&d, &[(1, None, None)]);
+    assert_eq!(record(&c)[1], (6, 3, 9.0));
 }

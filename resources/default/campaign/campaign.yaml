@@ -30,6 +30,7 @@ campaign:
 
 # What the strategy texts call the two sides (`words:`).
 words:
+  ask_build: "Build %s at {base}?~Cost: ${cost}~Ready in {days} days"
   # (One laboratory is as good as another: no numbers.)
   lab_link_number: ": "
   lab_link_rate: "%d a minute"

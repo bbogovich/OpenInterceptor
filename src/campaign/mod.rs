@@ -230,6 +230,21 @@ pub struct Pilot {
     pub face: usize,
 }
 
+impl Pilot {
+    /// Writes a mission flown and what was shot down in it into the record.
+    fn flew(&mut self, kills: u32) {
+        self.missions += 1;
+        self.kills += kills;
+        self.experience += kills as f32 + 1.0;
+    }
+}
+
+/// Craft `k`'s part of `kills` shared among `n` craft: evenly, the first ones taking the rest.
+fn shared(kills: u32, n: usize, k: usize) -> u32 {
+    let n = n.max(1) as u32;
+    kills / n + u32::from((k as u32) < kills % n)
+}
+
 /// The face of someone called `name`: the name's place in `names`, so that a campaign can
 /// match faces to names; for other names a number made from the letters (FNV-1a), which is
 /// the same in every game and takes no roll of the campaign's dice.
@@ -487,6 +502,9 @@ pub struct Campaign {
     pub relief: threats::Relief,
     /// Whether the last battle's field was held, for the pilots shot down in it. Not saved.
     pub field_held: bool,
+    /// Whether [`Campaign::pilots_flew`] has written the last battle's record, so that its
+    /// result does not count it again. Not saved.
+    pub flight_noted: bool,
     /// What a flown battle left of the enemy, for [`Campaign::battle_result`] to take
     /// (`None`: not known, as when it was settled without a battle).
     pub enemies_left: Option<Vec<pursuit::Survivor>>,
@@ -891,6 +909,7 @@ impl Campaign {
             tally: None,
             relief: Default::default(),
             field_held: false,
+            flight_noted: false,
             enemies_left: None,
             captures: Vec::new(),
             chases: Vec::new(),
@@ -2179,13 +2198,53 @@ impl Campaign {
         Ok(())
     }
 
-    /// Whether system `system` is near enough to a base of the player's for a new one
-    /// (`maps.<id>.base_reach`).
+    /// The discs of the star map (centre, radius) a new base must stand in: round each base
+    /// (`maps.<id>.base_reach`), or the radar range of each base and probe (`base_in_radar`).
+    /// `None`: it may stand anywhere, as it may without a base left.
+    pub fn base_discs(&self, def: &StrategyDef) -> Option<Vec<([f32; 2], f32)>> {
+        let homes = || self.bases.iter().filter(|b| b.ship.is_none());
+        // (`?` on an `Option`: without a first home the answer is `None`.)
+        homes().next()?;
+        if def.map.base_in_radar {
+            let bases = (0..self.bases.len()).map(|b| (self.base_pos(b), self.sensor_range(def, b)));
+            let probes = (0..self.probes.list.len()).map(|p| (self.probes.list[p].pos, self.probe_range(def, p)));
+            return Some(bases.chain(probes).filter(|d| d.1 > 0.0).collect());
+        }
+        let reach = def.map.base_reach;
+        (reach > 0.0).then(|| homes().map(|b| (self.systems[b.system].pos, reach)).collect())
+    }
+
+    /// Whether system `system` is near enough for a new base (`base_discs`).
     pub fn base_in_reach(&self, def: &StrategyDef, system: usize) -> bool {
         let to = self.systems[system].pos;
-        let near = |b: &Base| b.ship.is_none() && distance(self.systems[b.system].pos, to) <= def.map.base_reach;
-        // (Without a base left the next one may stand anywhere.)
-        def.map.base_reach <= 0.0 || !self.bases.iter().any(|b| b.ship.is_none()) || self.bases.iter().any(near)
+        self.base_discs(def).is_none_or(|discs| discs.iter().any(|&(at, r)| distance(at, to) <= r))
+    }
+
+    /// Whether a system can take a new base of `base_type`, whatever it costs; the error says
+    /// why not, in words for the player.
+    pub fn base_site(&self, def: &StrategyDef, base_type: usize, system: usize) -> Result<(), String> {
+        let (bt, name) = (&def.base_types[base_type], &self.systems[system].name);
+        if self.bases.iter().any(|b| b.system == system && b.ship.is_none()) {
+            return Err(format!("There is already a base at {name}"));
+        }
+        if def.map.base_in_radar && !self.base_in_reach(def, system) {
+            return Err(format!("{name} is out of radar range: a new base needs radar there, from a base or a probe"));
+        }
+        if !self.base_in_reach(def, system) {
+            let to = self.systems[system].pos;
+            let far = |b: &&Base| distance(self.systems[b.system].pos, to);
+            let homes = self.bases.iter().filter(|b| b.ship.is_none());
+            let near = homes.min_by(|a, b| far(a).total_cmp(&far(b)));
+            let (ly, from) = near.map_or((0.0, ""), |b| (far(&b) * def.map.unit_ly, b.name.as_str()));
+            let reach = def.map.base_reach * def.map.unit_ly;
+            return Err(format!(
+                "{name} is too far away: {ly:.1} light years from {from}. A new base must be within {reach:.1}"
+            ));
+        }
+        if !self.placement_ok(def, bt.placement.as_ref(), system) {
+            return Err(format!("{name} is no place for a {}: it cannot be built there", bt.name));
+        }
+        self.on_the_chart(def, system)
     }
 
     /// Whether a new base of `base_type` can be ordered in a system now, and its price; the
@@ -2195,22 +2254,13 @@ impl Campaign {
         if bt.capital.is_some() {
             return Err(format!("{} is bought, not built", bt.name));
         }
-        if self.bases.iter().any(|b| b.system == system && b.ship.is_none()) {
-            return Err(format!("There is already a base at {}", self.systems[system].name));
-        }
+        self.base_site(def, base_type, system)?;
         if self.bases.iter().filter(|b| b.base_type == base_type).count() as u32 >= bt.max_bases {
-            return Err(format!("At most {} {} bases", bt.max_bases, bt.name));
+            return Err(format!("You have {} {}s already, the most there can be", bt.max_bases, bt.name));
         }
-        if !self.placement_ok(def, bt.placement.as_ref(), system) {
-            return Err(format!("{} cannot be built at {}", bt.name, self.systems[system].name));
-        }
-        if !self.base_in_reach(def, system) {
-            return Err(format!("{} is too far from your bases", self.systems[system].name));
-        }
-        self.on_the_chart(def, system)?;
         let price = self.base_price(def, base_type);
         if self.money < price {
-            return Err(format!("A {} costs {price:.0}; there is {:.0}", bt.name, self.money));
+            return Err(format!("There is not enough money for a {}", bt.name));
         }
         Ok(price)
     }
@@ -3391,16 +3441,17 @@ impl Campaign {
                 _ => {} // capture and cargo outcomes: see the logistics and capture systems
             }
         }
-        // Pilots: missions and kills to the leader; a killed leader may survive injured.
+        // The pilots' record, if `pilots_flew` has not written it; a killed leader may survive
+        // injured.
         self.field_held = result == "win";
-        // (With `promotion`, their record is written by `pilots_flew`.)
+        // (With `promotion` only `pilots_flew` writes it.)
         let by_record = def.pilots.as_ref().is_some_and(|r| r.promotion.is_some());
+        let noted = std::mem::take(&mut self.flight_noted) || by_record;
         for (n, &k) in party.iter().enumerate() {
             if let Some(p) = self.pilots.iter().position(|p| p.craft == Some(k)) {
-                self.pilots[p].missions += u32::from(!by_record);
-                if n == 0 && !by_record {
-                    self.pilots[p].kills += kills;
-                    self.pilots[p].experience += kills as f32 + 1.0;
+                if !noted {
+                    // Settled without a battle: nobody saw who shot what down, so they share it.
+                    self.pilots[p].flew(shared(kills, party.len(), n));
                 }
                 if n == 0 && result == "killed" {
                     self.shot_down(def, p);
@@ -3711,10 +3762,13 @@ impl Campaign {
         self.station_damage(def, &out, events);
         // Nobody saw who shot what down: those who came back share it.
         let back: Vec<usize> = out.craft.iter().filter(|(_, s)| s.is_some()).map(|(k, _)| *k).collect();
-        let n = back.len().max(1) as u32;
-        let share = |k: usize| out.kills / n + u32::from((k as u32) < out.kills % n);
-        let flown: Vec<(usize, u32, f32)> =
+        let share = |k: usize| shared(out.kills, back.len(), k);
+        let mut flown: Vec<(usize, u32, f32)> =
             back.iter().enumerate().map(|(k, c)| (*c, share(k), share(k) as f32)).collect();
+        // (Without `promotion` a pilot shot down has flown the mission too.)
+        if def.pilots.as_ref().is_some_and(|r| r.promotion.is_none()) {
+            flown.extend(out.craft.iter().filter(|(_, s)| s.is_none()).map(|(k, _)| (*k, 0, 0.0)));
+        }
         self.pilots_flew(def, &flown);
         self.apply_craft_states(def, &out.craft);
         // Craft that came through fly home (battle_result sends the party home).
@@ -3726,11 +3780,20 @@ impl Campaign {
         events.push(Event::Notice(t, NoticeKind::Other));
     }
 
-    /// A battle's record goes to those who came back from it (`pilots.promotion`): for each
-    /// craft, how many its pilot shot down and what those were worth. Call it before the
-    /// battle's result, while the pilots still sit in their craft.
+    /// A battle's record goes to those who flew it: for each craft, how many its pilot shot down
+    /// and what those were worth. With `pilots.promotion` give it only those who came back. Call
+    /// it before the battle's result, while the pilots still sit in their craft.
     pub fn pilots_flew(&mut self, def: &StrategyDef, flown: &[(usize, u32, f32)]) {
-        let Some((rules, rise)) = def.pilots.as_ref().and_then(|r| Some((r, r.promotion.as_ref()?))) else { return };
+        self.flight_noted = true;
+        let Some(rules) = def.pilots.as_ref() else { return };
+        let Some(rise) = rules.promotion.as_ref() else {
+            for &(craft, kills, _) in flown {
+                if let Some(p) = self.pilots.iter_mut().find(|p| p.craft == Some(craft)) {
+                    p.flew(kills);
+                }
+            }
+            return;
+        };
         for &(craft, kills, points) in flown {
             let Some(i) = self.pilots.iter().position(|p| p.craft == Some(craft)) else { continue };
             if self.pilots[i].state == PilotState::Dead {
@@ -3804,7 +3867,7 @@ impl Campaign {
                     let name = self.craft[k].name.clone();
                     self.log(format!("{name} was lost"));
                     if let Some(p) = self.pilots.iter().position(|p| p.craft == Some(k)) {
-                        if def.pilots.as_ref().is_none_or(|r| r.promotion.is_none()) {
+                        if !self.flight_noted && def.pilots.as_ref().is_none_or(|r| r.promotion.is_none()) {
                             self.pilots[p].missions += 1;
                         }
                         self.shot_down(def, p);

@@ -248,7 +248,13 @@ pub struct MapDef {
     /// How far from a base of the player's a new one may be built, map units (0: anywhere),
     /// and the colour of the disc that shows it.
     pub base_reach: f32,
+    /// Instead of `base_reach`: a new base may be built wherever a base or probe of the player's
+    /// has radar.
+    pub base_in_radar: bool,
     pub reach_colour: [f32; 4],
+    /// The ring round each star where one can be built, while its site is chosen (`None`: no
+    /// rings).
+    pub site_colour: Option<[f32; 4]>,
     /// Clicks open boxes: one on a squadron its orders, a double click on anything but a base
     /// what is known of it. A click then never moves the map.
     pub box_clicks: bool,

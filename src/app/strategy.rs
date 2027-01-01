@@ -285,6 +285,8 @@ enum Act {
     DropConfig(usize),
     /// Builds a module in the place of the one there is.
     ReplaceModule(usize),
+    /// Builds a module, on an attachment point if one was chosen: the question is answered.
+    BuildNow(usize, Option<usize>),
     /// Leaves a page although there are goods on its order form.
     LeaveForm,
     /// Puts a pilot into the chosen craft although they have another.
@@ -415,7 +417,7 @@ impl Row {
             Act::ApplyConfig(_) => "Fit",
             Act::DeleteConfig(_) | Act::DropConfig(_) => "Delete",
             Act::MovePilot(_) => "Assign pilot",
-            Act::ReplaceModule(_) => "Build",
+            Act::ReplaceModule(_) | Act::BuildNow(..) => "Build",
             Act::RenamePilot(_) => "Rename",
             Act::Ship(order) => order.label(),
             Act::Probe(_) | Act::SendProbe(..) => "Launch",
@@ -586,6 +588,8 @@ pub struct BattleReport {
     pub pilot_health: Option<f32>,
     /// What the player shot down, and its kill points.
     pub credit: (u32, f32),
+    /// How many of those were only mines.
+    pub mines: u32,
     /// Its shooting (`Ship::gunnery`).
     pub gunnery: [u32; 4],
     /// The classes of everything that was in the battle, each once.
@@ -763,6 +767,11 @@ pub struct StrategyScreen {
     dropdown: Option<(usize, usize)>,
     menu_open: bool,
     placing: bool,
+    /// While it is: the stars that can take the base, what that was worked out for (hours,
+    /// bases, money), and why the star clicked last cannot.
+    sites: Vec<usize>,
+    sites_key: Option<(u32, usize, i64)>,
+    site_why: Option<String>,
     /// The contact the notice on show is about.
     sighted: Option<u32>,
     /// The box beside the map now up (its name and title), and its list's scroll position.
@@ -947,6 +956,15 @@ pub(super) fn money(v: f64) -> String {
 /// How near a star, in design pixels, something on the map is at it.
 const AT_STAR: f32 = 12.0;
 
+/// Who flew the battle and what each shot down: the craft, its kills and their points. `lead` is
+/// the player's craft. `back`: only those who came home, mines included (`pilots.promotion`);
+/// else everyone, and mines are no kills, as in the mission's own count.
+fn flown(report: &BattleReport, lead: Option<usize>, back: bool) -> Vec<(usize, u32, f32)> {
+    let mates = report.squadron.iter().filter(|m| !back || m.condition.is_some());
+    let lead = lead.filter(|_| !back || !report.player_lost);
+    mates.map(|m| (m.craft, m.kills.0, m.kills.1)).chain(lead.map(|k| (k, report.credit.0, report.credit.1))).collect()
+}
+
 impl StrategyScreen {
     /// A new campaign at the content's difficulty, from `seed`, or one from the clock.
     pub fn new_campaign(ctx: &AppContext, seed: Option<u64>) -> Option<StrategyScreen> {
@@ -1110,6 +1128,9 @@ impl StrategyScreen {
             dropdown: None,
             menu_open: false,
             placing: false,
+            sites: Vec::new(),
+            sites_key: None,
+            site_why: None,
             sighted: None,
             side: Default::default(),
             probing: None,
@@ -1267,9 +1288,7 @@ impl StrategyScreen {
         // The record of everyone who came back; and whether those shot down can be picked up.
         self.campaign.field_held = report.result == "win";
         self.campaign.captures = report.captures.clone();
-        let back = report.squadron.iter().filter(|m| m.condition.is_some()).map(|m| (m.craft, m.kills.0, m.kills.1));
-        let mut flown: Vec<(usize, u32, f32)> = back.collect();
-        flown.extend(lead.filter(|_| !report.player_lost).map(|k| (k, report.credit.0, report.credit.1)));
+        let flown = flown(&report, lead, def.pilots.as_ref().is_some_and(|r| r.promotion.is_some()));
         let noted = self.campaign.messages.len();
         self.campaign.pilots_flew(def, &flown);
         let mut mates: Vec<crate::campaign::MateResult> =
@@ -1368,6 +1387,8 @@ impl StrategyScreen {
             }
             None => {}
         }
+        // (A battle that no result was applied for, as an escort left early.)
+        self.campaign.flight_noted = false;
         self.campaign.ships_result(def, &report.ships);
         let people = roll.changes(&self.campaign, def);
         self.debrief(&ctx.content.rules, def, &report, noted, people);
@@ -1543,6 +1564,28 @@ impl StrategyScreen {
                 let new = &def.modules[m];
                 (w.ask_replace.replace("{group}", &new.group).replace("%s", &new.name), Act::ReplaceModule(m))
             }
+            Act::Build(m) | Act::BuildAt(m, _) if !w.ask_build.is_empty() => {
+                let slot = if let Act::BuildAt(_, slot) = act { Some(slot) } else { None };
+                // Tried on a copy first: what cannot be built is refused at once, not after a "Yes".
+                let mut trial = self.campaign.clone();
+                let built = match slot {
+                    Some(slot) => trial.build_module_at(def, self.base, m, slot),
+                    None => trial.build_module(def, self.base, m),
+                };
+                if built.is_err() {
+                    return false;
+                }
+                let new = &def.modules[m];
+                let upgrade = self.campaign.module_to_upgrade(def, self.base, m).is_some();
+                let hours = if upgrade { new.upgrade_time } else { new.build_time };
+                let text = w
+                    .ask_build
+                    .replace("%s", &new.name)
+                    .replace("{base}", &self.campaign.bases[self.base].name)
+                    .replace("{cost}", &money(self.campaign.money - trial.money))
+                    .replace("{days}", &format!("{:.0}", (hours / 24.0).ceil()));
+                (text, Act::BuildNow(m, slot))
+            }
             Act::DeleteConfig(i) => (w.ask_drop_fit.clone(), Act::DropConfig(i)),
             Act::PutInCraft(p) => match self.campaign.pilots.get(p).and_then(|x| x.craft) {
                 Some(old) if self.chosen_craft().is_some_and(|k| k != old) => {
@@ -1610,7 +1653,8 @@ impl StrategyScreen {
             }
             Act::DropConfig(i) => Act::DeleteConfig(i),
             Act::MovePilot(p) => Act::PutInCraft(p),
-            Act::ReplaceModule(m) => Act::Build(m),
+            Act::ReplaceModule(m) | Act::BuildNow(m, None) => Act::Build(m),
+            Act::BuildNow(m, Some(slot)) => Act::BuildAt(m, slot),
             Act::StudyInstead(t) => Act::Research(t),
             other => other,
         };
@@ -1680,6 +1724,7 @@ impl StrategyScreen {
             | Act::DropConfig(_)
             | Act::MovePilot(_)
             | Act::ReplaceModule(_)
+            | Act::BuildNow(..)
             | Act::StudyInstead(_) => Ok(()),
             // Handled by `launch_act`.
             Act::Pick(_) | Act::Recall(..) | Act::Retarget(_) | Act::Patrol(_) | Act::PatrolHere(_) => Ok(()),
@@ -4286,6 +4331,9 @@ impl StrategyScreen {
             }
             if self.sel == Some(Sel::System(i)) {
                 draw_circle_lines(p.x, p.y, star + 6.0, 2.0, YELLOW);
+            }
+            if let Some(col) = def.map.site_colour.filter(|_| self.placing && self.sites.contains(&i)) {
+                draw_circle_lines(p.x, p.y, star + 8.0, (0.5 * k).max(1.0), Color::from(col));
             }
             if !self.minimap && self.map_labels.is_none() {
                 ui.text_in(&sys.name, p.x + star + 4.0, p.y - 6.0, 16.0 * k, text_c);

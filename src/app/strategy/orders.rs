@@ -89,7 +89,7 @@ impl StrategyScreen {
                 self.menu_open = true;
             }
             "arrival" if sent > 0 => self.battle = Some(id),
-            "new_base" => self.placing = true,
+            "new_base" => (self.placing, self.site_why) = (true, None),
             _ => self.menu_open = true,
         }
     }
@@ -411,12 +411,17 @@ impl StrategyScreen {
         self.price_bases(def);
         let t = def.base_types.iter().position(|t| t.capital.is_none())?;
         let price = self.base_prices.get(t).copied().unwrap_or(def.base_types[t].cost as f64);
+        self.find_sites(def, t);
         let w = &def.words;
-        let text = [
-            w.new_base_text.clone(),
-            with(&w.new_base_cost, &money(price)),
-            with(&w.new_base_funds, &money(self.campaign.money)),
-        ];
+        // Why the star clicked last will not do; else what to do, and what the rings mean.
+        let marked =
+            def.map.site_colour.map(|_| if self.sites.is_empty() { &w.new_base_none } else { &w.new_base_marked });
+        let what = match (&self.site_why, marked) {
+            (Some(why), _) => why.clone(),
+            (None, Some(m)) => format!("{}~{m}", w.new_base_text),
+            (None, None) => w.new_base_text.clone(),
+        };
+        let text = [what, with(&w.new_base_cost, &money(price)), with(&w.new_base_funds, &money(self.campaign.money))];
         let c = Content {
             title: w.new_base_title.clone(),
             text: text.join("~"),
@@ -426,9 +431,21 @@ impl StrategyScreen {
         // It shares the screen with the map: only the mouse presses its button.
         if side_box::show(&ctx.ui, input, "new_base", &c, &mut 0)?.is_some() {
             play_ui(ctx, None, ctx.ui.skin.sounds.text_button.as_deref());
-            self.placing = false;
+            (self.placing, self.site_why) = (false, None);
         }
         Some(())
+    }
+
+    /// Works out which stars can take a new base of type `t`, when that may have changed: the
+    /// clock (a probe may have found a lane), the bases or the money.
+    pub(super) fn find_sites(&mut self, def: &StrategyDef, t: usize) {
+        let c = &mut self.campaign;
+        let key = (c.hours as u32, c.bases.len(), c.money as i64);
+        if self.sites_key != Some(key) {
+            self.sites_key = Some(key);
+            self.sites =
+                (0..c.systems.len()).filter(|&s| !c.systems[s].hidden && c.can_build_base(def, t, s).is_ok()).collect();
+        }
     }
 
     /// A click on the map while a new base's site is chosen: asks whether to build at that
@@ -450,8 +467,10 @@ impl StrategyScreen {
                 let place = &self.campaign.systems[s].name;
                 let text = format!("Build a {} at {place}?~Cost: ${}~Ready in {days:.0} days", bt.name, money(price));
                 self.confirm = Some((text, Act::NewBase(t, s)));
+                self.site_why = None;
             }
-            Err(why) => self.say(why),
+            // The box beside the map tells it, and keeps telling it.
+            Err(why) => self.site_why = Some(why),
         }
         true
     }
@@ -461,18 +480,17 @@ impl StrategyScreen {
         self.placing && side_box::area(ui, "new_base").is_some_and(|r| contains(r, mouse))
     }
 
-    /// Where a new base may be built: a disc round each base, cut off at the map's edge.
+    /// Where a new base may be built: a disc round each base, or its and the probes' radar, cut off at the map's edge.
     pub(super) fn draw_reach(&self, def: &StrategyDef, at: &dyn Fn([f32; 2]) -> Vec2, s: f32, r: [f32; 4]) {
-        if !self.placing || self.minimap || def.map.base_reach <= 0.0 {
+        if !self.placing || self.minimap {
             return;
         }
         let col = def.map.reach_colour;
         let col = Color::new(col[0], col[1], col[2], col[3]);
-        let c = &self.campaign;
-        for b in c.bases.iter().filter(|b| b.ship.is_none()) {
-            let p = at(c.systems[b.system].pos);
+        for (centre, reach) in self.campaign.base_discs(def).unwrap_or_default() {
+            let p = at(centre);
             let edge = |k: i32| {
-                let q = p + Vec2::from_angle(k as f32 * std::f32::consts::TAU / 96.0) * def.map.base_reach * s;
+                let q = p + Vec2::from_angle(k as f32 * std::f32::consts::TAU / 96.0) * reach * s;
                 clip_segment(p, q, r, self.map_round).map(|(_, q)| q)
             };
             for k in 0..96 {

@@ -42,6 +42,8 @@ pub struct MateReport {
     pub pilot_health: Option<f32>,
     /// The enemies its pilot shot down, and their kill points.
     pub kills: (u32, f32),
+    /// How many of them were only mines.
+    pub mines: u32,
     /// The missiles left in its racks, by id.
     pub missiles: Vec<(String, u32)>,
     /// Its parts that were destroyed ([`parts_lost`]).
@@ -145,6 +147,15 @@ pub fn credit(w: &World, id: ShipId) -> (u32, f32) {
         .fold((0, 0.0), |(n, points), v| (n + 1, points + w.rules.ship(v.class).kill_points))
 }
 
+/// How many of the enemies ship `id` shot down were mines: they have points, but a mission does
+/// not count them as kills.
+pub fn mines(w: &World, id: ShipId) -> u32 {
+    use crate::content::rules::ShipKind;
+    let Some(me) = w.ships.get(id.index as usize).map(|s| s.faction) else { return 0 };
+    let mine = w.credits.iter().filter(|(by, _)| *by == id).filter_map(|(_, v)| w.ships.get(v.index as usize));
+    mine.filter(|v| w.rules.hostile(me, v.faction) && w.rules.ship(v.class).kind == ShipKind::Mine).count() as u32
+}
+
 /// The classes of everything that has been in the battle, each once.
 pub fn met(w: &World) -> Vec<String> {
     // (A set of names: sorted, so the report is the same in every run.)
@@ -209,6 +220,7 @@ pub fn report(w: &World, run: &MissionRun, mates: &[Mate]) -> Vec<MateReport> {
             condition: ship.filter(|s| s.alive || s.departed).map(|s| state_of(w, s)),
             pilot_health: ship.and_then(|s| s.pilot_health),
             kills: credit(w, id),
+            mines: mines(w, id),
             missiles: missiles_left(w, id),
             parts: parts_lost(w, id),
             wear: wear(w, id),

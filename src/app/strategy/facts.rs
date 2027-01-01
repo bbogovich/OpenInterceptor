@@ -537,10 +537,40 @@ mod tests {
         let click = |s: &mut StrategyScreen, sel| s.map_answer(def, [0.0, 0.0], sel, false, true);
         s.placing = true;
         // Beside the stars, at our own base and out of reach: no question, and still choosing.
-        for sel in [None, Some(Sel::System(home)), Some(Sel::System(far))] {
-            assert!(click(&mut s, sel));
+        let whys = [(None, ""), (Some(home), "already a base"), (Some(far), "out of radar range")];
+        for (star, why) in whys {
+            assert!(click(&mut s, star.map(Sel::System)));
             assert!(s.confirm.is_none() && s.placing && !s.menu_open);
+            assert!(s.site_why.as_deref().unwrap_or_default().contains(why), "{:?}", s.site_why);
         }
+        // The ringed stars are those the base's radar sees; with too little money there are none.
+        s.find_sites(def, def.base_types.iter().position(|t| t.capital.is_none()).unwrap());
+        let mut ids: Vec<&str> = s.sites.iter().map(|&i| s.campaign.systems[i].id.as_str()).collect();
+        ids.sort_unstable();
+        assert_eq!(ids, ["ajax", "cinder", "halley_post", "lantern", "port_meridian"]);
+        // A probe's radar opens the star it stands at, once a lane there is charted.
+        let vesta = star(&s, "vesta_reach");
+        let hq = def.base_types.iter().position(|t| t.capital.is_none()).unwrap();
+        assert!(s.campaign.base_site(def, hq, vesta).unwrap_err().contains("radar"));
+        s.campaign.probes.list.push(crate::campaign::probes::Probe {
+            name: "Test".into(),
+            kind: 0,
+            pos: s.campaign.systems[vesta].pos,
+            dest: s.campaign.systems[vesta].pos,
+            corner: None,
+            caught: false,
+            launched: 0.0,
+            expires: 1e9,
+            charted: 0,
+        });
+        s.campaign.base_site(def, hq, vesta).unwrap();
+        s.campaign.probes.list.clear();
+        s.campaign.money = 1000.0;
+        assert!(click(&mut s, Some(Sel::System(ajax))));
+        assert!(s.site_why.as_deref().unwrap().contains("not enough money"), "{:?}", s.site_why);
+        s.find_sites(def, def.base_types.iter().position(|t| t.capital.is_none()).unwrap());
+        assert!(s.sites.is_empty());
+        s.campaign.money = 1e7;
         assert!(click(&mut s, Some(Sel::System(ajax))));
         assert!(!s.menu_open, "the question, not the star's details");
         assert_eq!(s.campaign.bases.len(), 1, "nothing is built before the answer");
@@ -549,6 +579,28 @@ mod tests {
         s.act(def, act);
         assert_eq!(s.campaign.bases.last().unwrap().system, ajax);
         assert!(!s.placing, "the site is chosen");
+    }
+
+    #[test]
+    fn a_module_is_only_built_after_a_yes() {
+        let (content, mut s) = screen();
+        let def = content.rules.strategy.as_ref().unwrap();
+        s.campaign.money = 1e7;
+        let (lab, before) = (def.module("laboratory").unwrap(), s.campaign.bases[0].modules.len());
+        let free = |s: &StrategyScreen, k: usize| s.campaign.clone().build_module_at(def, 0, lab, k).is_ok();
+        let (slot, taken) = ((0..40).find(|&k| free(&s, k)).unwrap(), (0..40).find(|&k| !free(&s, k)).unwrap());
+        // Where it does not fit it is refused at once.
+        s.act(def, Act::BuildAt(lab, taken));
+        assert!(s.confirm.is_none());
+        s.act(def, Act::BuildAt(lab, slot));
+        let (text, yes) = s.confirm.take().expect("a question");
+        assert!(text.contains(&def.modules[lab].name) && text.contains("Gatehouse") && !text.contains('{'), "{text}");
+        assert_eq!((s.campaign.bases[0].modules.len(), s.campaign.money), (before, 1e7), "not built yet");
+        s.act(def, yes);
+        assert!(s.confirm.is_none(), "asked once");
+        assert_eq!(s.campaign.bases[0].modules.len(), before + 1);
+        assert_eq!(s.campaign.bases[0].modules.last().unwrap().slot, Some(slot));
+        assert_eq!(s.campaign.money, 1e7 - def.modules[lab].cost as f64);
     }
 
     #[test]

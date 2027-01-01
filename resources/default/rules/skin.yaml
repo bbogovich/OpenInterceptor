@@ -89,7 +89,7 @@ skins:
       # The boxes beside the star map, over the panels at its right.
       boxes: {alert: {rect: [392, 60, 236, 168], title_y: 24, inset: [14, 34, 14, 10], bar: [0.42, 0.1, 0.07, 1], line: [0.78, 0.6, 0.25, 1], highlight: [1, 0.82, 0.35, 1]},
               orders: {rect: [392, 40, 236, 270], title_y: 24, inset: [14, 34, 14, 10], bar: [0.42, 0.1, 0.07, 1], line: [0.78, 0.6, 0.25, 1], highlight: [1, 0.82, 0.35, 1]},
-              new_base: {rect: [392, 60, 236, 130], title_y: 24, inset: [14, 34, 14, 10], highlight: [1, 0.82, 0.35, 1]},
+              new_base: {rect: [392, 60, 236, 190], title_y: 24, inset: [14, 34, 14, 10], highlight: [1, 0.82, 0.35, 1]},
               object: {rect: [392, 40, 236, 270], title_y: 24, inset: [14, 34, 14, 10], line: [0.78, 0.6, 0.25, 1], highlight: [1, 0.82, 0.35, 1]}}
     # The mouse pointer: a chrome nose cone with red fins.
     pointer: {image: textures/ui_pointer.png, size: [15, 19.5]}

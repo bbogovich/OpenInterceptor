@@ -18,15 +18,17 @@ fn map_def(id: &str, g: Get, errors: &mut Vec<String>) -> MapDef {
         "lanes" => Travel::Lanes,
         _ => Travel::Free,
     };
-    let reach_colour = match g.nums("reach_colour").as_deref() {
-        None => [0.07, 0.12, 0.0, 1.0],
-        Some([r, gr, b]) => [*r, *gr, *b, 1.0],
-        Some([r, gr, b, a]) => [*r, *gr, *b, *a],
+    let mut colour = |key: &str| match g.nums(key).as_deref() {
+        None => None,
+        Some([r, gr, b]) => Some([*r, *gr, *b, 1.0]),
+        Some([r, gr, b, a]) => Some([*r, *gr, *b, *a]),
         Some(_) => {
-            errors.push(format!("{at}.reach_colour: expected [r, g, b] or [r, g, b, a]"));
-            [0.0; 4]
+            errors.push(format!("{at}.{key}: expected [r, g, b] or [r, g, b, a]"));
+            None
         }
     };
+    let reach_colour = colour("reach_colour").unwrap_or([0.07, 0.12, 0.0, 1.0]);
+    let site_colour = colour("site_colour");
     MapDef {
         id: id.to_string(),
         kind,
@@ -37,10 +39,12 @@ fn map_def(id: &str, g: Get, errors: &mut Vec<String>) -> MapDef {
         uncharted: g.bool("uncharted").unwrap_or(false),
         unit_ly: g.num("unit_ly").unwrap_or(0.001),
         base_reach: g.num("base_reach").unwrap_or(0.0).max(0.0),
+        base_in_radar: g.bool("base_in_radar").unwrap_or(false),
         box_clicks: g.bool("box_clicks").unwrap_or(false),
         name_list: g.bool("name_list").unwrap_or(false),
         lose_contacts: g.bool("lose_contacts").unwrap_or(false),
         reach_colour,
+        site_colour,
         frontier: g.num("frontier").unwrap_or(0.0).max(0.0),
     }
 }

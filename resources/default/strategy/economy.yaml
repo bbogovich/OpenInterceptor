@@ -200,7 +200,6 @@ base_types:
     hangar: 2
     quarters: 6
     storage: 120                   # the hub's store, in item sizes; supply depots add room
-    placement: base_distance(system) <= 3500     # within 3500 map units of one of your bases
     limits: {hangar: 3, sensor: 1, research: 3, production: 2, industry: 2, defence: 6, quarters: 2, storage: 2, interrogation: 1, brig: 2}
     # A module, or a module group: the best of that group researched so far (the deep
     # radar once it is known).

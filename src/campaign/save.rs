@@ -1248,6 +1248,7 @@ pub fn read(text: &str, def: &StrategyDef, loaded: &[PackRef]) -> Result<Campaig
     let mut campaign = Campaign {
         tally: None,
         field_held: false,
+        flight_noted: false,
         relief: Default::default(),
         enemies_left: None,
         captures: Vec::new(),

@@ -1027,7 +1027,7 @@ impl StrategyScreen {
                 self.list.selected = 0;
             }
             Some(UiAction::NewBase) => {
-                self.placing = true;
+                (self.placing, self.site_why) = (true, None);
                 self.level = 0;
                 self.history = None;
                 self.say("Click the system to build the new base in");

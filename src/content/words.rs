@@ -82,6 +82,8 @@ words! {
     object_headings: "Object|Name|Class|Owner|Description", "its five headings, divided by |";
     new_base_title: "Build new base", "the title of the box while a new base's site is chosen";
     new_base_text: "Choose location for base", "what it says";
+    new_base_marked: "Ringed stars can take a base", "what it adds where such stars are marked (maps.<id>.site_colour)";
+    new_base_none: "No star can take a base now", "the same while there is none";
     new_base_cost: "Cost: $%s", "the price; %s";
     new_base_funds: "Current funds: $%s", "the money; %s";
     cancel: "Cancel", "closes it";
@@ -109,6 +111,7 @@ words! {
     ask_sell: "", "asked before the goods on the form are sold (empty: not asked)";
     ask_dismiss: "", "asked before the pilots on the form are dismissed (empty: not asked)";
     ask_replace: "Replace the current {group} module with %s?", "asked before a module takes the place of another (base_types.replaces); {group}, %s: the new one (empty: not asked)";
+    ask_build: "", "asked before a base module is ordered; %s: the module, {cost}, {days}, {base} (empty: not asked)";
     ask_leave_form: "", "asked before a page is left with goods still on its order form (empty: they are dropped)";
     ask_reassign: "", "asked before a pilot leaves their craft for another, `%s`: the craft (empty: not asked)";
     ask_dismantle_base: "", "asked before a base is dismantled, `%s`: the base (empty: a plain question)";

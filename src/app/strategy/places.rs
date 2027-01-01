@@ -156,10 +156,11 @@ impl StrategyScreen {
         let mut seen: Vec<(Vec2, f32)> =
             (0..c.bases.len()).map(|b| (at(c.base_pos(b)), c.sensor_range(def, b) * s)).collect();
         seen.extend((0..c.probes.list.len()).map(|p| (at(c.probes.list[p].pos), c.probe_range(def, p) * s)));
-        let near: Vec<(Vec2, f32)> = (c.bases.iter().filter(|b| b.ship.is_none()))
-            .map(|b| (at(c.systems[b.system].pos), def.map.base_reach * s))
-            .collect();
-        for (circles, colour) in [(&seen, look.unseen), (&near, look.unreached)] {
+        let near: Vec<(Vec2, f32)> =
+            c.base_discs(def).unwrap_or_default().into_iter().map(|(p, reach)| (at(p), reach * s)).collect();
+        // (Where the radar is the limit, the first veil has shown it already.)
+        let unreached = if def.map.base_in_radar { [0.0; 4] } else { look.unreached };
+        for (circles, colour) in [(&seen, look.unseen), (&near, unreached)] {
             if colour[3] > 0.0 {
                 self.veil_round(circles, Color::new(colour[0], colour[1], colour[2], colour[3]), r);
             }

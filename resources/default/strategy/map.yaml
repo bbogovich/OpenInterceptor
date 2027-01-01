@@ -9,8 +9,9 @@ maps:
     travel: lanes
     uncharted: yes     # the lanes of bases and companies are known; probes find the others
     unit_ly: 0.001
-    base_reach: 3000   # a new base: one lane away from another
+    base_in_radar: yes   # a new base: at a star in the radar range of a base or probe
     reach_colour: [0.1, 0.16, 0.3, 0.8]
+    site_colour: [0.45, 1.0, 0.5]    # a ring round each star that can take a new base
     frontier: 6500     # raids keep to the stars this near a base of ours
     systems:
       mercury_gate: {name: Mercury Gate, pos: [1200, 2600], class: yellow, bodies: [planet 4, planet 3, belt]}
