@@ -561,8 +561,188 @@ missions:
       - {when: "hull(colony) < 50%", line: "@chat.colony_hurt", speaker: colony_control}
     debrief: {win: "@debrief.beam.win", lose: "@debrief.beam.lose"}
 
-  # Chapter 15, the last.
-  # The finale (chapter 14): break the Regent's fleet at the Eclipse Engine and destroy it.
+  # Chapter 15: Gateway Station falls. Everything runs by the ring's clock: it comes at two minutes
+  # and fires three and a half minutes later (rules/gateway.yaml), whatever anybody does. Until
+  # then neither it nor the station can be destroyed (`holds_out`); after it the ring drifts
+  # without shields, and that is the battle the Guard can win. There is no `win`: the station is
+  # lost. What was saved is counted by the secondary objectives and told by the debriefing.
+  battle_of_gateway:
+    name: "@mission.gateway.name"
+    briefing: "@mission.gateway.brief"
+    orders: "@orders.gateway"
+    order: 30
+    starfield_seed: 134
+    player: {class: choose}
+    # Nobody wants Gateway gone: without it there is nothing to smuggle past the customs.
+    hostile: [[dominion, raiders]]
+    friendly: [[guard, raiders], [guard, senate], [senate, raiders]]
+    # The first for the Dominion's fleet, the second for the ring; the other two, on the near side,
+    # for those who leave the station and those who come to help.
+    jump_points:
+      - {distance: 4.2km, from: station, bearing: [25, 8]}
+      - {distance: 4.5km, from: station, bearing: [-75, 4]}
+      - {distance: 3.8km, from: station, bearing: [150, -6]}
+      - {distance: 3.8km, from: station, bearing: [100, 10]}
+    roles:
+      wing: {class: comet, ai: wingman, count: 2, at: {distance: 0m, spread: 80m}}
+      station:
+        class: gateway_station
+        ai: enemy
+        protect: true
+        holds_out: {hull: 25%, while: not fired(ring)}
+        at: {distance: 4km, bearing: [0, 0]}
+      carrier:
+        class: dominion_carrier
+        ai: enemy
+        goal: {attack: station}
+        arrive: "time >= 0s"
+        at: {jump_point: 1, from: station}
+        change: {when: "hull(ring) < 50% or destroyed(ring)", behaviour: carrier_leaves}
+      frigates:
+        class: dominion_frigate
+        ai: enemy
+        goal: {attack: station}
+        count: 3
+        arrive: "time >= 0s"
+        at: {jump_point: 1, from: station, spread: 700m}
+        change: {when: "hull(ring) < 50% or destroyed(ring)", behaviour: frigate_leaves}
+      # She sees to it that the ring finds its place, and has no other part in this.
+      scholar:
+        class: dominion_science
+        stays_disabled: true
+        ai: enemy
+        goal: {guard: carrier}
+        arrive: "time >= 0s"
+        at: {jump_point: 1, from: station, spread: 700m}
+        change: {when: "hull(ring) < 50% or destroyed(ring)", behaviour: heads_home}
+      raiders:
+        class: [raider_saucer, scout_saucer]
+        flight: true
+        goal: {attack: station, at_least: 1, respond: 1.5km, leash: 4km}
+        count: {per_level: [2, 3, 4, 5]}
+        arrive: "time >= 0s"
+        at: {jump_point: 1, from: station, spread: 400m}
+        change: {when: "hull(ring) < 50% or destroyed(ring)", behaviour: heads_home}
+      robots:
+        class: gateway_sentinel
+        goal: {attack: station, at_least: 1, respond: 1.2km, leash: 4km}
+        count: {per_level: [2, 3, 4, 5]}
+        arrive: "time >= 0s"
+        at: {jump_point: 1, from: station, spread: 500m}
+        change: {when: "hull(ring) < 50% or destroyed(ring)", behaviour: heads_home}
+      # Those who are after the shuttles: saucers with arrester rays to stop them, and grapplers to
+      # drag them away.
+      catchers:
+        class: gateway_catcher
+        flight: true
+        goal: {take: shuttles, at_least: 1, respond: 600m, leash: 5km}
+        count: {per_level: [3, 3, 4, 4]}
+        arrive: "time >= 25s"
+        at: {jump_point: 1, from: station, spread: 300m}
+        change: {when: "hull(ring) < 50% or destroyed(ring)", behaviour: heads_home}
+      grapplers:
+        class: grappler
+        behaviour: catcher_tug
+        priority: true
+        goal: {take: shuttles}
+        count: {per_level: [2, 2, 2, 3]}
+        arrive: "time >= 25s"
+        at: {jump_point: 1, from: station, spread: 500m}
+        change: {when: "hull(ring) < 50% or destroyed(ring)", behaviour: heads_home}
+      shuttles:
+        class: gateway_shuttle
+        ai: enemy
+        protect: true
+        count: 2
+        arrive: "time >= 20s"
+        at: {distance: 260m, from: station, bearing: [150, 0], spread: 120m, clear: 60m}
+        orders: [{do: escape}]
+      ring:
+        class: gateway_ring
+        ai: idle
+        priority: true
+        surprise: true
+        arrive: "time >= 105s"
+        at: {jump_point: 2, from: station}
+        superweapon: {target: station}
+        holds_out: {hull: 80%, while: not fired(ring)}
+        # The wingmen leave it alone until there is something to be done about it.
+        spare: "not fired(ring)"
+      # Half a minute before the shot everybody else who lives by the lane to Earth turns up. They
+      # are after the big ships.
+      patrols:
+        class: senate_patrol
+        ai: enemy
+        surprise: true
+        flight: true
+        goal: {attack: [carrier, frigates], respond: 1km}
+        count: {per_level: [4, 4, 3, 3]}
+        arrive: "time_to_fire(ring) <= 45s"
+        at: {jump_point: 3, from: carrier, spread: 300m}
+      rods:
+        class: [hotrod, patched_rod]
+        ai: enemy
+        surprise: true
+        flight: true
+        goal: {attack: [frigates, carrier], respond: 1km}
+        count: {per_level: [5, 5, 4, 4]}
+        arrive: "time_to_fire(ring) <= 45s"
+        at: {jump_point: 4, from: frigates, spread: 300m}
+    waves:
+      - {role: shuttles, when: "time >= 60s"}
+      - {role: shuttles, when: "time >= 120s"}
+      - {role: shuttles, when: "time >= 180s"}
+      - {role: shuttles, when: "time >= 240s"}
+      - {role: grapplers, when: "gone(grapplers) and not fired(ring)", after: 30s, times: 3}
+      - {role: catchers, when: "gone(catchers) and not fired(ring)", after: 30s, times: 3}
+      - {role: raiders, when: "gone(raiders) and not fired(ring)", after: 35s, times: 2}
+    jump_only: yes
+    objectives:
+      # Never won. It ends when the ring is gone and they have left (one straggler with a broken
+      # engine does not keep everybody here).
+      lose: >-
+        destroyed(ring) and active(carrier) + active(frigates) == 0 and active(raiders) + active(robots)
+        + active(catchers) + active(grapplers) + active(scholar) <= 1
+    timer: {after: 12min, then: lose}
+    secondary:
+      shuttles_away: {each: escaped(shuttles), of: members(shuttles), text: "@task.shuttles_away", reward: ["money(25000)"]}
+      ring_down: {when: destroyed(ring), text: "@task.gateway_ring_down", hidden: true, reward: [score(ring_destroyed), "money(500000)", "relation(senate, +5)", set_flag(ring_destroyed)]}
+      carrier_down: {when: destroyed(carrier), text: "@task.carrier_down", hidden: true, reward: ["money(300000)", score(flagship_lost)]}
+    outcomes:
+      lose: [score(gateway_lost), salvage]
+    chatter:
+      - {when: "time > 2s", line: "@chat.gateway_hello", speaker: gateway_control}
+      - {when: arrived(carrier), line: "@chat.gateway_fleet", speaker: guard_pilot}
+      - {when: arrived(shuttles), after: 3s, line: "@chat.gateway_shuttles", speaker: gateway_control}
+      - {when: arrived(grapplers), after: 4s, line: "@chat.gateway_grapplers", speaker: civilian_ship}
+      - {when: "disabled(shuttles) > 0", line: "@chat.gateway_stopped", speaker: civilian_ship}
+      - {when: captured_any(shuttles), line: "@chat.gateway_taken", speaker: gateway_control}
+      - {when: "escaped(shuttles) > 0", line: "@chat.gateway_away", speaker: civilian_ship}
+      - {when: "time >= 108s", line: "@chat.gateway_hum", speaker: guard_pilot}
+      - {when: arrived(ring), after: 2s, line: "@chat.gateway_ring"}
+      - {when: "time_to_fire(ring) <= 179s", line: "@chat.gateway_fire", speaker: gateway_control}
+      - {when: "time_to_fire(ring) <= 118s", line: "@chat.gateway_sparks", speaker: guard_pilot}
+      - {when: "time_to_fire(ring) <= 75s", line: "@chat.gateway_faster", speaker: gateway_control}
+      - {when: arrived(patrols), line: "@chat.gateway_senate", speaker: senate_patrol}
+      - {when: arrived(rods), after: 5s, line: "@chat.gateway_pirates", speaker: raider_pilot}
+      - {when: "time_to_fire(ring) <= 10s", line: "@chat.gateway_last", speaker: gateway_control}
+      # From here on there is only one order.
+      - {when: fired(ring), after: 4s, line: "@chat.gateway_order"}
+      - {when: fired(ring), after: 12s, line: "@chat.gateway_broken", speaker: guard_pilot}
+      - {when: "fired(ring) and hull(ring) < 50%", line: "@chat.gateway_run", speaker: guard_pilot}
+      - {when: destroyed(ring), line: "@chat.gateway_ring_down", speaker: guard_pilot}
+      - {when: destroyed(ring), after: 8s, line: "@chat.gateway_end"}
+      - {when: "time > 600s and alive(ring)", line: "@chat.gateway_tow", speaker: guard_pilot}
+    debrief: {lose: "@debrief.gateway.left", killed: "@debrief.gateway.killed", retreat: "@debrief.gateway.early"}
+    # The first that fits.
+    debrief_if:
+      - {result: lose, when: destroyed(ring), text: "@debrief.gateway.ring"}
+      - {result: retreat, when: destroyed(ring), text: "@debrief.gateway.ring"}
+      - {result: retreat, when: fired(ring), text: "@debrief.gateway.left"}
+      - {result: killed, when: destroyed(ring), text: "@debrief.gateway.killed_ring"}
+
+  # Chapter 16, the last.
+  # The finale: break the Regent's fleet at the Eclipse Engine and destroy it.
   eclipse_assault:
     name: "@mission.eclipse_assault.name"
     briefing: "@mission.eclipse_assault.brief"

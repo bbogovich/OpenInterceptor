@@ -73,6 +73,8 @@ pub mod id {
     pub const DOCKING_FAILED: u16 = 46;
     pub const DISTANCE: u16 = 47;
     pub const HURT: u16 = 48;
+    pub const FIRED: u16 = 49;
+    pub const TIME_TO_FIRE: u16 = 50;
 }
 
 /// The battle context's queries (index = id above).
@@ -321,6 +323,18 @@ pub static QUERIES: &[QueryDef] = &[
         result: Type::Num,
         doc: "how many of the role have less than a share of their hull left, or are out of the fight (disabled, destroyed, away): hurt(haulers, 90%) >= 2",
     },
+    QueryDef {
+        name: "fired",
+        args: &[Arg::Num],
+        result: Type::Bool,
+        doc: "one of the role has fired its superweapon, and the beam has ended (superweapon:)",
+    },
+    QueryDef {
+        name: "time_to_fire",
+        args: &[Arg::Num],
+        result: Type::Num,
+        doc: "seconds until one of the role fires its superweapon (very large while none charges, 0 once one has)",
+    },
 ];
 
 /// The battle schema for a mission: its role names and the campaign's difficulty level
@@ -389,6 +403,8 @@ mod tests {
             (id::DOCKING_FAILED, "docking_failed"),
             (id::DISTANCE, "distance"),
             (id::HURT, "hurt"),
+            (id::FIRED, "fired"),
+            (id::TIME_TO_FIRE, "time_to_fire"),
         ];
         assert_eq!(names.len(), QUERIES.len());
         for (i, n) in names {

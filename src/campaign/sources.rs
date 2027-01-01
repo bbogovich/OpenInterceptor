@@ -194,7 +194,7 @@ impl Campaign {
         let (hours, cost) = if l.is_resource(goods) {
             match self.company_mine(def, l, goods, n, to) {
                 Some((f, hours)) => (hours, self.material_price(l, self.owner_of(f)?, goods) * n as f64),
-                None if self.withheld_ore(l, goods) => return None,
+                None if self.withheld_ore(l, goods) || !self.earth_open(def) => return None,
                 None => (l.trade.earth_time as f64, (l.trade.material(goods) * l.trade.earth_price * n) as f64),
             }
         } else {
@@ -305,7 +305,7 @@ fn buy(c: &mut Campaign, def: &StrategyDef, l: &LogisticsDef, goods: &str, n: f3
     }
     let name = l.goods_name(goods);
     let Some((f, _)) = c.company_mine(def, l, goods, n, to) else {
-        if c.withheld_ore(l, goods) {
+        if c.withheld_ore(l, goods) || !c.earth_open(def) {
             return;
         }
         let cost = (l.trade.material(goods) * l.trade.earth_price * n) as f64;

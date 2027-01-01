@@ -55,6 +55,7 @@ pub mod gpu;
 pub mod jump;
 pub mod jump_out;
 pub mod starfield;
+pub mod superweapon;
 pub mod terrain;
 
 use crate::content::Content;
@@ -300,6 +301,8 @@ pub struct Renderer {
     glow: Material,
     /// A soft round spot, generated at start-up, used for every glow.
     glow_texture: Texture2D,
+    /// The painted ribbon of a superweapon's beam, with the colours it was painted for.
+    super_beam: Option<([f32; 3], [f32; 3], Texture2D)>,
     pub models: ModelCache,
     /// Draw faces flagged as overlays (on by default; the model viewer can hide them to
     /// show what lies underneath).
@@ -546,6 +549,7 @@ impl Renderer {
             sky,
             glow,
             glow_texture: make_glow_texture(),
+            super_beam: None,
             models: ModelCache::default(),
             show_overlays: true,
             lighting: Default::default(),
@@ -1272,6 +1276,101 @@ impl Renderer {
             gl.pop_model_matrix();
         }
         gl_use_default_material();
+    }
+
+    /// The superweapons that charge or fire ([`superweapon`]): the disc in their mouth, the light
+    /// that gathers in it, and the beam.
+    pub fn draw_superweapons(&mut self, content: &Content, world: &World, cam: &SpaceCamera) {
+        use crate::content::superweapon::StageLook;
+        // Hardly any battle has one.
+        if world.superweapons.iter().all(|c| c.spent) {
+            return;
+        }
+        let axes = [cam.rotation * Vec3::X, cam.rotation * Vec3::Y, cam.rotation * Vec3::NEG_Z];
+        let flight = &world.rules.flight;
+        let pack = content.packs.len().saturating_sub(1);
+        set_camera(cam);
+        gl_use_material(&self.glow);
+        for (n, c) in world.superweapons.iter().enumerate() {
+            let Some(s) = world.get(c.firer) else { continue };
+            let class = world.rules.ship(s.class);
+            let Some(gun) = &class.superweapon else { continue };
+            let radius = gun.disc.radius * class.model_scale;
+            let at = s.position + s.rotation * (gun.disc.at * class.model_scale) - cam.position;
+            let facing = s.rotation * gun.disc.facing;
+            if let Some(shot) = &c.shot {
+                self.draw_super_beam(&gun.beam, shot, cam, axes, radius);
+                continue;
+            }
+            let Some(glow) = superweapon::glow(gun, c.clock) else { continue };
+            let sparks = glow.look == StageLook::Sparking;
+            let usual = match sparks {
+                true => flight.disabled.as_ref().and_then(|d| d.effect.as_ref()),
+                false => flight.breakdown.as_ref().and_then(|d| d.effect.as_ref()),
+            };
+            let move_it = if sparks { arcs::strike } else { arcs::burn };
+            let look = gun.stages[glow.stage].effect.as_ref().or(usual);
+            if let Some(look) = look.filter(|_| glow.light > 0.0 && radius > 0.0) {
+                // A veil of the same colour under the picture, so that the plane itself is seen.
+                let veil = [look.color, look.color.map(|c| c * 0.5)][usize::from(glow.look == StageLook::Burning)];
+                let [r, g, b, _] = rgb8(veil, 1.0);
+                let veil = [r, g, b, (glow.light * 40.0) as u8];
+                let (vertices, indices) = superweapon::disc(facing, radius, 1.0, Vec2::ZERO, veil);
+                self.draw_at(at, vertices, indices, None);
+                if let Some(picture) = self.models.texture(content, &look.texture, pack) {
+                    // Twice, in two sizes that move apart, so that no pattern shows.
+                    for (k, size) in [(0, 1.15), (1, 0.65)] {
+                        let (shift, light) = move_it(world.time as f32, (n * 2 + k) as u32 + 7);
+                        let [r, g, b, _] = rgb8(look.color, 1.0);
+                        let color = [r, g, b, (light * glow.light * 255.0) as u8];
+                        let (vertices, indices) = superweapon::disc(facing, radius, look.repeat * size, shift, color);
+                        self.draw_at(at, vertices, indices, Some(picture.clone()));
+                    }
+                }
+            }
+            if glow.heart > 0.0 {
+                let (mut v, mut i) = (Vec::new(), Vec::new());
+                push_flare(&mut v, &mut i, at, axes, radius.max(20.0) * (0.3 + glow.heart), gun.beam.edge, glow.heart);
+                draw_mesh(&Mesh { vertices: v, indices: i, texture: Some(self.glow_texture.clone()) });
+            }
+        }
+        gl_use_default_material();
+    }
+
+    /// Draws a mesh made round the origin at `at` (relative to the eye) in the glow material.
+    fn draw_at(&self, at: Vec3, mut vertices: Vec<Vertex>, indices: Vec<u16>, texture: Option<Texture2D>) {
+        vertices.iter_mut().for_each(|v| v.position += at);
+        draw_mesh(&Mesh { vertices, indices, texture });
+    }
+
+    /// One superweapon's beam, with a flash at each end. The glow material is set.
+    fn draw_super_beam(
+        &mut self,
+        beam: &crate::content::superweapon::SuperBeam,
+        shot: &crate::sim::superweapon::Shot,
+        cam: &SpaceCamera,
+        axes: [Vec3; 3],
+        radius: f32,
+    ) {
+        use crate::content::beam_look::{paint_profile, PROFILE_COLUMNS, PROFILE_ROWS};
+        if !self.super_beam.as_ref().is_some_and(|(c, e, _)| (*c, *e) == (beam.core, beam.edge)) {
+            let picture = paint_profile(beam.core, beam.edge);
+            let texture = Texture2D::from_rgba8(PROFILE_COLUMNS as u16, PROFILE_ROWS as u16, &picture);
+            texture.set_filter(macroquad::prelude::FilterMode::Linear);
+            set_repeat(&texture);
+            self.super_beam = Some((beam.core, beam.edge, texture));
+        }
+        let (from, to) = (shot.from - cam.position, shot.to - cam.position);
+        let (vertices, indices) = superweapon::beam(beam, from, to, shot.age);
+        let texture = self.super_beam.as_ref().map(|(_, _, t)| t.clone());
+        draw_mesh(&Mesh { vertices, indices, texture });
+        let light = superweapon::swell(beam, shot.age);
+        let (mut v, mut i) = (Vec::new(), Vec::new());
+        push_flare(&mut v, &mut i, from, axes, radius.max(beam.width) * 1.6, beam.edge, light);
+        if shot.target.is_some() {
+            push_flare(&mut v, &mut i, to, axes, beam.width * 5.0, beam.edge, light);
+        }
+        draw_mesh(&Mesh { vertices: v, indices: i, texture: Some(self.glow_texture.clone()) });
     }
 
     /// Draws a 3D cockpit around the pilot's eye (the camera), always in front of the

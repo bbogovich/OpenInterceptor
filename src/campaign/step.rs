@@ -355,6 +355,9 @@ impl Campaign {
                     (&def.expenses[k - def.incomes.len()], -1.0)
                 };
                 self.next_flow[k] += flow.every as f64;
+                if !self.holds(def, flow.when.as_ref()) {
+                    continue;
+                }
                 let amount = self.eval(def, &flow.amount, None) as f64 * sign;
                 self.money += amount;
                 if amount >= 0.0 {

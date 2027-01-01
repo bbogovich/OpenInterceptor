@@ -400,9 +400,11 @@ pub fn event_messages(world: &World, player: ShipId) -> Vec<(String, Source)> {
                 })
             }
             SimEvent::Disabled { ship } if Some(*ship) == target => {
-                out.push(match world.ships[ship.index as usize].broken_down {
-                    true => "TARGET ENGINES BROKEN DOWN".into(),
-                    false => "TARGET DISABLED".into(),
+                let s = &world.ships[ship.index as usize];
+                out.push(match (s.burnt_out, s.broken_down) {
+                    (true, _) => "TARGET BROKEN: NO SHIELDS, NO ENGINES".into(),
+                    (_, true) => "TARGET ENGINES BROKEN DOWN".into(),
+                    _ => "TARGET DISABLED".into(),
                 })
             }
             SimEvent::Recovered { ship } if Some(*ship) == target => out.push("TARGET UNDER POWER AGAIN".into()),
@@ -622,6 +624,15 @@ impl FlightSession {
     ) -> Result<FlightSession, String> {
         let id = def.id.clone();
         Self::start_with(ctx, &id, ship, Some(def))
+    }
+
+    /// The campaign's relations in this battle ([`apply_stances`]), and above them what the
+    /// mission itself says about who fights whom (`hostile:`, `friendly:`).
+    pub fn take_stances(&mut self, stances: &[(String, bool)]) {
+        apply_stances(&mut self.world, self.player, stances);
+        if let Some(m) = &self.mission {
+            m.def.take_sides(&mut self.world.rules);
+        }
     }
 
     /// Fits the player's craft with a campaign loadout (Stage 4.7): `beams` are beam ids

@@ -1552,6 +1552,8 @@ pub fn read(text: &str, def: &StrategyDef, loaded: &[PackRef]) -> Result<Campaig
     campaign.record_standings(def);
     // (A save from before the corporations: they set up now.)
     campaign.found_corporations(def);
+    // (The systems were read with the names of the map: the lost gate's has changed.)
+    campaign.name_lost_gate(def);
     Ok(campaign)
 }
 

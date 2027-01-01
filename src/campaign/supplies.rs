@@ -68,6 +68,8 @@ pub enum Source {
     Refused(usize),
     /// Nobody can send any.
     Nobody,
+    /// Nobody in the region has any, and Earth is out of reach (`trade.earth.until`).
+    CutOff,
 }
 
 impl Campaign {
@@ -224,6 +226,7 @@ impl Campaign {
             }
             return Some(match self.mine_with(l, b, goods, 0.0).and_then(|f| self.owner_of(f)) {
                 Some(k) => Source::Stock(k, self.material_price(l, k, goods)),
+                None if !self.earth_open(def) => Source::CutOff,
                 None => Source::Earth((l.trade.material(goods) * l.trade.earth_price) as f64, earth),
             });
         }
@@ -236,7 +239,10 @@ impl Campaign {
             return Some(Source::Refused(k));
         }
         Some(match self.maker_of(l, item) {
-            Some(k) if !l.trade.supply_from_earth || self.being_made(l, item) > 0 => Source::Made(k),
+            Some(k) if !l.trade.supply_from_earth || !self.earth_open(def) || self.being_made(l, item) > 0 => {
+                Source::Made(k)
+            }
+            None if !self.earth_open(def) => Source::CutOff,
             _ => Source::Earth((def.items[item].cost * l.trade.earth_price) as f64, earth),
         })
     }
@@ -392,7 +398,7 @@ fn buy_raw(c: &mut Campaign, def: &StrategyDef, l: &LogisticsDef, b: usize, good
             carrier: None,
             waits: None,
         });
-    } else if c.mine_with(l, b, goods, 0.0).is_none() && c.mine_shut(l, b, goods).is_none() {
+    } else if c.earth_open(def) && c.mine_with(l, b, goods, 0.0).is_none() && c.mine_shut(l, b, goods).is_none() {
         let cost = (l.trade.material(goods) * l.trade.earth_price * n) as f64;
         if pay(c, cost, format!("{n:.0} x {name} from Earth")) {
             let at = c.hours + l.trade.earth_time as f64;

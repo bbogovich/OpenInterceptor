@@ -416,7 +416,12 @@ impl Campaign {
     /// something would pay must not change the campaign.)
     fn incomes(&mut self, def: &StrategyDef) -> f64 {
         let dice = self.rng;
-        let sum = def.incomes.iter().map(|x| self.eval(def, &x.amount, None) as f64).sum();
+        let mut sum = 0.0;
+        for x in &def.incomes {
+            if self.holds(def, x.when.as_ref()) {
+                sum += self.eval(def, &x.amount, None) as f64;
+            }
+        }
         self.rng = dice;
         sum
     }

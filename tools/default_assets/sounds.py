@@ -234,6 +234,30 @@ def seeker_launch():
 # Impacts and explosions
 # ---------------------------------------------------------------------------------------
 
+def superlaser():
+    """A gun the size of a village: it draws breath for half a second, then a wall of detuned
+    saws and a throbbing sub-bass stand for as long as the beam does, and sink away with it."""
+    T = 5.0
+    rng = random.Random(41)
+    saws = [Phase(k / 5) for k in range(5)]
+    sub, throb, whine = Phase(), Phase(), Phase()
+    lp, hiss = LowPass(), LowPass()
+    out = []
+    for i in range(n_samples(T)):
+        t = i / RATE
+        rise = min(1.0, t / 0.5)
+        sink = 1.0 if t < 3.6 else math.exp(-(t - 3.6) * 2.2)
+        base = (55 + 55 * rise * rise) * (0.55 + 0.45 * sink)
+        wall = sum(saw(p.step(base * (1 + 0.007 * (k - 2)))) for k, p in enumerate(saws)) / 5
+        wall = lp(wall, 300 + 3200 * rise * rise * sink)
+        body = wall * (0.8 + 0.2 * sine(throb.step(17)))
+        deep = sine(sub.step(38 + 14 * sink))
+        air = (rng.random() * 2 - 1) - hiss(rng.random() * 2 - 1, 1500)
+        top = sine(whine.step(400 + 1500 * rise * rise)) * (1 - 0.8 * rise)
+        out.append((body + 0.7 * deep + 0.12 * air * rise + 0.25 * top) * (0.25 + 0.75 * rise ** 3) * sink)
+    return fade_out(out, 0.4)
+
+
 def boom(T, seed, depth, bursts):
     """An explosion: low-passed noise whose cutoff falls as it decays, a sinking sub-bass
     thump, and extra bursts at the given times."""
@@ -600,7 +624,7 @@ SOUNDS = [
     ("radio_taunt", radio_taunt), ("radio_answer", radio_answer),
     ("radio_static", radio_static),
     ("mission_win", mission_win), ("mission_fail", mission_fail),
-    ("plasma_bolt", plasma_bolt), ("jump_alarm", jump_alarm),
+    ("plasma_bolt", plasma_bolt), ("jump_alarm", jump_alarm), ("superlaser", superlaser),
 ]
 
 

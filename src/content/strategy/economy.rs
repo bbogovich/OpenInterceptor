@@ -312,6 +312,7 @@ pub(super) fn flows(src: &Source, s: &str, errors: &mut Vec<String>) -> Vec<Flow
             name: name_of(g, id),
             every: hours(g, "every").unwrap_or(720.0).max(1.0),
             amount: src.num_expr(g.str("amount"), &format!("{s}.{id}.amount"), errors),
+            when: src.cond(g.str("when"), &format!("{s}.{id}.when"), errors),
         })
         .collect()
 }

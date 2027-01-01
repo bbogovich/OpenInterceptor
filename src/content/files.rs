@@ -499,6 +499,7 @@ fn ship() -> Ty {
         f("hidden_guns", Ty::Bool, "beams leave the hull on the side of the target, whichever way it faces (no)"),
         f("self_destruct", Ty::Bool, "it blows itself up when it is disabled (no)"),
         f("free_jump", Ty::Bool, "it can leave a battle from anywhere, not only from jump points (no)"),
+        super::superweapon::Superweapon::schema(),
         f("debris", Ty::List(Box::new(Ty::Asset)), "wreckage models"),
         f("engine_color", rgb(), "engine glow colour"),
         f(
@@ -883,6 +884,16 @@ fn mission_fields() -> Vec<Field> {
             "a member shot down to this gives up: it is disabled for good",
         ),
         f(
+            "superweapon",
+            super::mission::SuperweaponDef::schema(),
+            "at whom its members fire the superweapon: of their class (conditions ask fired(role) and time_to_fire(role))",
+        ),
+        f(
+            "holds_out",
+            super::mission::HoldsOutDef::schema(),
+            "no shot destroys its members for now; only a superweapon does",
+        ),
+        f(
             "powers",
             name(),
             "a role further up: one of these stands at.distance from each of its members, which is disabled once it is destroyed",
@@ -999,6 +1010,11 @@ fn mission_fields() -> Vec<Field> {
             "pairs of factions that are enemies in this battle, whatever they are elsewhere: [[dominion, raiders]]",
         ),
         f(
+            "friendly",
+            Ty::List(Box::new(names())),
+            "pairs of factions that leave each other alone in this battle: [[guard, raiders]]",
+        ),
+        f(
             "waves",
             Ty::List(Box::new(Ty::Struct(vec![
                 f("role", name(), "the role that gets more craft"),
@@ -1080,6 +1096,15 @@ fn mission_fields() -> Vec<Field> {
             "debrief",
             Ty::Dict(Box::new(Ty::Text)),
             "result: debrief text (a @key); {system}, {base}, {corporation} … are filled in",
+        ),
+        f(
+            "debrief_if",
+            Ty::List(Box::new(Ty::Struct(vec![
+                f("result", Ty::Enum(&super::mission::RESULTS), "the result it is about"),
+                f("when", Ty::Condition, "asked when the battle ends"),
+                f("text", Ty::Text, "what is said then instead of debrief: (a @key)"),
+            ]))),
+            "other debriefs for the same result: the first whose condition holds",
         ),
         f(
             "debrief_names",

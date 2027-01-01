@@ -157,8 +157,29 @@ impl Campaign {
         }
     }
 
-    /// The system ships from Earth enter by, if the campaign has one (`trade.earth.gate`).
+    /// Whether anything still comes from Earth: until the flag `trade.earth.until` names is set.
+    pub fn earth_open(&self, def: &StrategyDef) -> bool {
+        let until = def.logistics.as_ref().and_then(|l| l.trade.earth_until.as_ref());
+        !until.is_some_and(|flag| self.flags.contains(flag))
+    }
+
+    /// The system ships from Earth enter by, if the campaign has one (`trade.earth.gate`) and it
+    /// still stands.
     pub fn gate(&self, def: &StrategyDef) -> Option<usize> {
+        self.gate_system(def).filter(|_| self.earth_open(def))
+    }
+
+    /// Gives the gate's system its new name once Earth is cut off (`gate.lost`).
+    pub(super) fn name_lost_gate(&mut self, def: &StrategyDef) {
+        let gate = def.logistics.as_ref().and_then(|l| l.trade.gate.as_ref());
+        let Some(name) = gate.and_then(|g| g.lost_name.as_ref()).filter(|_| !self.earth_open(def)) else { return };
+        if let Some(s) = self.gate_system(def).filter(|&s| self.systems[s].name != *name) {
+            self.systems[s].name.clone_from(name);
+        }
+    }
+
+    /// Where the gate is, or was: what had passed it before it fell still flies on from there.
+    fn gate_system(&self, def: &StrategyDef) -> Option<usize> {
         let gate = def.logistics.as_ref()?.trade.gate.as_ref()?;
         self.systems.iter().position(|s| s.id == gate.system)
     }
@@ -168,7 +189,7 @@ impl Campaign {
     /// the player bought, and Earth's, with whatever nobody here had in stock.
     fn transports_in_flight(&self, def: &StrategyDef, out: &mut Vec<FreighterFlight>) {
         let Some(l) = def.logistics.as_ref().filter(|l| !l.corporations.is_empty()) else { return };
-        let gate = self.gate(def);
+        let gate = self.gate_system(def);
         for d in self.deliveries.iter().filter(|d| !d.held && d.arrive_at < QUEUED && d.base < self.bases.len()) {
             let earth = d.from.is_none() && !d.from_parts;
             let Some(from) = d.from.or(gate.filter(|_| earth)).filter(|s| *s < self.systems.len()) else { continue };

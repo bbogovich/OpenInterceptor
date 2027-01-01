@@ -2332,6 +2332,21 @@ impl Campaign {
             }
         }
         self.cut_off(def)?;
+        // Without Earth there is only what the companies here have on their shelves.
+        if !self.earth_open(def) {
+            let there = match product {
+                Product::Item(i) => {
+                    self.buy_plan(def, base, i, count).unwrap_or_default().iter().map(|o| o.count).sum()
+                }
+                _ => 0,
+            };
+            if there < count {
+                return Err(match there {
+                    0 => "nobody in the region has any, and nothing comes from Earth now".to_string(),
+                    n => format!("only {n} to be had: nothing comes from Earth now"),
+                });
+            }
+        }
         let total = self.purchase_cost(def, base, product, count);
         if self.money < total {
             return Err(format!("costs {total:.0}; there is {:.0}", self.money));
@@ -4445,6 +4460,9 @@ pub fn autoplay_run(def: &StrategyDef, o: &Autoplay, mut c: Campaign, days: f64)
                     let result = if won { "win" } else { "lose" };
                     c.mission_result(def, result, &actions, 2);
                     c.offer_flown(def, &mission, result);
+                    if let Some(e) = def.story.events.iter().position(|e| e.missions().any(|m| m == mission)) {
+                        c.settle(def, e);
+                    }
                 }
                 Event::Ending { .. } => return c,
                 Event::Card { .. } | Event::Video { .. } | Event::Cutscene { .. } => {}

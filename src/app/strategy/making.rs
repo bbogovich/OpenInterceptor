@@ -87,6 +87,7 @@ fn whence(c: &Campaign, def: &StrategyDef, b: usize, id: &str) -> Option<String>
         Source::Earth(each, h) => format!("from Earth, {} each, {}", money(each), time(h as f32)),
         Source::Refused(k) => format!("unavailable: {} refuses to sell to you", firm(k)),
         Source::Nobody => "not to be had: it must be captured".into(),
+        Source::CutOff => "nobody in the region has any".into(),
     })
 }
 

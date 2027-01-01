@@ -443,7 +443,8 @@ impl Campaign {
     /// How `count` of an item bought at `base` would be supplied: first from the corporations'
     /// stocks, the soonest there first, then from Earth. `None` when the campaign has no
     /// corporations (or for what is not an item): the ordinary price and delivery hold. An empty
-    /// plan: nobody sells it to the player ([`Campaign::withheld`]).
+    /// plan: nobody sells it to the player ([`Campaign::withheld`]). Once Earth is out of reach the
+    /// plan ends with what the corporations have.
     pub fn buy_plan(&self, def: &StrategyDef, base: usize, item: usize, count: u32) -> Option<Vec<Offer>> {
         let l = def.logistics.as_ref().filter(|l| !l.corporations.is_empty())?;
         let mut offers: Vec<Offer> = Vec::new();
@@ -474,7 +475,7 @@ impl Campaign {
             left -= o.count;
             o.count > 0
         });
-        if left > 0 && self.withheld(def, item).is_empty() {
+        if left > 0 && self.earth_open(def) && self.withheld(def, item).is_empty() {
             let each = (def.items[item].cost * l.trade.earth_price) as f64;
             offers.push(Offer { count: left, site: None, each, hours: l.trade.earth_time as f64 });
         }
@@ -836,7 +837,7 @@ fn buy_material(c: &mut Campaign, def: &StrategyDef, l: &LogisticsDef, f: usize,
             carrier: None,
             waits: None,
         });
-    } else if !dug {
+    } else if !dug && c.earth_open(def) {
         let each = price * t.earth_price;
         let n = paid_for(each);
         if n < 0.1 {
@@ -867,6 +868,8 @@ fn day(c: &mut Campaign, def: &StrategyDef, l: &LogisticsDef, events: &mut Vec<E
             continue;
         }
         match l.facility_types[c.logistics.facilities[f].ftype].role {
+            // (Without Earth the ore waits in the store for whoever needs it here.)
+            Role::Mining if !c.earth_open(def) => {}
             Role::Mining => sell_ore(c, l, f, owner),
             _ => sell_goods(c, def, l, f, owner),
         }
@@ -914,7 +917,8 @@ fn sell_goods(c: &mut Campaign, def: &StrategyDef, l: &LogisticsDef, f: usize, o
         if have == 0 {
             continue;
         }
-        let mut sold = u32::from(c.roll() < l.trade.sales * (1.0 + c.demand(item)));
+        let lucky = c.roll() < l.trade.sales * (1.0 + c.demand(item));
+        let mut sold = u32::from(lucky && c.earth_open(def));
         if let Some(p) = &l.trade.pirates {
             if c.roll() < p.buys / corp.makes.len() as f32 {
                 let n = ((have as f32 * p.share).ceil() as u32).min(have - sold);
@@ -970,7 +974,7 @@ fn change_sides(c: &mut Campaign, def: &StrategyDef, l: &LogisticsDef, k: usize,
     if l.trade.hangar.is_some() && !(0..c.logistics.facilities.len()).any(|f| c.owner_of(f) == Some(k)) {
         let role = if l.corporations[k].makes.is_empty() { Role::Mining } else { Role::Manufacturing };
         let ftype = l.facility_types.iter().position(|x| x.role == role);
-        if let Some((ftype, s)) = ftype.and_then(|t| Some((t, place_for(c, def, l, t, None)?))) {
+        if let Some((ftype, s)) = ftype.and_then(|t| Some((t, place_for(c, def, l, t, None, l.trade.expand_reach)?))) {
             c.logistics.facilities.push(Facility::new(
                 ftype,
                 s,
@@ -1136,19 +1140,30 @@ fn expand(c: &mut Campaign, def: &StrategyDef, l: &LogisticsDef, k: usize, event
     let (corp, t) = (&l.corporations[k], &l.trade);
     let sites: Vec<usize> = (0..c.logistics.facilities.len()).filter(|&f| c.owner_of(f) == Some(k)).collect();
     let building = sites.iter().any(|&f| c.logistics.facilities[f].ready_at > c.hours);
-    if building || sites.len() as u32 >= corp.max_sites || c.defected(k) {
+    if building || c.defected(k) {
         return;
     }
     let role = if corp.makes.is_empty() { Role::Mining } else { Role::Manufacturing };
-    let Some(ftype) = l.facility_types.iter().position(|x| x.role == role) else { return };
-    let cost = l.facility_types[ftype].cost as f64;
-    if c.logistics.firms.list[k].money < cost * t.expand_money as f64 {
+    // Cut off from Earth, a maker without a factory here sets one up, and the miners open a mine
+    // for what nobody digs: at once, whatever it costs them, or a thing could never be had again.
+    let lacking = if c.earth_open(def) { Vec::new() } else { undug(c, def, l) };
+    let must = !c.earth_open(def)
+        && match role {
+            Role::Mining => !lacking.is_empty(),
+            _ => sites.is_empty(),
+        };
+    if !must && sites.len() as u32 >= corp.max_sites {
         return;
     }
-    // What is missing: the resources somebody is having sent from Earth.
-    let missing: Vec<String> = (c.logistics.facilities.iter())
-        .flat_map(|x| x.site.iter().flat_map(|s| &s.imports).map(|(g, _, _)| g.clone()))
-        .collect();
+    let Some(ftype) = l.facility_types.iter().position(|x| x.role == role) else { return };
+    let cost = l.facility_types[ftype].cost as f64;
+    if !must && c.logistics.firms.list[k].money < cost * t.expand_money as f64 {
+        return;
+    }
+    // What is missing: the resources somebody is having sent from Earth, or would be.
+    let sent =
+        (c.logistics.facilities.iter()).flat_map(|x| x.site.iter().flat_map(|s| &s.imports).map(|(g, _, _)| g.clone()));
+    let missing: Vec<String> = if must { lacking } else { sent.collect() };
     let need = match role {
         Role::Mining => !missing.is_empty(),
         _ => {
@@ -1159,26 +1174,56 @@ fn expand(c: &mut Campaign, def: &StrategyDef, l: &LogisticsDef, k: usize, event
             sites.iter().all(short)
         }
     };
-    if !need || c.roll() >= t.expand_chance {
+    if !must && (!need || c.roll() >= t.expand_chance) {
         return;
     }
-    let Some(s) = place_for(c, def, l, ftype, Some(&missing)) else { return };
-    c.logistics.firms.list[k].money -= cost;
+    let Some(s) = place_for(c, def, l, ftype, Some(&missing), if must { f32::MAX } else { t.expand_reach }) else {
+        return;
+    };
+    let firm = &mut c.logistics.firms.list[k];
+    // (One that must build pays what it can, and keeps enough to buy its first ore.)
+    firm.money -= if must { cost.min(firm.money.max(0.0) / 2.0) } else { cost };
     let ready = c.hours + l.facility_types[ftype].time as f64;
     c.logistics.facilities.push(Facility::new(ftype, s, ready, Some(Site { owner: k, ..Default::default() })));
     let what = l.facility_types[ftype].name.to_lowercase();
     c.notice(format!("{} is building a {what} at {}", corp.name, c.systems[s].name), NoticeKind::Other, events);
 }
 
+/// The raw materials that the makers here work with and nobody digs, or will when a mine that is
+/// being built is ready.
+fn undug(c: &Campaign, def: &StrategyDef, l: &LogisticsDef) -> Vec<String> {
+    let makers = (0..l.corporations.len()).filter(|&k| !c.defected(k));
+    let mut goods: Vec<String> = Vec::new();
+    for (item, _) in makers.flat_map(|k| &l.corporations[k].makes) {
+        for (g, _) in raw_of(def, l, *item) {
+            if !goods.contains(&g) {
+                goods.push(g);
+            }
+        }
+    }
+    // (A mine whose store is full still counts, one that has only its store left does not.)
+    let dug = |g: &String| {
+        c.logistics.facilities.iter().enumerate().any(|(f, x)| {
+            let ground = l.systems[x.system].deposits.iter().zip(&c.logistics.reserves[x.system]);
+            c.owner_of(f).is_some_and(|k| !c.defected(k))
+                && l.facility_types[x.ftype].role == Role::Mining
+                && ground.into_iter().any(|(d, r)| d.resource == *g && r.is_none_or(|r| r > 0.0))
+        })
+    };
+    goods.retain(|g| !dug(g));
+    goods
+}
+
 /// The system nearest one of the player's bases where a facility of type `ftype` can stand:
 /// no other of that type there, and for a mine something to dig (one of the `missing`
-/// resources, when they are given).
+/// resources, when they are given), no farther than `reach` from a base.
 fn place_for(
     c: &Campaign,
     def: &StrategyDef,
     l: &LogisticsDef,
     ftype: usize,
     missing: Option<&[String]>,
+    reach: f32,
 ) -> Option<usize> {
     let homes: Vec<[f32; 2]> = (0..c.bases.len()).map(|b| c.base_pos(b)).collect();
     let far = |s: usize| homes.iter().map(|h| distance(*h, c.systems[s].pos)).fold(f32::MAX, f32::min);
@@ -1191,12 +1236,7 @@ fn place_for(
             (l.systems[s].deposits.iter().zip(left))
                 .any(|(d, r)| missing.is_none_or(|m| m.contains(&d.resource)) && r.is_none_or(|r| r > 0.0))
         };
-        !star.hidden
-            && star.class != "black_hole"
-            && !c.off_the_lanes(def, s)
-            && free
-            && ore
-            && far(s) <= l.trade.expand_reach
+        !star.hidden && star.class != "black_hole" && !c.off_the_lanes(def, s) && free && ore && far(s) <= reach
     };
     (0..c.systems.len()).filter(|&s| suits(s)).min_by(|&a, &b| far(a).total_cmp(&far(b)))
 }
@@ -1451,6 +1491,8 @@ relations: {dynamic: true, start: {diggers: 0, smiths: 0}}
             carrier: "Earth Line".into(),
             color: [1.0; 3],
             text: String::new(),
+            lost_name: Some("Wreck".into()),
+            lost_text: String::new(),
         });
         let laser = d.item("laser").unwrap();
         let gate = c.gate(&d).unwrap();
@@ -1482,6 +1524,41 @@ relations: {dynamic: true, start: {diggers: 0, smiths: 0}}
         c.move_corp(&d, 1, -50.0);
         c.logistics.facilities[f].site.as_mut().unwrap().change(laser, -1);
         assert!(price(&c) > usual, "one left");
+    }
+
+    /// `trade.earth.until`: no goods, no craft and no ore from Earth, and the companies here set up
+    /// what they need, however poor they are.
+    #[test]
+    fn once_earth_is_cut_off_there_is_only_what_the_region_makes() {
+        let (mut d, mut c) = world();
+        d.logistics.as_mut().unwrap().trade.earth_until = Some("fallen".into());
+        c.money = 1.0e6;
+        let (f, laser) = works(&c, &d);
+        assert!(c.earth_open(&d) && c.buy_plan(&d, 0, laser, 99).unwrap().iter().any(|o| o.site.is_none()));
+        c.flags.push("fallen".into());
+        let have = c.logistics.facilities[f].site.as_ref().unwrap().has(laser);
+        assert!(have > 0);
+        assert_eq!(c.buy_plan(&d, 0, laser, 99).unwrap().iter().map(|o| o.count).sum::<u32>(), have);
+        let money = c.money;
+        assert!(c.buy(&d, 0, Product::Item(laser), have + 1).unwrap_err().contains("to be had"));
+        assert_eq!(c.money, money, "nothing is paid for what does not come");
+        c.buy(&d, 0, Product::Item(laser), have).unwrap();
+        assert!(c.buy_plan(&d, 0, laser, 1).unwrap().is_empty());
+        // Neither the miners nor the smiths have a site left, nor the money for one (1,000).
+        while !c.logistics.facilities.is_empty() {
+            c.remove_facility(0);
+        }
+        c.logistics.firms.list.iter_mut().for_each(|x| x.money = 500.0);
+        run(&mut c, &d, 24.0 * 12.0);
+        for k in 0..2 {
+            assert!(
+                (0..c.logistics.facilities.len()).any(|f| c.owner_of(f) == Some(k)),
+                "company {k} has a site again"
+            );
+        }
+        assert!(c.buy_plan(&d, 0, laser, 1).unwrap().iter().any(|o| o.site.is_some()), "and there are lasers again");
+        let sent = c.logistics.facilities.iter().flat_map(|x| &x.site).map(|s| s.imports.len()).sum::<usize>();
+        assert_eq!(sent + c.logistics.imports.len(), 0, "nothing came from Earth for it");
     }
 
     #[test]

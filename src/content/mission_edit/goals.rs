@@ -575,7 +575,9 @@ pub fn tasks(mission: &Node) -> Vec<Task> {
             let short = node.as_str();
             let flat = |k: &str| node.get(k).is_none_or(|n| n.is_null() || n.as_str().is_some());
             let plain = short.is_some()
-                || node.as_map().is_some() && ["when", "keep", "text", "hidden"].iter().all(|k| flat(k));
+                || node.as_map().is_some()
+                    && ["when", "keep", "text", "hidden"].iter().all(|k| flat(k))
+                    && node.get("each").is_none();
             out.push(Task {
                 tier,
                 id: id.clone(),

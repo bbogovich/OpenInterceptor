@@ -153,12 +153,13 @@ fn a_sound_mission_has_no_findings() {
 #[test]
 fn unknown_names_in_a_mission_are_errors() {
     let all = say("jump_points: [{distance: 5km}]\nobjectives: {win: time > 9s}\nroles:\n  a: {class: raider, \
-                   faction: nobody, behaviour: dance, destroyed_systems: [warp], at: {distance: 2km, jump_point: 3}}\n\
+                   faction: nobody, behaviour: dance, destroyed_systems: [warp], superweapon: {target: a}, at: {distance: 2km, jump_point: 3}}\n\
                    outcomes: {win: ['relation(nobody, +1)']}\n");
     for needle in [
         "roles.a.faction: unknown faction 'nobody'",
         "roles.a.behaviour: unknown behaviour 'dance'",
         "unknown system 'warp'",
+        "roles.a.superweapon: the class 'raider' has no superweapon:",
         "jump point 3",
         "outcomes.win: relation: unknown faction 'nobody'",
     ] {

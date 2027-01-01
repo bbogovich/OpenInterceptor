@@ -58,6 +58,7 @@ impl FlightSession {
         ctx.renderer.draw_world(&ctx.content, &self.world, &self.effects, &cam, self.sun, hide);
         ctx.renderer.draw_glows(&ctx.content, &self.world, &self.effects, &cam, hide, Some(self.player));
         ctx.renderer.draw_arcs(&ctx.content, &self.world, &cam, hide);
+        ctx.renderer.draw_superweapons(&ctx.content, &self.world, &cam);
         ctx.renderer.draw_jump_outs(&ctx.content, &self.world, &self.effects, &cam);
         ctx.renderer.draw_jump_point(&ctx.content, &self.world, &cam);
         ctx.renderer.draw_open_jump_points(&ctx.content, &self.world, &cam);

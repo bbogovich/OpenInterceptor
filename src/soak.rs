@@ -113,6 +113,39 @@ pub struct Situation {
     pub topics: Vec<String>,
     /// Items (`items:`) in every craft of the squadron, instead of what its class carries.
     pub fit: Vec<String>,
+    /// Roles the squadron goes for, the most important first ([`choose_targets`]); empty: the
+    /// pilots shoot at what they like.
+    pub targets: Vec<String>,
+}
+
+/// Plays the leader who has read the orders: the player's craft goes for the nearest member of the
+/// first of `roles` that has one worth a shot, and the squadron is told to attack the same.
+///
+/// Not worth a shot is what cannot be brought down yet (`holds_out`), and what is disabled, unless
+/// it is broken for good: that will not be of any other use.
+fn choose_targets(w: &mut World, run: &crate::mission::MissionRun, roles: &[String]) {
+    let Some(me) = w.get(run.player) else { return };
+    let (at, now) = (me.position, me.target);
+    let worth = |id: &crate::sim::ShipId| {
+        let s = w.get(*id)?;
+        (s.hull_floor <= 0.0 && (!s.disabled || s.burnt_out)).then_some((*id, s.position.distance_squared(at)))
+    };
+    let of = |name: &String| {
+        let r = run.def.roles.iter().position(|r| r.name == *name)?;
+        // (The one it is after already stays the one: no turning back halfway.)
+        let there = || run.roles[r].members.iter().filter_map(worth);
+        there().find(|(id, _)| Some(*id) == now).or_else(|| there().min_by(|a, b| a.1.total_cmp(&b.1)))
+    };
+    let target = roles.iter().find_map(of).map(|(id, _)| id);
+    if let Some(s) = w.get_mut(run.player) {
+        s.target = target.or(s.target);
+        if let Pilot::Ai(state) = &mut s.pilot {
+            // A wingman who follows himself, and has been told to attack what he has targeted.
+            state.leader = target.map(|_| run.player);
+        }
+    }
+    let order = if target.is_some() { ai::WingOrder::AttackMyTarget } else { ai::WingOrder::FireAtWill };
+    ai::order_wingmen(w, run.player, order, None);
 }
 
 impl Situation {
@@ -350,7 +383,7 @@ pub fn run_mission(
             l.speed = 0.0;
         }
     };
-    run_def_watched(content, &def, ship, seconds, pilot, seed, log, wing, &bring, &mut |_, _| true)
+    run_def_watched(content, &def, ship, seconds, pilot, seed, log, wing, &bring, &situation.targets, &mut |_, _| true)
 }
 
 /// [`run_mission`] with a mission made up already, such as one with a campaign's base in it.
@@ -365,13 +398,13 @@ pub fn run_def(
     log: Option<f32>,
     wing: usize,
 ) -> Result<(SoakReport, Option<String>), String> {
-    run_def_watched(content, def, ship, seconds, pilot, seed, log, wing, &|_, _| {}, &mut |_, _| true)
+    run_def_watched(content, def, ship, seconds, pilot, seed, log, wing, &|_, _| {}, &[], &mut |_, _| true)
 }
 
 /// [`run_def`] with somebody looking on: `watch` sees the battle after every tick, and the run
 /// stops early when it answers `false`. The mission editor's trial runs note with it when the
 /// waves came, and stop with it. `bring` may change the world before the first tick; it also gets
-/// the craft of the player's squadron.
+/// the craft of the player's squadron. `targets`: [`Situation::targets`].
 #[allow(clippy::too_many_arguments)]
 pub fn run_def_watched(
     content: &Content,
@@ -383,6 +416,7 @@ pub fn run_def_watched(
     log: Option<f32>,
     wing: usize,
     bring: &dyn Fn(&mut World, &[crate::sim::ShipId]),
+    targets: &[String],
     watch: &mut dyn FnMut(&World, &crate::mission::MissionRun) -> bool,
 ) -> Result<(SoakReport, Option<String>), String> {
     let rules = Arc::new(content.rules.clone());
@@ -422,6 +456,9 @@ pub fn run_def_watched(
     let mut tally = SoakReport::default();
     for k in 0..ticks {
         drive(&mut w, player, pilot);
+        if k % 30 == 0 && !targets.is_empty() && pilot == SoakPilot::Lead {
+            choose_targets(&mut w, &run, targets);
+        }
         w.step();
         if k % 30 == 0 {
             tally.spread.sample(&w, player);
@@ -576,11 +613,14 @@ pub fn run(
 }
 
 #[cfg(test)]
+mod gateway;
+
+#[cfg(test)]
 mod tests {
     use super::*;
     use crate::content::ContentConfig;
 
-    fn content(level: &str) -> Content {
+    pub(super) fn content(level: &str) -> Content {
         let packs = crate::content::checkout_dirs();
         Content::load(&ContentConfig {
             pack_dirs: packs,
@@ -1129,7 +1169,7 @@ mod tests {
     }
 
     /// A mission of the default campaign, with nobody at the player's stick.
-    fn battle(c: &Content, id: &str) -> (World, crate::mission::MissionRun) {
+    pub(super) fn battle(c: &Content, id: &str) -> (World, crate::mission::MissionRun) {
         let def = c.rules.missions.iter().find(|m| m.id == id).unwrap();
         let shapes = Arc::new(collision_shapes(c));
         let (mut w, run) = crate::mission::MissionRun::start(def, Arc::new(c.rules.clone()), shapes, None).unwrap();
@@ -1138,7 +1178,7 @@ mod tests {
         (w, run)
     }
 
-    fn break_engine(s: &mut crate::sim::Ship) {
+    pub(super) fn break_engine(s: &mut crate::sim::Ship) {
         let (k, _) = s.system(crate::content::equipment::SystemKind::Engines).unwrap();
         s.systems[k].hp = 0.0;
     }
@@ -1936,16 +1976,16 @@ mod tests {
     }
 
     /// No beam of anybody's fires.
-    fn hold_fire(w: &mut World) {
+    pub(super) fn hold_fire(w: &mut World) {
         w.ships.iter_mut().for_each(|s| s.beam_cooldown.iter_mut().for_each(|b| *b = 9.0));
     }
 
-    fn members(run: &crate::mission::MissionRun, name: &str) -> Vec<crate::sim::ShipId> {
+    pub(super) fn members(run: &crate::mission::MissionRun, name: &str) -> Vec<crate::sim::ShipId> {
         let r = run.def.roles.iter().position(|r| r.name == name).unwrap();
         run.roles[r].members.clone()
     }
 
-    fn says(run: &crate::mission::MissionRun, w: &World, what: &str) -> String {
+    pub(super) fn says(run: &crate::mission::MissionRun, w: &World, what: &str) -> String {
         run.evaluate(w, what, &[]).unwrap()
     }
 

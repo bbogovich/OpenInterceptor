@@ -58,6 +58,7 @@ pub mod skin;
 pub mod smallfont;
 pub mod story;
 pub mod strategy;
+pub mod superweapon;
 pub mod text;
 pub mod tuning;
 pub mod vfs;
@@ -962,6 +963,9 @@ fn resolve_text(t: &text::TextTable, rules: &mut rules::Ruleset, scenarios: &mut
         }
         for (r, t) in &mut m.debrief {
             fix(t, &format!("missions.{id}.debrief.{r}"));
+        }
+        for (k, (_, _, t)) in m.debrief_if.iter_mut().enumerate() {
+            fix(t, &format!("missions.{id}.debrief_if[{k}]"));
         }
         // (Both texts are looked up now: their `%s`s can be named.)
         for (r, said) in &m.debrief {

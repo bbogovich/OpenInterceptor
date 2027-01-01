@@ -126,7 +126,7 @@ pub fn target_strength(rules: &Ruleset, t: &Ship) -> (String, bool) {
 /// What has stopped the target, where the campaign tells (`flight.disabled`, `.breakdown`).
 pub fn stopped(rules: &Ruleset, t: &Ship) -> Option<&'static str> {
     let told = rules.flight.disabled.is_some() || rules.flight.breakdown.is_some();
-    (told && t.disabled).then_some(if t.broken_down { "ENGINE OUT" } else { "DISABLED" })
+    (told && t.disabled).then(|| super::stopped_word(t))
 }
 
 /// `flight.target_facing`: the target's two shield banks, or, once the bank on the side

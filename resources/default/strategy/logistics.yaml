@@ -148,8 +148,10 @@ trade:
   earth:
     price: 125%
     time: 5d
+    until: gateway_fallen          # chapter 15: then there is no way to Earth any more
     gate: {system: coppersmith, carrier: Earth Line, color: [1.0, 0.95, 0.62],
-           text: "The hyperspace gate hangs here: the ring by which ships come from Earth, and go home."}
+           text: "The hyperspace gate hangs here: the ring by which ships come from Earth, and go home.",
+           lost: {name: Gateway Wreck, text: "Here hung the gate to Earth. There is nothing left of it but scrap."}}
   transports: {speed: 80, unload: 1h, ambush_chance: 4%}
   standing: {defended: 10, lost: -10, battle_won: 1, battle_lost: -2}
   # The Black Comet flies for whoever pays, and shops where it can.

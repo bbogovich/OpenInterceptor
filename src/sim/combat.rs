@@ -688,7 +688,9 @@ fn drain_shield(w: &mut World, id: ShipId, at: Vec3, share: f32, before: (f32, f
     let Some(s) = w.get_mut(id).filter(|_| share > 0.0) else { return };
     let delay = rules.ship(s.class).shield_delay;
     let front = (at - s.position).dot(s.forward()) >= 0.0;
+    let floor = s.shield_floor * s.shield_max;
     let left = if front { before.0 } else { before.1 } - s.shield_max * share;
+    let left = if floor > 0.0 { left.max(floor) } else { left };
     let bank = if front { &mut s.shield_fore } else { &mut s.shield_aft };
     if *bank > left {
         *bank = left.max(0.0);
@@ -800,9 +802,15 @@ pub fn tachyon_hit(w: &mut World, id: ShipId, amount: f32, at: Vec3, slowdown: f
     }
     let from_front = (at - s.position).dot(s.forward()) >= 0.0;
     let skip = cloak_drops_shields(s, &rules);
+    let floor = s.shield_floor * s.shield_max;
     let bank = if from_front { &mut s.shield_fore } else { &mut s.shield_aft };
-    let stopped = if skip { 0.0 } else { amount.min(*bank) };
-    *bank -= stopped;
+    let stopped = match (skip, floor > 0.0) {
+        (true, _) => 0.0,
+        // It holds out, and lets nothing through (`holds_out:`).
+        (_, true) => amount,
+        _ => amount.min(*bank),
+    };
+    *bank -= stopped.min((*bank - floor).max(0.0));
     let rest = amount - stopped;
     s.since_hit = 0.0;
     s.repair_slow = s.repair_slow.max(slowdown);
@@ -850,9 +858,15 @@ fn hit_chain(
     let from_front = front.unwrap_or_else(|| (at - s.position).dot(s.forward()) >= 0.0);
     // A cloak with `shields_off`: hits skip a cloaked ship's shields (the original).
     let shields = shields && !cloak_drops_shields(s, &rules);
+    // A ship that has to hold out (`holds_out:`): its banks give way down to here and then
+    // stop everything.
+    let floor = s.shield_floor * s.shield_max;
     // Stops what it can of `amount` with one shield bank; returns the damage it stopped.
     let stop = |shield: &mut f32, amount: f32| -> f32 {
-        if *shield >= amount * m {
+        if floor > 0.0 {
+            *shield = (*shield - amount * m).max(floor.min(*shield));
+            amount
+        } else if *shield >= amount * m {
             *shield -= amount * m;
             amount
         } else {
@@ -870,7 +884,14 @@ fn hit_chain(
         // A station's one pool takes the whole hit, from any side.
         true if class.shield_pool.is_some() => {
             let was_up = super::stations::pool_points(s) > 0.0;
-            absorbed = super::stations::absorb(s, amount, m);
+            let spare = (super::stations::pool_points(s) - floor).max(0.0) / m;
+            absorbed = match floor > 0.0 {
+                true => {
+                    super::stations::absorb(s, amount.min(spare), m);
+                    amount
+                }
+                false => super::stations::absorb(s, amount, m),
+            };
             if was_up && s.shield_fore <= 0.0 {
                 downed.push("STATION SHIELDS DOWN");
             }
@@ -912,6 +933,11 @@ fn hit_chain(
     let to_armor = if station { 0.0 } else { rest.min(*armor) };
     *armor -= to_armor;
     rest -= to_armor;
+    // Nothing takes the hull below what has to hold out, and nothing behind it is hurt then.
+    // (A blow that is to destroy it goes through `blow_up`, which asks nobody.)
+    if s.hull_floor > 0.0 {
+        rest = rest.min((s.hull - s.hull_floor * hull_max).max(0.0));
+    }
     // Systems: while the hull is below `system_below`, `system_share` of what reaches it
     // strikes a system, instead of the hull (`system_divert`) or as well.
     let d = &rules.damage;

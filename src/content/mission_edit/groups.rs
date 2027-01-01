@@ -440,6 +440,17 @@ pub fn rows(mission: &Node, role: &str, lists: &Lists) -> Vec<Row> {
         row(&mut out, Ships, "  and says", &["yields", "line"], "the usual line", Control::Words);
     }
     row(&mut out, Ships, "Scuttles when", &["scuttle"], "never", Control::Condition);
+    let written = |k: &str| at(mission, &key(mission, role, &[k])).is_some();
+    let targets = choice("nobody", &map::roles(mission));
+    row(&mut out, Ships, "Superweapon at", &["superweapon", "target"], "nobody", targets);
+    if written("superweapon") {
+        row(&mut out, Ships, "  charges when", &["superweapon", "when"], "at once", Control::Condition);
+    }
+    row(&mut out, Ships, "Hull holds at", &["holds_out", "hull"], "0%", part(Unit::Fraction));
+    if written("holds_out") {
+        row(&mut out, Ships, "  shields at", &["holds_out", "shields"], "0%", part(Unit::Fraction));
+        row(&mut out, Ships, "  as long as", &["holds_out", "while"], "always", Control::Condition);
+    }
     row(&mut out, Ships, "Changes side", &["turns", "when"], "never", Control::Condition);
     if at(mission, &key(mission, role, &["turns"])).is_some() {
         row(&mut out, Ships, "  to faction", &["turns", "faction"], "", Control::Choice(lists.factions.clone()));
@@ -591,12 +602,12 @@ pub fn check_name(mission: &Node, old: Option<&str>, name: &str, levels: &[Strin
 }
 
 /// Keys whose values are names of groups.
-const NAME_KEYS: [&str; 21] = [
+const NAME_KEYS: [&str; 22] = [
     "of", "from", "hangar", "home", "powers", "escort", "attack", "guard", "take", "to", "role", "cargo", "guards",
-    "aboard", "shuttles", "ships", "boarders", "rescue", "avengers", "about", "around",
+    "aboard", "shuttles", "ships", "boarders", "rescue", "avengers", "about", "around", "target",
 ];
 /// Keys whose values are conditions.
-const CONDITION_KEYS: [&str; 13] = [
+const CONDITION_KEYS: [&str; 16] = [
     "arrive",
     "scuttle",
     "spare",
@@ -610,6 +621,9 @@ const CONDITION_KEYS: [&str; 13] = [
     "over",
     "keep",
     "rearm",
+    "while",
+    "each",
+    "of",
 ];
 /// Parts that hold prose, or the names of the campaign's things.
 const LEFT_ALONE: [&str; 6] = ["briefing", "debrief", "orders", "outcomes", "reward", "chatter.line"];

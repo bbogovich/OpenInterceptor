@@ -1,5 +1,5 @@
 # yaml-language-server: $schema=../../../schemas/rules.schema.json
-# The serial of Perils of the Void (Stage 5.9): fifteen chapters, each triggered by the
+# The serial of Perils of the Void (Stage 5.9): sixteen chapters, each triggered by the
 # Guard's progress and the Regent's Eclipse Engine, as in the campaign definition (docs:
 # Definition > Campaigns > Default campaign). Their missions are in missions/chapters.yaml.
 
@@ -7,7 +7,7 @@ arcs:
   serial:
     gap: 4d          # a chapter has its days, even when the next one is ready at once
     retry: 3d        # one that was lost or declined is offered once more
-    steps: [ch01, ch02, runaway, ch03, ch04, ch05, ch06, ch07, ch08, ch09, harvest, flagship, ch10, ch11, ch12]
+    steps: [ch01, ch02, runaway, ch03, ch04, ch05, ch06, ch07, ch08, ch09, harvest, flagship, ch10, ch11, gateway, ch12]
 
 events:
   # The Dominion is a secret until this one is won (`veiled` in raids.yaml), so it comes round
@@ -58,7 +58,7 @@ events:
   ch09:
     when: research(saucer_propulsion)
     do: ["card(Chapter 10 - The Traitor in the Guard | A defector has stolen a rocket: stop him before he reaches the Regent!)", "mission(traitor)"]
-  # Chapters 11 to 15 are places on the map (`track`): they wait there until they are won. (The
+  # Chapters 11 to 13 and 16 are places on the map (`track`): they wait there until they are won. (The
   # events' ids are older than the numbers: saves know them by id.)
   harvest:
     when: plan(eclipse_engine) >= 0.4 or (research(magnet_rays) and research(saucer_propulsion))
@@ -72,9 +72,19 @@ events:
   ch11:
     when: plan(eclipse_engine) >= 0.67 or flag(engine_site_found)
     do: ["card(Chapter 14 - The Eclipse Begins! | The Engine's test beam is aimed at a colony.)", "mission(test_beam)", "relation(senate, 5)"]
+  # Gateway Station falls (it cannot be won, so it is flown once): some days after the test beam,
+  # which has shown the Dominion that burning the Reach down one colony at a time takes too long.
+  gateway:
+    when: fired(ch11) >= 1
+    delay: [3d, 6d]
+    replayable: no
+    do: ["card(Chapter 15 - The Battle of Gateway | The humming ring has left its nebula, and a Dominion fleet is making for Gateway Station. If Gateway goes, so does the way to Earth.)", "mission(battle_of_gateway)"]
+    # However it went, and also when nobody flew: the station is lost, and the way to Earth with it
+    # (`trade.earth.until` in logistics.yaml).
+    settled: ["set_flag(gateway_fallen)", "message(Gateway Station is gone, and the hyperspace gate with it. Nothing will come from Earth any more: what the frontier needs, the frontier has to make.)", "news(Gateway has fallen. The companies are moving what they still made on Earth to the frontier)"]
   ch12:
     when: flag(engine_site_found) and research(victory_design)
-    do: ["card(Chapter 15 - Duel at the Eclipse Engine | Nobody can follow you to the Dark Moon but those who fly the same drive. Strike at the heart!)", "reveal(dark_moon)", "track(eclipse_engine)"]
+    do: ["card(Chapter 16 - Duel at the Eclipse Engine | Nobody can follow you to the Dark Moon but those who fly the same drive. Strike at the heart!)", "reveal(dark_moon)", "track(eclipse_engine)"]
   # A drive that is shot down takes its cosmium-115 with it. The Dominion ships more of it.
   pod_115:
     when: research(cosmium_115) and fitted(void_drive) + has(void_drive) + has(cosmium_115) / 2 < 4 and (lost(void_drive) >= 1 or fitted(void_drive) + has(void_drive) + has(cosmium_115) / 2 < 1)
@@ -85,7 +95,7 @@ events:
 
   # The settlers' first ship, whatever the surveys have found: the Dominion wants its people.
   pilgrims:
-    when: day >= 45 and flag(dominion_returned)
+    when: day >= 45 and flag(dominion_returned) and not flag(gateway_fallen)
     do: ["card(The Ship of Pilgrims | A colony ship from Earth crosses the Reach with a thousand sleepers aboard - and the Dominion takes slaves.)", "mission(colony_ship_defence)"]
 
   # Side events.
@@ -356,7 +366,8 @@ encyclopaedia:
   ruins: {shows: chart_ruins, category: Marvels, title: Is anybody out there?, text: "There is no direct evidence that a mind other than ours exists anywhere. That is the Senate's position, and the Guard's. There are, however, the ruins. Surveyors have found them on eleven worlds across the sector: rings of standing stones, stairs that lead nowhere, a carved eye. They are older than anything on Earth. Whoever raised them was here for a very long time, and has been gone for longer. No grave, no tool and no picture of the builders was ever found, only doorways, and those are the wrong height. Pilots tell other stories, of lights that keep to no lane. The Guard files them.", unlock: day >= 0}
   # Why everything but a probe keeps to the lines on the map (`travel: lanes` in map.yaml).
   hyperspace_lanes: {shows: chart_hyperspace_lanes, category: Marvels, title: Hyperspace lanes, text: "Under ordinary space lies subspace, and between certain stars it wears thin. There it forms natural channels: the hyperspace lanes. A star drive cannot make a lane. It can only slip into one that is there and ride it to the star at the other end. So rockets, clippers and saucers alike travel from star to star along the lines on our charts, however long the way round. Nobody sees a lane from afar: we know those round our own base and the companies' works, and the rest must be charted. A probe finds them, but it has to listen to a star for half its life first. Between the lanes the nearest star is years off, so nobody leaves a lane between two stars: raiders are met on the lane they fly, or at the star they make for. A few stars have no lane at all. They shine on every chart, and no pilot has ever been to one. A probe does without lanes. Its skip coil hops straight through ordinary space, but the coil can carry only a very small mass: a camera and a radio, never a pilot.", unlock: day >= 0}
-  gateway_station: {shows: chart_gateway, category: Powers of the void, title: Gateway Station, text: "The only door between the frontier and Earth. No natural lane runs so far, so the Senate's engineers built one: a steel ring half a mile across, hung where the lanes run out, with a station on its rim to feed it. It took nine years and most of a generation's savings. A ship that flies into the lit ring comes out in sight of the Moon, and the other way about. Everything the frontier cannot make for itself arrives here in the holds of the Earth Line and goes on to its buyer along the lanes, which is why it costs more and takes longer than what a company has on its shelves. The settlers come this way too. Few of them look back at the ring; it is said to be bad luck.", unlock: day >= 0}
+  gateway_station: {shows: chart_gateway, category: Powers of the void, title: Gateway Station, text: "The only door between the frontier and Earth. No natural lane runs so far, so the Senate's engineers built one: a steel ring half a mile across, hung where the lanes run out, with a station on its rim to feed it. It took nine years and most of a generation's savings. A ship that flies into the lit ring comes out in sight of the Moon, and the other way about. Everything the frontier cannot make for itself arrives here in the holds of the Earth Line and goes on to its buyer along the lanes, which is why it costs more and takes longer than what a company has on its shelves. The settlers come this way too. Few of them look back at the ring; it is said to be bad luck.", unlock: day >= 0, until: flag(gateway_fallen)}
+  gateway_wreck: {shows: gateway_ring, category: Powers of the void, title: The Fall of Gateway, text: "There was a station here, and a ring that led to Earth. The Dominion brought a ring of its own and burned them both in the time it takes to say so. What is left turns slowly about a red star. No ship has come from Earth since, and none has gone there: it took nine years to build the gate from both ends, and there is only one end now. Those who were on this side stay on this side. The companies have moved here what they used to send for, the pilots who still sign up are frontier people, and on clear nights somebody always points out the Sun.", unlock: flag(gateway_fallen)}
   cosmium: {shows: cosmium_asteroid, category: Marvels, title: Cosmium, about: [items.cosmium], text: "A glowing crystal found only in the frontier belts: the power of the inner worlds, and the fuel of the Regent's ambitions.", unlock: day >= 0}
   eclipse_engine: {shows: dreadnought, category: Marvels, title: The Eclipse Engine, text: "A colossal lens that, fed with enough cosmium, will cast the inner worlds into night. Its shipments can be intercepted.", unlock: flag(eclipse_known) or flag(regent_revealed)}
   cartel: {shows: cartel_freighter, category: Powers of the void, title: The Nebula Cartel, text: "Smugglers who sell to whoever pays - the Regent included, unless the Guard makes them friends.", unlock: fired(ch07) >= 1}

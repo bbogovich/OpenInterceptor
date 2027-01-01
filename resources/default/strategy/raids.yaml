@@ -78,7 +78,7 @@ raids:
   # Errands of the Regent's, that nobody here understands: found at work in a system, and gone
   # again after some days.
   mining_raid: {name: Dominion harvesters, mission: mining_raid, faction: dominion, every: 9d, chance: 40%, target: system, stays: 5d, strikes: false, requires: day >= 8}
-  strange_ring: {name: Dominion research ships, mission: strange_ring, faction: dominion, every: 12d, chance: 30%, target: system, stays: 4d, strikes: false, requires: day >= 25}
+  strange_ring: {name: Dominion research ships, mission: strange_ring, faction: dominion, every: 12d, chance: 30%, target: system, stays: 4d, strikes: false, requires: day >= 25 and fired(gateway) < 1}
   survey_flight: {name: Dominion survey ship, mission: survey_flight, faction: dominion, every: 9d, chance: 35%, target: system, from: umbra, speed: 90, strikes: false, requires: day >= 5}
   supply_run: {name: Dominion supply run, mission: supply_raid, faction: dominion, every: 30d, chance: 0%, target: system, from: umbra, speed: 60, strikes: false}
   hidden_outpost: {name: Hidden Dominion outpost, mission: outpost_raid, faction: dominion, every: 30d, chance: 0%, target: system, stays: 20d}

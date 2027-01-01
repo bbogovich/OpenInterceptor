@@ -1307,6 +1307,8 @@ pub struct Flow {
     pub name: String,
     pub every: f32,
     pub amount: Expr,
+    /// `when`: it is only paid while this holds.
+    pub when: Option<Expr>,
 }
 
 /// `pilots:`.

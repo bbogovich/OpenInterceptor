@@ -75,6 +75,9 @@ pub struct TradeRules {
     pub sales: f32,
     pub earth_price: f32,
     pub earth_time: f32,
+    /// `earth.until`: once this campaign flag is set nothing comes from Earth or goes there any
+    /// more ([`Campaign::earth_open`](crate::campaign::Campaign::earth_open)).
+    pub earth_until: Option<String>,
     /// Where ships from Earth enter the map (`earth.gate`). `None`: they are not shown.
     pub gate: Option<Gate>,
     pub speed: f32,
@@ -109,6 +112,10 @@ pub struct Gate {
     pub color: [f32; 3],
     /// What the system's box says of it.
     pub text: String,
+    /// What the system is called, and what its box says, once `earth.until` has cut it off
+    /// (`lost: {name, text}`).
+    pub lost_name: Option<String>,
+    pub lost_text: String,
 }
 
 /// `trade.freight`: a factory keeps `stock` units of each material it works with, and sends for
@@ -276,6 +283,7 @@ impl TradeRules {
             sales: share(g, "sales", 0.1),
             earth_price: share(earth, "price", 1.25),
             earth_time: hours(earth, "time", 120.0),
+            earth_until: earth.str("until").map(str::to_string),
             gate: earth.node("gate").and_then(|n| {
                 let p = Get(n);
                 Some(Gate {
@@ -283,6 +291,8 @@ impl TradeRules {
                     carrier: p.str("carrier").unwrap_or("Earth").to_string(),
                     color: p.nums("color").and_then(|v| <[f32; 3]>::try_from(v).ok()).unwrap_or([1.0; 3]),
                     text: p.str("text").unwrap_or("").to_string(),
+                    lost_name: p.node("lost").and_then(|n| Get(n).str("name")).map(str::to_string),
+                    lost_text: p.node("lost").and_then(|n| Get(n).str("text")).unwrap_or("").to_string(),
                 })
             }),
             speed: ships.num("speed").unwrap_or(200.0).max(1.0),
@@ -419,6 +429,7 @@ pub fn sections() -> Vec<Field> {
                     Ty::Struct(vec![
                         f("price", share(), "the price of what no corporation here has in stock (125%)"),
                         f("time", Ty::Qty(Unit::Time), "how long it takes to come (5d)"),
+                        f("until", Ty::Name, "once this campaign flag is set, Earth is out of reach: nothing comes from there, nothing is sold there, and the companies build here what they still lack (never)"),
                         f(
                             "gate",
                             Ty::Struct(vec![
@@ -426,6 +437,14 @@ pub fn sections() -> Vec<Field> {
                                 f("carrier", Ty::Text, "who flies them (Earth)"),
                                 f("color", Ty::Numbers(3), "their colour on the map (white)"),
                                 f("text", Ty::Text, "what the system's box says of it"),
+                                f(
+                                    "lost",
+                                    Ty::Struct(vec![
+                                        f("name", Ty::Text, "what the system is called then (as before)"),
+                                        f("text", Ty::Text, "what its box says then"),
+                                    ]),
+                                    "the system once earth.until has cut it off",
+                                ),
                             ]),
                             "the way to Earth on the map (none: its ships are not seen)",
                         ),

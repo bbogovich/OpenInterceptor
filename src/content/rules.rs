@@ -438,6 +438,8 @@ pub struct ShipClass {
     pub self_destruct: bool,
     /// It leaves a battle from anywhere, not only from jump points (`free_jump: true`).
     pub free_jump: bool,
+    /// A gun that charges for minutes and fires once (`superweapon:`).
+    pub superweapon: Option<crate::content::superweapon::Superweapon>,
     /// Stations: modules mounted at attachment points or at given positions.
     pub modules: Vec<ModuleSlot>,
     /// Weak points that take direct hits inside their sphere while the shields are down

@@ -98,6 +98,9 @@ pub struct EventDef {
     /// `after`: whether it comes again once its mission was flown or declined, in place of
     /// `once` and `cooldown`.
     pub after: Option<super::offers::After>,
+    /// `settled`: what happens once its mission has been flown or declined, whatever came of it
+    /// (but not while it only waits for a craft to be ready).
+    pub settled: Vec<action::Action>,
 }
 
 /// One entry of the side-mission scheduler: a `scheduled` event, the months it may fire
@@ -364,6 +367,8 @@ pub struct Entry {
     pub title: String,
     pub text: String,
     pub unlock: Option<Expr>,
+    /// It is taken out again once this holds.
+    pub until: Option<Expr>,
     /// The heading it is listed under (none: "General"); headings are paged through in the
     /// order they first appear.
     pub category: Option<String>,
@@ -587,6 +592,7 @@ fn event(rd: &Reader, id: &str, g: Get, arc_ids: &[String], errors: &mut Vec<Str
         retry: hours_of(g, "retry").map(|h| h.max(0.0)),
         every: hours_of(g, "every").map(|h| h.max(1.0)),
         after: super::offers::After::parse(g),
+        settled: rd.actions(g, "settled", &at, errors),
     }
 }
 
@@ -812,6 +818,7 @@ fn encyclopaedia(rd: &Reader, errors: &mut Vec<String>) -> Vec<Entry> {
                 }
                 (u, _) => rd.cond(u, &format!("encyclopaedia.{id}.unlock"), errors),
             },
+            until: rd.cond(g.str("until"), &format!("encyclopaedia.{id}.until"), errors),
             category: g.str("category").map(str::to_string),
             picture: g.str("picture").map(str::to_string),
             shows: g.str("shows").map(str::to_string),
@@ -960,6 +967,7 @@ pub fn sections() -> Vec<super::schema::Field> {
                 f("retry", Ty::Qty(Unit::Time), "a step of an arc: its mission comes round again after this, instead of the arc's retry"),
                 f("every", Ty::Qty(Unit::Time), "checked this often instead of check:; what it brings then waits until tempo: leaves some peace, a craft is ready and nothing else is offered"),
                 f("after", super::offers::After::schema(), "whether it comes again once its mission was flown or declined, instead of once: and cooldown:"),
+                f("settled", actions(), "actions once its mission has been flown or declined, whatever the result"),
                 f("latest", Ty::Condition, "checked daily: once it holds the event fires for certain, whatever `check`, `when` and `chance` say"),
             ])),
             "story events",
@@ -1070,6 +1078,7 @@ pub fn sections() -> Vec<super::schema::Field> {
                 f("title", Ty::Text, "title"),
                 f("text", Ty::Text, "text"),
                 f("unlock", Ty::Condition, "shown once this holds (default: once its topic is known)"),
+                f("until", Ty::Condition, "taken out again once this holds (never)"),
                 f("category", Ty::Text, "the heading it is listed under (text or @key)"),
                 f("picture", Ty::Asset, "a picture shown with it"),
                 f("shows", Ty::Name, "the ship or object class, or the model set, a screen's 3D view shows for it"),

@@ -338,7 +338,8 @@ impl<'a> World<'a> {
         let lists = |a: &Faction, b: &Faction| a.hostile.iter().any(|h| h.eq_ignore_ascii_case(&b.id));
         let hates =
             |x: &&Faction| lists(x, own) || lists(own, x) || m.hostile.iter().any(|(a, b)| *a == x.id || *b == x.id);
-        m.roles.iter().filter_map(of).filter(|x| x.id != own.id).find(hates).map(|x| x.id.as_str())
+        let truce = |x: &&Faction| m.says_hostile(&own.id, &x.id) == Some(false);
+        m.roles.iter().filter_map(of).filter(|x| x.id != own.id).find(|x| hates(x) && !truce(x)).map(|x| x.id.as_str())
     }
 }
 

@@ -2170,7 +2170,7 @@ impl StrategyScreen {
                 if let Some(g) =
                     def.logistics.as_ref().and_then(|l| l.trade.gate.as_ref()).filter(|g| g.system == sys.id)
                 {
-                    text += &format!(" {}", g.text);
+                    text += &format!(" {}", if c.earth_open(def) { &g.text } else { &g.lost_text });
                 }
                 self.probes_to(def, sys.pos, &mut acts);
                 self.ships_at(def, s, &mut text, &mut acts);

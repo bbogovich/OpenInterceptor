@@ -52,10 +52,12 @@ mod boarding;
 mod jump;
 mod object;
 mod orders;
+mod superweapon;
 pub use boarding::BoardingDef;
 pub use jump::{HomeDef, JumpDef};
 pub use object::ObjectDef;
 pub use orders::{orders_field, path_field, OrderDef, PathDef};
+pub use superweapon::{HoldsOutDef, SuperweaponDef};
 
 /// Where (and when) a role's craft enter the battle.
 #[derive(Debug, Clone, PartialEq)]
@@ -200,6 +202,10 @@ pub struct RoleDef {
     pub turns: Option<(Expr, String)>,
     /// When its members give up (`yields: {hull: 50%}`).
     pub yields: Option<YieldDef>,
+    /// At whom, and from when, its members use their class's superweapon (`superweapon:`).
+    pub superweapon: Option<SuperweaponDef>,
+    /// No shot destroys them for now (`holds_out: {hull: 25%, while: …}`).
+    pub holds_out: Option<HoldsOutDef>,
     /// They arrive as one flight, in formation until the enemy is near (`flight: true`).
     pub flight: bool,
     /// Behaviours its pilots are drawn from (`personalities: {bold: 3, cautious: 1}`);
@@ -256,6 +262,8 @@ impl RoleDef {
             spare: None,
             turns: None,
             yields: None,
+            superweapon: None,
+            holds_out: None,
             flight: false,
             personalities: Vec::new(),
             settled: false,
@@ -462,6 +470,11 @@ pub struct TaskDef {
     pub when: Option<Expr>,
     /// What has to be so at the end of a battle that was won (`keep:`).
     pub keep: Option<Expr>,
+    /// Counted instead of met or missed (`each:`): how many times it was done when the battle
+    /// ends, however it ends. Its reward is paid that many times.
+    pub each: Option<Expr>,
+    /// Of how many, for the debriefing (`of:`).
+    pub of: Option<Expr>,
     /// What the briefing and the debriefing call it.
     pub text: String,
     /// The briefing says nothing of it, and neither does the debriefing until it is met.
@@ -478,6 +491,7 @@ impl TaskDef {
         tier: Tier,
         node: &crate::formats::yaml::Node,
         cond: &dyn Fn(&str, &str) -> Result<Expr, String>,
+        number: &dyn Fn(&str, &str) -> Result<Expr, String>,
         hooks: &action::Hooks,
         roles: &[String],
     ) -> Result<TaskDef, String> {
@@ -485,8 +499,13 @@ impl TaskDef {
         // `id: <condition>` for short.
         let when = node.as_str().or(g.str("when")).map(|t| cond(t, "when")).transpose()?;
         let keep = g.str("keep").map(|t| cond(t, "keep")).transpose()?;
-        if when.is_none() && keep.is_none() {
-            return Err("needs when: or keep: (a condition)".into());
+        let each = g.str("each").map(|t| number(t, "each")).transpose()?;
+        let of = g.str("of").map(|t| number(t, "of")).transpose()?;
+        if when.is_none() && keep.is_none() && each.is_none() {
+            return Err("needs when: or keep: (a condition), or each: (a number)".into());
+        }
+        if each.is_some() && (when.is_some() || keep.is_some()) {
+            return Err("each: counts by itself; leave out when: and keep:".into());
         }
         let mut reward = Vec::new();
         for text in g.list("reward") {
@@ -499,6 +518,8 @@ impl TaskDef {
             tier,
             when,
             keep,
+            each,
+            of,
             text: g.str("text").map_or_else(|| id.replace('_', " "), str::to_string),
             hidden: g.bool("hidden").unwrap_or(false),
             reward,
@@ -519,6 +540,8 @@ pub fn tasks_schema() -> crate::content::schema::Ty {
     let full = Ty::Struct(vec![
         f("when", Ty::Condition, "met once this has held"),
         f("keep", Ty::Condition, "met if this holds when the battle has been won"),
+        f("each", Ty::Text, "instead: a number, asked when the battle ends, however it ends: escaped(shuttles); the reward is given that many times"),
+        f("of", Ty::Text, "with each: of how many, for the debriefing: members(shuttles)"),
         f("text", Ty::Text, "what the briefing calls it (a @key)"),
         f("hidden", Ty::Bool, "not told in the briefing (no)"),
         f("about", Ty::Name, "the role it is about; dropped when a campaign sends none of that role"),
@@ -588,6 +611,9 @@ pub struct MissionDef {
     pub chatter: Vec<ChatterDef>,
     /// `(result, text)`.
     pub debrief: Vec<(String, String)>,
+    /// `(result, condition, text)`: what is said instead when the condition holds at the end; the
+    /// first that fits (`debrief_if:`).
+    pub debrief_if: Vec<(String, Expr, String)>,
     /// What the `%s`s of each result's original text name, in order, as `briefing_names` do.
     pub debrief_names: Vec<(String, Vec<String>)>,
     /// The names of the battle being flown, `(system, Vega)`; not in the file: the campaign
@@ -630,6 +656,18 @@ pub struct MissionDef {
     pub boarding: Option<BoardingDef>,
     /// Factions that are enemies in this battle, whatever they are elsewhere (`hostile:`).
     pub hostile: Vec<(String, String)>,
+    /// Factions that leave each other alone in this battle (`friendly:`).
+    pub friendly: Vec<(String, String)>,
+}
+
+/// Pairs of factions, `[[a, b], [c, d]]` (`hostile:` and `friendly:`).
+fn pairs(g: Get, key: &str) -> Result<Vec<(String, String)>, String> {
+    let Some(list) = g.node(key).and_then(|n| n.as_seq()) else { return Ok(Vec::new()) };
+    let pair = |p: &crate::formats::yaml::Node| match p.as_seq().unwrap_or(&[]) {
+        [a, b] => Ok((a.as_str().unwrap_or("").into(), b.as_str().unwrap_or("").into())),
+        _ => Err(format!("{key}: pairs of factions, [[a, b]]")),
+    };
+    list.iter().map(pair).collect()
 }
 
 /// The results a mission can end with.
@@ -744,9 +782,12 @@ impl MissionDef {
     /// it says nothing about `result`.
     pub fn closing_words(&self, result: &str) -> String {
         let said = self.debrief.iter().find(|(r, _)| r == result).map(|(_, text)| text.as_str());
-        fill_names(said.unwrap_or_default(), &|key| {
-            self.names.iter().find(|(k, _)| k == key).map(|(_, name)| name.clone())
-        })
+        self.with_names(said.unwrap_or_default())
+    }
+
+    /// `text` with the battle's names in it.
+    pub fn with_names(&self, text: &str) -> String {
+        fill_names(text, &|key| self.names.iter().find(|(k, _)| k == key).map(|(_, name)| name.clone()))
     }
 
     /// The briefing with its names filled in: `name("system")` answers for `{system}`, and
@@ -923,6 +964,14 @@ impl MissionDef {
                         line: g.str("line").unwrap_or("{name} has given up").to_string(),
                     }
                 }),
+                superweapon: match r.node("superweapon") {
+                    Some(n) => Some(SuperweaponDef::parse(Get(n), &role_names, &cond).map_err(at)?),
+                    None => None,
+                },
+                holds_out: match r.node("holds_out") {
+                    Some(n) => Some(HoldsOutDef::parse(Get(n), &cond).map_err(at)?),
+                    None => None,
+                },
                 flight: r.bool("flight").unwrap_or(false),
                 personalities: personalities(r),
                 settled: false,
@@ -1046,11 +1095,17 @@ impl MissionDef {
             outcomes.push((result.clone(), actions));
         }
         let mut tasks = Vec::new();
+        let number = |text: &str, at: &str| match script::parse(text, &schema) {
+            Ok((e, script::Type::Num)) => Ok(e),
+            Ok(_) => Err(format!("{at}: '{text}' is a condition, not a number")),
+            Err(e) => Err(format!("{at}: {e}")),
+        };
         for (tier, key) in [(Tier::Secondary, "secondary"), (Tier::Tertiary, "tertiary")] {
             for (id, node) in g.map(key) {
                 let at = format!("{key}.{id}");
                 tasks.push(
-                    TaskDef::parse(id, tier, node, &cond, &hooks, &role_names).map_err(|e| format!("{at}: {e}"))?,
+                    TaskDef::parse(id, tier, node, &cond, &number, &hooks, &role_names)
+                        .map_err(|e| format!("{at}: {e}"))?,
                 );
             }
         }
@@ -1163,6 +1218,20 @@ impl MissionDef {
             },
             names: Vec::new(),
             debrief: g.map("debrief").iter().filter_map(|(k, v)| Some((k.clone(), v.as_str()?.to_string()))).collect(),
+            debrief_if: {
+                let list = g.node("debrief_if").and_then(|n| n.as_seq()).unwrap_or(&[]);
+                let mut out = Vec::new();
+                for (k, d) in list.iter().enumerate() {
+                    let (d, at) = (Get(d), format!("debrief_if[{k}]"));
+                    let result = d.str("result").filter(|r| RESULTS.contains(r));
+                    out.push((
+                        result.ok_or(format!("{at}: needs result: win, lose, draw, retreat or killed"))?.to_string(),
+                        cond(d.str("when").ok_or(format!("{at}: needs when:"))?, &at)?,
+                        d.str("text").ok_or(format!("{at}: needs text:"))?.to_string(),
+                    ));
+                }
+                out
+            },
             objects: ObjectDef::parse_list(g, classes)?,
             starfield_seed: g.num("starfield_seed").unwrap_or(1.0) as u64,
             environment: g.str("environment").map(str::to_string),
@@ -1187,17 +1256,32 @@ impl MissionDef {
                 None => None,
             },
             boarding,
-            hostile: match g.node("hostile").and_then(|n| n.as_seq()) {
-                Some(pairs) => pairs
-                    .iter()
-                    .map(|p| match p.as_seq().unwrap_or(&[]) {
-                        [a, b] => Ok((a.as_str().unwrap_or("").into(), b.as_str().unwrap_or("").into())),
-                        _ => Err("hostile: pairs of factions, [[a, b]]".to_string()),
-                    })
-                    .collect::<Result<_, _>>()?,
-                None => Vec::new(),
-            },
+            hostile: pairs(g, "hostile")?,
+            friendly: pairs(g, "friendly")?,
         })
+    }
+
+    /// Puts the mission's own word about who fights whom (`hostile:`, `friendly:`) into a
+    /// battle's rules. (`Arc::make_mut` copies rules that others share before it changes them; a
+    /// mission without such a word leaves them shared.)
+    pub fn take_sides(&self, rules: &mut std::sync::Arc<super::rules::Ruleset>) {
+        if self.hostile.is_empty() && self.friendly.is_empty() {
+            return;
+        }
+        let own = std::sync::Arc::make_mut(rules);
+        self.hostile.iter().for_each(|(a, b)| own.set_hostile(a, b, true));
+        self.friendly.iter().for_each(|(a, b)| own.set_hostile(a, b, false));
+    }
+
+    /// Whether the mission itself says that factions `a` and `b` are enemies in its battle
+    /// (`Some(true)`) or leave each other alone (`Some(false)`).
+    pub fn says_hostile(&self, a: &str, b: &str) -> Option<bool> {
+        let same = |(x, y): &(String, String)| (x == a && y == b) || (x == b && y == a);
+        match (self.friendly.iter().any(same), self.hostile.iter().any(same)) {
+            (true, _) => Some(false),
+            (_, true) => Some(true),
+            _ => None,
+        }
     }
 
     /// The actions for a result.

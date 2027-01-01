@@ -95,6 +95,8 @@ OPTIONS:
                         a campaign with that rating; without it the mission is as written
     --soak-topics <A,B> With --soak on a mission: topics the player has researched
     --soak-tech <N>     With --soak on a mission: the rival's tech level (default 1)
+    --soak-targets <A,B> With --soak on a mission and --soak-pilot lead: the roles the squadron goes
+                        for, the most important first
     --soak-fit <A,B>    With --soak on a mission: items every craft of the squadron is fitted with,
                         e.g. heat_ray,heat_ray,deflector_screen,steel_plating
     --write-schemas <DIR>  Write JSON Schema files for the mod file types (pack.yaml,
@@ -325,6 +327,7 @@ pub fn parse(args: &[String], env_data: Option<String>) -> Result<Options, Strin
                 o.soak_situation.tech = value("--soak-tech")?.parse().map_err(|_| "--soak-tech needs a number")?
             }
             "--soak-topics" => o.soak_situation.topics = names(&value("--soak-topics")?),
+            "--soak-targets" => o.soak_situation.targets = names(&value("--soak-targets")?),
             "--soak-fit" => o.soak_situation.fit = names(&value("--soak-fit")?),
             "--soak-log" => {
                 o.soak_log = Some(value("--soak-log")?.parse().map_err(|_| "--soak-log needs a number of seconds")?)

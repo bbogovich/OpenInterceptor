@@ -303,6 +303,10 @@ fn ship_class(
         hidden_guns: g.bool("hidden_guns").unwrap_or(false),
         self_destruct: g.bool("self_destruct").unwrap_or(false),
         free_jump: g.bool("free_jump").unwrap_or(false),
+        superweapon: match g.node("superweapon") {
+            None => None,
+            Some(n) => Some(crate::content::superweapon::Superweapon::parse(Get(n))?),
+        },
         modules: Vec::new(), // resolved once every class is known
         hard_points: hard_points(g),
         destroyed_when: match g.str("destroyed_when") {

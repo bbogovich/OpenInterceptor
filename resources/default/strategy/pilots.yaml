@@ -58,6 +58,8 @@ scores:
   experiment_done: -60
   charts_taken: 100
   charts_burnt: 40
+  gateway_lost: -150       # nobody could have held it
+  ring_destroyed: 400
   engine_destroyed: 5000
 
 # What a battle is worth: every line of the debriefing's table, whose sum is the battle's
@@ -67,8 +69,8 @@ debrief:
   groups: {mission: "THE MISSION", craft: "CRAFT", goods: "BROUGHT HOME"}
   outcomes: mission
   rows:
-    scouts: {name: Scout saucers destroyed, group: craft, points: 4, on: [destroyed(scout_saucer), destroyed(robot_sentinel), destroyed(screened_sentinel)]}
-    fighters: {name: Raiders and grapplers destroyed, group: craft, points: 6, on: [destroyed(raider_saucer), destroyed(dominion_catcher), destroyed(grappler), destroyed(monocle_saucer)]}
+    scouts: {name: Scout saucers destroyed, group: craft, points: 4, on: [destroyed(scout_saucer), destroyed(robot_sentinel), destroyed(screened_sentinel), destroyed(gateway_sentinel)]}
+    fighters: {name: Raiders and grapplers destroyed, group: craft, points: 6, on: [destroyed(raider_saucer), destroyed(dominion_catcher), destroyed(gateway_catcher), destroyed(grappler), destroyed(monocle_saucer)]}
     marshals: {name: Marshal saucers destroyed, group: craft, points: 10, on: [destroyed(marshal_saucer)]}
     frigates: {name: Dominion frigates destroyed, group: craft, points: 18, on: [destroyed(dominion_frigate)]}
     dreadnoughts: {name: Dreadnoughts destroyed, group: craft, points: 25, on: [destroyed(dreadnought)]}
@@ -79,7 +81,7 @@ debrief:
     magpies: {name: Magpies destroyed, group: craft, points: 8, on: [destroyed(magpie)]}
     rook: {name: The Bad Debt destroyed, group: craft, points: 30, on: [destroyed(bad_debt)]}
     visitors: {name: Craft of unknown make destroyed, group: craft, points: 8, on: [destroyed(visitor_triangle), destroyed(visitor_wedge), destroyed(visitor_sphere), destroyed(visitor_drone), destroyed(visitor_probe)]}
-    prizes: {name: Craft taken in tow, group: craft, points: 12, on: [captured(visitor_triangle), captured(visitor_wedge), captured(visitor_sphere), captured(scout_saucer), captured(raider_saucer), captured(dominion_catcher), captured(grappler), captured(robot_sentinel), captured(cargo_orb), captured(hotrod), captured(tuned_rod), captured(magpie), captured(bad_debt), captured(monocle_saucer), captured(marshal_saucer), captured(screened_sentinel)]}
+    prizes: {name: Craft taken in tow, group: craft, points: 12, on: [captured(visitor_triangle), captured(visitor_wedge), captured(visitor_sphere), captured(scout_saucer), captured(raider_saucer), captured(dominion_catcher), captured(grappler), captured(robot_sentinel), captured(cargo_orb), captured(hotrod), captured(tuned_rod), captured(magpie), captured(bad_debt), captured(monocle_saucer), captured(marshal_saucer), captured(screened_sentinel), captured(gateway_catcher), captured(gateway_sentinel)]}
     rockets_lost: {name: Our craft lost, group: craft, points: -10, on: [lost(comet), lost(meteor), lost(thunderbolt)]}
     stations_lost: {name: Our stations lost, group: craft, points: -40, on: [lost(guard_station), lost(victory)]}
   items: {group: goods, each: 3, points: {dominion_pilot: 6, dominion_officer: 12, comet_pilot: 4, dominion_power_cell: 8, saucer_wreck: 0, hotrod_parts: 0, plasma_lance: 12, still_field: 12, visitor_skin: 12, visitor_log: 8}}

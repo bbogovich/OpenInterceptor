@@ -98,6 +98,19 @@ fn names(rules: &Ruleset, m: &MissionDef, out: &mut Vec<Finding>) {
                 wrong(Severity::Error, at("destroyed_systems"), format!("unknown system '{s}'"));
             }
         }
+        for c in classes_of(rules, r).filter(|_| r.superweapon.is_some()) {
+            let class = rules.ship(c);
+            match class.superweapon.as_ref().map(|g| g.beam.sound.as_ref()) {
+                None => {
+                    wrong(Severity::Error, at("superweapon"), format!("the class '{}' has no superweapon:", class.id));
+                }
+                Some(Some(s)) if !rules.sounds.contains_key(s) => {
+                    let message = format!("the superweapon of '{}': sounds: has no '{s}'", class.id);
+                    wrong(Severity::Warning, at("superweapon"), message);
+                }
+                _ => {}
+            }
+        }
         if let Some(state) = r.state.as_ref().filter(|s| !classes_of(rules, r).any(|c| has_state(rules, c, s))) {
             wrong(Severity::Warning, at("state"), format!("no class of the group has a state '{state}'"));
         }

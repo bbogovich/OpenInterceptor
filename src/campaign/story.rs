@@ -495,6 +495,7 @@ impl Campaign {
             self.wait_for_craft(e, m, chapter);
             return;
         }
+        self.settle(def, e);
         match (ev.replayable, result) {
             (Some(true), "win") => {
                 self.story.retries.retain(|r| r.event != e);
@@ -516,6 +517,18 @@ impl Campaign {
             self.story.retries.push(Retry { event: e, at: Some(self.hours + hours as f64), mission: m });
             self.log(format!("{chapter}: it will be offered once more"));
         }
+    }
+
+    /// Event `e`'s mission is over, however it went: what its `settled:` says happens now.
+    pub(super) fn settle(&mut self, def: &StrategyDef, e: usize) {
+        let mut events = Vec::new();
+        self.apply_actions(def, &def.story.events[e].settled, &mut events);
+        self.name_lost_gate(def);
+        // (No clock is running here to hand the events to: the screen shows `notices`.)
+        self.notices.extend(events.into_iter().filter_map(|e| match e {
+            Event::Notice(text, _) => Some(text),
+            _ => None,
+        }));
     }
 
     /// Puts mission number `m` of event `e` aside until somebody can fly it.
@@ -640,7 +653,10 @@ impl Campaign {
                 let entry = &def.story.encyclopaedia[k];
                 // A page that was handed out is open; one kept for that waits for it.
                 self.flags.iter().any(|f| f.strip_prefix("page.") == Some(entry.id.as_str()))
-                    || !entry.given && self.met(entry) && self.holds(def, entry.unlock.as_ref())
+                    || !entry.given
+                        && self.met(entry)
+                        && self.holds(def, entry.unlock.as_ref())
+                        && !(entry.until.is_some() && self.holds(def, entry.until.as_ref()))
             })
             .collect()
     }

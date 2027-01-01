@@ -97,6 +97,10 @@ impl Campaign {
     /// Sends the next colony ship when its time has come and there is somewhere to go.
     fn send_colony_ship(&mut self, def: &StrategyDef, events: &mut Vec<Event>) {
         let Some(cd) = def.colony_ships.as_ref() else { return };
+        // (Settlers come by the gate to Earth, while there is one.)
+        if !self.earth_open(def) {
+            return;
+        }
         let due = match self.colonies.next_at {
             Some(t) => t,
             None => {

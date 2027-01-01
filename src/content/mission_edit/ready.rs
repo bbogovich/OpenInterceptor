@@ -156,7 +156,7 @@ fn wanted(e: &Expr, see: &mut dyn FnMut(u16, &[Expr])) {
 /// objectives that are not needed to win.
 fn asked(m: &MissionDef, queries: &[u16], more: bool) -> Vec<(u16, usize)> {
     let mut out = Vec::new();
-    let tasks = m.tasks.iter().filter(|_| more).flat_map(|t| [&t.when, &t.keep]);
+    let tasks = m.tasks.iter().filter(|_| more).flat_map(|t| [&t.when, &t.keep, &t.each]);
     for e in [&m.win, &m.secured].into_iter().chain(tasks).flatten() {
         wanted(e, &mut |id, args| {
             if let Some(Expr::Num(role)) = args.first().filter(|_| queries.contains(&id)) {

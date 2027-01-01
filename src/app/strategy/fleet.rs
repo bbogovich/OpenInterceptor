@@ -145,6 +145,7 @@ pub(super) fn fleet(c: &mut Campaign, def: &StrategyDef, base: usize) -> Vec<Row
         }
         let next = offer.next_at.map(|at| days(at - c.hours));
         let stock = match (offer.count, &next) {
+            _ if !c.earth_open(def) => "None to be had".into(),
             (0, Some(n)) => format!("Next in {n}"),
             (0, None) => "None to be had".into(),
             (n, _) => format!("{n} for sale"),
@@ -160,7 +161,7 @@ pub(super) fn fleet(c: &mut Campaign, def: &StrategyDef, base: usize) -> Vec<Row
         if !places.is_empty() {
             detail += &format!("\nRoom for: {}", places.join(", "));
         }
-        let act = if offer.count > 0 { Act::Ship(ShipOrder::Buy(t)) } else { Act::None };
+        let act = if offer.count > 0 && c.earth_open(def) { Act::Ship(ShipOrder::Buy(t)) } else { Act::None };
         let mut row = Row::new(format!("{} - {stock} - {price}", bt.name), act)
             .cells(vec![format!("New {}", bt.name.to_lowercase()), stock, price])
             .detail(detail);

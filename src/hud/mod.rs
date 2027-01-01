@@ -256,11 +256,20 @@ pub fn system_lamps(ship: &Ship) -> Vec<(&'static str, Lamp, bool)> {
         .collect()
 }
 
+/// In a word, what has stopped a disabled craft.
+pub fn stopped_word(ship: &Ship) -> &'static str {
+    match (ship.burnt_out, ship.broken_down) {
+        (true, _) => "BROKEN",
+        (_, true) => "ENGINE OUT",
+        _ => "DISABLED",
+    }
+}
+
 /// Short status flags for the strip under the message line.
 pub fn status_flags(ship: &Ship) -> Vec<String> {
     let mut v = Vec::new();
     if ship.disabled {
-        v.push(if ship.broken_down { "ENGINE OUT" } else { "DISABLED" }.to_string());
+        v.push(stopped_word(ship).to_string());
     }
     if ship.cloaked() {
         v.push("CLOAKED".into());

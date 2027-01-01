@@ -325,7 +325,7 @@ fn prepare_battle(
     f.campaign_battle = true;
     f.bring_squadron(squadron);
     f.apply_loadout(loadout);
-    flight::apply_stances(&mut f.world, f.player, stances);
+    f.take_stances(stances);
     f.world.campaign_month(month);
     f.world.fit_context = fits;
     if let Some(v) = condition {

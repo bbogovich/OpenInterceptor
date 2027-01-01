@@ -596,7 +596,7 @@ pub struct DisabledEffect {
 
 impl DisabledEffect {
     /// Reads an effect's keys; `None` without a texture.
-    fn parse(e: Get, color: [f32; 3]) -> Option<DisabledEffect> {
+    pub(crate) fn parse(e: Get, color: [f32; 3]) -> Option<DisabledEffect> {
         Some(DisabledEffect {
             texture: e.str("texture")?.to_string(),
             color: rgb(e, "color", color),

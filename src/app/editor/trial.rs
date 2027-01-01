@@ -146,6 +146,7 @@ fn fly(content: &Content, order: &Order, number: usize, stop: &AtomicBool) -> Re
         None,
         order.wingmen,
         &|_, _| {},
+        &[],
         &mut |world, run| {
             tick += 1;
             // Once a second is often enough; the last look is the one that is told.

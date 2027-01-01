@@ -127,6 +127,9 @@ impl Campaign {
         if !self.available(def, &format!("base_types.{}", bt.id)) {
             return Err(format!("{} is not available yet", bt.name));
         }
+        if !self.earth_open(def) {
+            return Err("no ship comes from Earth any more".into());
+        }
         let home = self.bases.get(at).filter(|b| b.ship.is_none()).ok_or("a new ship is delivered to a base")?;
         let system = home.system;
         let offer = self.offers.get(base_type).copied().unwrap_or_default();

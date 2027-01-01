@@ -1,0 +1,69 @@
+# yaml-language-server: $schema=../../../schemas/rules.schema.json
+# The cast of the Battle of Gateway (missions/chapters.yaml: battle_of_gateway): the station at the
+# lane to Earth, its escape shuttles, and the humming ring, finished and armed.
+
+objects:
+  # The largest station in the Reach. What the fleet does to it in five and a half minutes it could
+  # not stand for ever; how much of it is left by then the mission says (holds_out).
+  gateway_station:
+    inherit: guard_station
+    name: "@object.gateway_station.name"
+    description: "@object.gateway_station.desc"
+    model_scale: 1.6
+    hit_points: 14000
+    shields: 5000
+    shield_recharge: 5
+    armor: 2500
+  # The ring of `strange_ring`, twice as large and with its gun fitted. Behind its shields is
+  # hardly more than scaffolding: once they are gone, three craft take it apart in a minute or two.
+  gateway_ring:
+    inherit: dominion_resonator
+    name: "@object.gateway_ring.name"
+    model_scale: 2
+    hit_points: 12000
+    shields: 60000
+    shield_recharge: 500
+    armor: 600
+    superweapon:
+      stages:
+        - {time: 30s}
+        - {time: 60s, look: burning}
+        - {time: 120s, look: sparking}
+      # The whole mouth of the hoop (its inner edge, in the model's own metres).
+      disc: {radius: 62m, facing: [0, 0, -1]}
+      beam: {core: [0.95, 1.0, 0.85], edge: [0.35, 1.0, 0.3], width: 70m, time: 4s, hits_after: 1s, sound: superlaser}
+      damage: destroy
+      breaks: [shields, engines]
+
+ships:
+  # Slow: every one of them has been loaded past its door sill.
+  gateway_shuttle:
+    inherit: guard_shuttle
+    name: "@ship.gateway_shuttle.name"
+    description: "@ship.gateway_shuttle.desc"
+    max_speed: 52
+    acceleration: 30
+    energy: 30               # no afterburner to speak of
+    energy_recharge: 1
+    # Nobody aboard has a spanner: once stopped it stays so for a good while.
+    repair_rate: 0.3
+    hit_points: 800
+    shields: 0               # the generator had to go: it took up four seats
+    armor: 80
+  # Nothing but arrester rays: they are to bring the people back alive.
+  gateway_catcher:
+    inherit: dominion_catcher
+    beams: [arrester_ray, arrester_ray, arrester_ray]
+  # Sentinels that came by themselves can go home by themselves.
+  gateway_sentinel:
+    inherit: robot_sentinel
+    systems+: [hyperdrive]
+    better: []
+
+voices:
+  gateway_control:
+    name: Gateway Control
+    face: textures/portrait_colony.png
+  senate_patrol:
+    name: Senate Patrol
+    face: textures/portrait_captain.png

@@ -31,6 +31,8 @@ shipments: {capacity: 100, speed: 80, unload: 1h, refuel: 2h}
 
 expenses:
   fuel: {name: Fuel and stores, every: 7d, amount: 4000 * craft}
+  # With Gateway gone (chapter 15) the Senate can only send what its people on the frontier raise.
+  gateway_dues: {name: Lost to the Senate stipend with Gateway, every: 30d, amount: 150000, when: flag(gateway_fallen)}
 
 items:
   # Salvage: brought home from won battles (salvage_fits below, salvage_items in raids.yaml),
@@ -100,8 +102,10 @@ salvage_fits:
   scout_saucer: [{item: saucer_wreck, goodies: wreckage}]
   raider_saucer: [{item: saucer_wreck, goodies: wreckage}, {item: hum_engine, goodies: rare_part}, {item: burnt_disintegrator, goodies: rarer_part}]
   dominion_catcher: [{item: saucer_wreck, goodies: wreckage}, {item: hum_engine, goodies: rare_part}, {item: burnt_disintegrator, goodies: rarer_part}]
+  gateway_catcher: [{item: saucer_wreck, goodies: wreckage}, {item: hum_engine, goodies: rare_part}, {item: burnt_disintegrator, goodies: rarer_part}]
   grappler: [{item: saucer_wreck, goodies: wreckage}, {item: hum_engine, goodies: rare_part}]
   robot_sentinel: [{item: robot_brain, goodies: common_part}]
+  gateway_sentinel: [{item: robot_brain, goodies: common_part}]
   dominion_frigate: [{item: saucer_wreck, goodies: wreckage}, {item: saucer_wreck, goodies: wreckage}, {item: hum_engine, goodies: rare_part}]
   dreadnought: [{item: saucer_wreck, goodies: wreckage}, {item: saucer_wreck, goodies: wreckage}, {item: saucer_wreck, goodies: wreckage}, {item: hum_engine, goodies: wreckage}, {item: burnt_disintegrator, goodies: wreckage}, {item: dominion_power_cell, goodies: common_part}]
   cargo_orb: [{item: saucer_wreck, goodies: wreckage}, {item: dominion_power_cell, goodies: rare_part}]
@@ -139,6 +143,7 @@ captures:
     scout_saucer: {parts: saucer, crew: dominion_pilot}
     raider_saucer: {parts: saucer, crew: dominion_pilot}
     dominion_catcher: {parts: saucer, crew: dominion_pilot}
+    gateway_catcher: {parts: saucer, crew: dominion_pilot}
     grappler: {parts: saucer, crew: dominion_pilot}
     dominion_shuttle: {parts: dominion_ship, crew: dominion_pilot}
     dominion_hauler: {parts: dominion_ship, crew: dominion_pilot}

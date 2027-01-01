@@ -45,6 +45,7 @@ mod orders;
 mod passenger;
 pub mod plan;
 mod report;
+mod superweapon;
 pub use report::{GroupNow, WaveNow};
 
 /// One role during the battle.
@@ -335,6 +336,8 @@ impl Context for BattleCx<'_> {
                 };
                 (r.members.len() - r.members.iter().filter(sound).count()) as f32
             })),
+            id::FIRED => b(role(args[0]).is_some_and(|r| superweapon::fired(w, r))),
+            id::TIME_TO_FIRE => n(role(args[0]).map_or(superweapon::NEVER, |r| superweapon::time_to_fire(w, r))),
             id::STOLEN => n(role(args[0]).map_or(0.0, |r| r.stolen.len() as f32)),
             id::STRANDED => n(role(args[0]).map_or(0.0, |r| r.stranded(w).len() as f32)),
             id::RETAKEN => n(role(args[0]).map_or(0.0, |r| r.retaken.len() as f32)),
@@ -564,14 +567,9 @@ impl MissionRun {
         player_class: Option<crate::content::rules::ShipClassId>,
     ) -> Result<(World, MissionRun), String> {
         // Enemies made for this battle only: in a copy of the rules, which others share.
-        let rules = match def.hostile.as_slice() {
-            [] => rules,
-            pairs => {
-                let mut own = (*rules).clone();
-                pairs.iter().for_each(|(a, b)| own.set_hostile(a, b, true));
-                Arc::new(own)
-            }
-        };
+        // (And truces.)
+        let mut rules = rules;
+        def.take_sides(&mut rules);
         let mut run = MissionRun {
             def: std::sync::Arc::new(def.clone()),
             objects: Vec::new(),
@@ -1149,6 +1147,25 @@ impl MissionRun {
         ok
     }
 
+    /// The number `e` stands for now, as a whole one.
+    fn counted(&self, w: &World, e: &crate::script::Expr) -> u32 {
+        // (Rust: `as` turns a negative number into 0 and one that is too big into the biggest.)
+        match e.eval(&BattleCx { world: w, run: self, rng: Cell::new(self.rng) }) {
+            Value::Num(n) => n.round() as u32,
+            Value::Bool(b) => u32::from(b),
+        }
+    }
+
+    /// What the mission says about its end as it is now: the first of its `debrief_if:` that
+    /// fits, else what it always says about `result`.
+    pub fn closing_words(&self, w: &World, result: &str) -> String {
+        let cx = BattleCx { world: w, run: self, rng: Cell::new(self.rng) };
+        match self.def.debrief_if.iter().find(|(r, when, _)| r == result && when.test(&cx)) {
+            Some((_, _, text)) => self.def.with_names(text),
+            None => self.def.closing_words(result),
+        }
+    }
+
     /// Counts what each side has lost so far.
     fn count(&mut self, w: &World) {
         let me = w.ships[self.player.index as usize].faction;
@@ -1213,6 +1230,7 @@ impl MissionRun {
         self.voices.clear();
         self.open_ways(w);
         self.cut_power(w);
+        self.superweapons(w);
         self.change_errands(w);
         self.follow_orders(w, &mut lines);
         if self.debrief.is_some() {
@@ -1295,6 +1313,8 @@ impl MissionRun {
             }
         }
         self.close_gates(w);
+        // Those who have just come may have to hold out from their first moment on.
+        self.superweapons(w);
         // Boarders who have just come know at once where to go: without a ship to dock with they
         // would turn back.
         if let Some(b) = &def.boarding {
@@ -1409,7 +1429,9 @@ impl MissionRun {
                     let reached = task.when.is_none() || self.tasks_met[k];
                     self.tasks_met[k] = reached && result == "win" && won(self, w, c);
                 }
-                if self.tasks_met[k] {
+                let times = task.each.as_ref().map_or(1, |e| self.counted(w, e));
+                self.tasks_met[k] |= task.each.is_some() && times > 0;
+                for _ in 0..if self.tasks_met[k] { times } else { 0 } {
                     for a in &task.reward {
                         match a.scope {
                             Scope::Battle => lines.extend(a.args.first().cloned()),
@@ -1419,7 +1441,7 @@ impl MissionRun {
                     }
                 }
             }
-            let text = self.def.closing_words(&result);
+            let text = self.closing_words(w, &result);
             lines.push(match result.as_str() {
                 "win" => "MISSION ACCOMPLISHED".into(),
                 "lose" => "MISSION FAILED".into(),
@@ -1443,7 +1465,14 @@ impl MissionRun {
                     let old = self.def.optional.iter().zip(&self.optional_met).map(|((k, _), m)| (k.clone(), *m));
                     let tasks = self.def.tasks.iter().zip(&self.tasks_met);
                     let told = tasks.filter(|(t, met)| **met || !t.hidden);
-                    old.chain(told.map(|(t, m)| (format!("{}: {}", t.tier.name(), t.text), *m))).collect()
+                    let count = |t: &crate::content::mission::TaskDef| match (&t.each, &t.of) {
+                        (Some(n), Some(of)) => format!(" ({} of {})", self.counted(w, n), self.counted(w, of)),
+                        (Some(n), None) => format!(" ({})", self.counted(w, n)),
+                        _ => String::new(),
+                    };
+                    let line =
+                        |t: &crate::content::mission::TaskDef| format!("{}: {}{}", t.tier.name(), t.text, count(t));
+                    old.chain(told.map(|(t, m)| (line(t), *m))).collect()
                 },
                 campaign,
                 kills: self.kills,

@@ -136,7 +136,7 @@ impl FlightSession {
 
     /// What the mission says about `result` (its `debrief:`); empty when it says nothing.
     fn closing_words(&self, result: &str) -> String {
-        self.mission.as_ref().map(|m| m.def.closing_words(result)).unwrap_or_default()
+        self.mission.as_ref().map(|m| m.closing_words(&self.world, result)).unwrap_or_default()
     }
 
     /// `--battle-result` (testbed): ends a campaign battle with the given result.

@@ -37,6 +37,7 @@ pub mod jump;
 pub mod psi;
 pub mod radio;
 pub mod stations;
+pub mod superweapon;
 pub mod systems;
 pub mod tactics;
 pub mod targeting;
@@ -519,6 +520,13 @@ pub struct Ship {
     pub powers: Option<ShipId>,
     /// It has given up (a mission role's `yields:`): disabled for good, whatever is repaired.
     pub yielded: bool,
+    /// Its own superweapon has burnt out its engines ([`superweapon`]): it is broken, and
+    /// disabled for good.
+    pub burnt_out: bool,
+    /// Shares of its full hull and shield banks that no shot takes it below for now (a mission
+    /// role's `holds_out:`); 0 = none.
+    pub hull_floor: f32,
+    pub shield_floor: f32,
     /// The pilot's health with `damage.pilot_injury` (`None`: pilots are never hurt). At
     /// 0 the pilot is unconscious and the ship drifts (`disabled`); below 0 dead.
     pub pilot_health: Option<f32>,
@@ -764,6 +772,11 @@ pub enum SimEvent {
     LockAcquired {
         ship: ShipId,
     },
+    /// `ship`'s superweapon fires: its beam starts at `position` ([`superweapon`]).
+    SuperweaponFired {
+        ship: ShipId,
+        position: Vec3,
+    },
     /// A jump point has begun to open: somebody will come out of it.
     JumpPointOpening {
         position: Vec3,
@@ -992,6 +1005,8 @@ pub struct World {
     /// Doppelganger decoys that keep drawing hostile pilots (`retarget_every`):
     /// `(launcher, decoy, next retarget time, interval band)`.
     pub decoy_pulls: Vec<(ShipId, ShipId, f64, [f32; 2])>,
+    /// The guns that charge for minutes, and those that have fired ([`superweapon`]).
+    pub superweapons: Vec<superweapon::Charge>,
 }
 
 impl World {
@@ -1009,6 +1024,7 @@ impl World {
         self.contacts.clear();
         self.timed_lines.clear();
         self.decoy_pulls.clear();
+        self.superweapons.clear();
         self.hazards = Default::default();
         (self.nova_at, self.battle_over_at) = (None, None);
     }
@@ -1029,6 +1045,7 @@ impl World {
             timed_lines: Vec::new(),
             taunt_answered: f64::NEG_INFINITY,
             decoy_pulls: Vec::new(),
+            superweapons: Vec::new(),
             ships: Vec::new(),
             generations: Vec::new(),
             bolts: Vec::new(),
@@ -1259,6 +1276,9 @@ impl World {
             unpowered: false,
             powers: None,
             yielded: false,
+            burnt_out: false,
+            hull_floor: 0.0,
+            shield_floor: 0.0,
             recovers_in: None,
             wanted_whole: false,
             spared: false,
@@ -1544,6 +1564,7 @@ impl World {
         hazards::step(self, TICK);
         combat::step(self, TICK);
         combat::ship_collisions(self);
+        superweapon::step(self, TICK);
         systems::step(self, TICK);
         // A destroyed module with a "destroyed" look stays on its station as a wreck.
         for e in &self.events {

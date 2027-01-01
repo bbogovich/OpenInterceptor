@@ -131,7 +131,10 @@ pub(super) fn market(c: &mut Campaign, def: &StrategyDef, base: usize) -> Vec<Ro
         {
             // (What only companies sell that refuse the player stays in the list, and says so.)
             let shut = c.withheld(def, i);
-            let price = match shut.is_empty() {
+            let plan = c.buy_plan(def, base, i, u32::MAX);
+            // (Or nobody here has one, and Earth is out of reach.)
+            let none = plan.as_ref().is_some_and(|p| p.is_empty());
+            let price = match shut.is_empty() && !none {
                 true => money(c.purchase_cost(def, base, Product::Item(i), 1)),
                 false => "UNAVAILABLE".to_string(),
             };
@@ -149,7 +152,9 @@ pub(super) fn market(c: &mut Campaign, def: &StrategyDef, base: usize) -> Vec<Ro
                     "Unavailable: {} {verb} to sell to you (reputation below {least:.0} %)",
                     c.firm_names(def, &shut)
                 ));
-            } else if let Some(plan) = c.buy_plan(def, base, i, u32::MAX) {
+            } else if none {
+                row = row.detail("Nobody in the region has any now, and nothing comes from Earth".to_string());
+            } else if let Some(plan) = plan {
                 row = row.detail(offers(c, def, &plan));
             }
             rows.push(row);
@@ -157,7 +162,11 @@ pub(super) fn market(c: &mut Campaign, def: &StrategyDef, base: usize) -> Vec<Ro
     }
     for (h, hu) in def.hulls.iter().enumerate() {
         if Campaign::sold_ready(def, Product::Hull(h)) && c.available(def, &format!("hulls.{}", hu.id)) {
-            let price = money(c.hull_price(def, h));
+            // (Finished craft only come from Earth.)
+            let price = match c.earth_open(def) {
+                true => money(c.hull_price(def, h)),
+                false => "UNAVAILABLE".to_string(),
+            };
             rows.push(
                 Row::new(format!("{} (craft) - {price}", crate::content::label(&hu.id)), Act::Buy(Product::Hull(h), 1))
                     .order(Product::Hull(h))
@@ -237,6 +246,7 @@ pub(super) fn corporations(c: &Campaign, def: &StrategyDef) -> Vec<Row> {
             if lines.is_empty() {
                 lines.push(match l.science.as_ref().is_some_and(|s| s.corporation == k) {
                     true => "None of its stations is on our charts yet".into(),
+                    false if !c.earth_open(def) => "No site here yet".into(),
                     false => "No site here yet: its goods come from Earth".into(),
                 });
             }

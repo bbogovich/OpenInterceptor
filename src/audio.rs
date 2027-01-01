@@ -264,6 +264,14 @@ impl SoundBank {
             if let Some((key, volume)) = event_sound(world, e, listener, ear) {
                 self.play(&key, volume);
             }
+            // A superweapon is heard wherever one is; its sound is any name of `sounds:`.
+            if let SimEvent::SuperweaponFired { ship, .. } = e {
+                let class = world.rules.ship(world.ships[ship.index as usize].class);
+                if let Some(name) = class.superweapon.as_ref().and_then(|g| g.beam.sound.as_ref()) {
+                    self.play_named(name, 1.0);
+                    self.play_ui(name);
+                }
+            }
         }
     }
 }

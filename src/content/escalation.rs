@@ -319,9 +319,9 @@ pub fn escalate(rules: &Ruleset, m: &MissionDef, cx: &FitContext) -> MissionDef 
     // then the factions' usual feelings.
     let foe = |m: &MissionDef, them: super::rules::FactionId| {
         let (mine, theirs) = (&rules.faction(me).id, &rules.faction(them).id);
-        let here = m.hostile.iter().any(|(a, b)| (a == mine && b == theirs) || (a == theirs && b == mine));
+        let here = m.says_hostile(mine, theirs);
         let stance = cx.stances.iter().find(|(f, _)| f == theirs).map(|(_, h)| *h);
-        them != me && (here || stance.unwrap_or_else(|| rules.hostile(me, them)))
+        them != me && here.or(stance).unwrap_or_else(|| rules.hostile(me, them))
     };
     let ours_or_story =
         |role: &RoleDef| role.as_written || role.protect || role.ship.is_some() || role.ai != AiRole::Enemy;
