@@ -1320,6 +1320,14 @@ instead of flying at the hull's top speed. Unit-tested; MT-6-328, 329 by hand. X
 alike, by [their players' accounts](https://www.gog.com/forum/star_wars_tie_fighter_special_edition/protips_for_the_confused_normal_recharge_speed_no_recharge)
 (read 2026-12-31): recharging guns and shields faster lowers the top speed.
 
+**Enemies that keep up with the player** (app 0.22.158): a rating for each faction (`escalation:`, `content/escalation.rs` and
+`campaign/escalation.rs`), from research, months, story, the rival's technology and how easily the last battles were won. Ship classes
+have `better:` (what their pilots come in instead) and `fits:` with `rating:`. The exchange is made in the mission once its dice are
+thrown (`escalate`), so the briefing, the battle and an auto-resolved one agree; no random number is drawn for it. Auto-resolve now
+counts what the player's craft and the enemies' really carry. `default` has six new craft (`rules/ladder.yaml`): Works rod, Magpie, the
+Bad Debt, Monocle saucer, Marshal saucer, Screened sentinel. `interceptor` has no `escalation:` and is unchanged. Unit-tested; balanced by
+soaks (`--soak-rating`, `--soak-topics`, `--soak-tech`, `--soak-fit`); not yet flown by hand (MT-6-332 to 337).
+
 **Every pilot has their own record** (app 0.22.154): without `pilots.promotion` the leader was credited with everything the squadron
 shot down, and chapters and escorts counted for nobody. `Campaign::pilots_flew` writes the record now in every campaign, from what each
 ship shot down (`World::credits`). Kills recorded before cannot be told apart and stay the leader's. Unit-tested (MT-6-326).

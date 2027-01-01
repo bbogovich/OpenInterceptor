@@ -5043,3 +5043,57 @@ Replaced by MT-6-167: since app 0.22.115 fuel, not a number of systems, decides.
 | **Preconditions** | Cockpit view. |
 | **Steps** | 1. Look at the instruments. 2. Lose more hull. 3. In a campaign, fly the same craft again before and after its repair. |
 | **Expected** | Screens are cracked but can be read; one dial is dark. More go dark one after another, the forward radar last. Messages always show. The damage is there again in the next battle and gone after the repair. |
+
+### MT-6-332 — The pirates get better
+
+| | |
+|---|---|
+| **Scenario** | Campaign `default` |
+| **Preconditions** | A campaign in the third month or later, with heat rays researched and fitted. |
+| **Steps** | 1. Meet the Black Comet three or four times and win without a loss. 2. Compare each briefing with the battle. |
+| **Expected** | Works rods turn up among the hot-rods, more of them after easy victories, and later Magpies. The briefing shows the very craft that come. The first of each brings a message and an Archive page under *Powers of the void*. |
+
+### MT-6-333 — A lost battle makes it easier
+
+| | |
+|---|---|
+| **Scenario** | Campaign `default` |
+| **Preconditions** | As MT-6-332, with Works rods in most battles. |
+| **Steps** | 1. Lose two battles, or a craft in each. 2. Meet the Black Comet again. |
+| **Expected** | Fewer of the new craft come than before. |
+
+### MT-6-334 — The Bad Debt
+
+| | |
+|---|---|
+| **Scenario** | Campaign `default` |
+| **Preconditions** | A late campaign (Thunderbolt, disintegrators, force fields). |
+| **Steps** | 1. Meet the Black Comet until the Bad Debt leads a band. 2. Shoot her down to less than half her hull. 3. In a later battle, destroy her, and meet the Black Comet several times more. |
+| **Expected** | 1: one at most in a battle; her message appears. 2: she makes for the jump point and leaves if nobody stops her. 3: she never comes again; the debriefing has a line for her. |
+
+### MT-6-335 — Monocle and Marshal saucers
+
+| | |
+|---|---|
+| **Scenario** | Campaign `default` |
+| **Preconditions** | A campaign in which the Dominion is back and has had some easy defeats. |
+| **Steps** | 1. Meet a Monocle saucer: fly straight at it, then weave. 2. Meet a Marshal saucer: attack it from the front, then from behind. |
+| **Expected** | 1: its ray reaches you beyond 3 km; it hits a straight course and seldom a weaving one; it turns away when you are near. 2: rockets come from far off and two green rays in front; from behind nothing. |
+
+### MT-6-336 — The look of the new craft
+
+| | |
+|---|---|
+| **Scenario** | — |
+| **Preconditions** | Model viewer: `--model tuned_rod`, and so on for `magpie`, `bad_debt`, `monocle_saucer`, `marshal_saucer`, `screened_sentinel`. |
+| **Steps** | 1. Turn each round. 2. Press D through its damaged looks. 3. In a battle, look at each from 1 km and shoot it to pieces. |
+| **Expected** | Each has a shape of its own that can be told from the hot-rod, the raider and the robot at a distance. Scorched and burnt hulls (the Bad Debt has none). The wreckage is its own. |
+
+### MT-6-337 — Skipping a battle is no way round it
+
+| | |
+|---|---|
+| **Scenario** | Campaign `default` |
+| **Preconditions** | As MT-6-332. |
+| **Steps** | 1. Auto-resolve several battles with the Black Comet at good odds. 2. Fly the next one. |
+| **Expected** | The rating rises as if they had been flown: better craft come. The odds shown fall as they do. |

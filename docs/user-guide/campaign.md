@@ -653,6 +653,23 @@ on, often with a great attack in the last week. After anything that calls your f
 Not every operation is an attack. You may find **harvesters** at a cosmium field, **research ships** round a humming ring (mind the laser mines, app 0.22.144), or a
 **survey ship** with its charts. They leave after a few days if you let them be.
 
+### Enemies that get better
+
+*App 0.22.158.* The Black Comet and the Dominion notice how you are doing. The more your laboratory knows, the longer the war lasts and
+the more easily you won the last battles, the better the craft they send. Lose a battle or a rocket and the next squadron is an easier
+one. Auto-resolved battles count as well. The briefing shows what is coming, and the first time you meet a new craft you get a
+message and a page in the Archive (*Powers of the void*).
+
+| Craft | What it does well | What to do |
+|---|---|---|
+| Hot-rod | The pirates' everyday craft. Later some have a heat ray, if you have them. | Any way you like. |
+| Works rod | Faster than a Comet, more plate, more guns. | Do not chase it. It needs much room to come about: be there. |
+| Magpie | A stolen saucer's screen and whatever gun was stolen last. Comes straight on. | It turns badly. Pass it, turn inside it and stay behind. |
+| The Bad Debt | Captain Rook's rocket: four guns, and she flies well. One in a battle, and there is only one. | Two of you on her. Badly hurt she runs for the jump point. |
+| Monocle saucer | One hard ray that reaches farther than any of yours. | Weave while it aims, then go to it. It has hardly any hull. |
+| Marshal saucer | Rockets from far off, two death rays, a heavy screen. | Keep something back to dodge with. One draws it, the others go behind: it is unarmed there. |
+| Screened sentinel | The robot, with a screen. Stays on your tail. | It never dodges. Make it overshoot. |
+
 ### Raiders on their way
 
 *App 0.22.103, default campaign.* An attack on a facility, a construction site, a convoy, a survey ship or a colony

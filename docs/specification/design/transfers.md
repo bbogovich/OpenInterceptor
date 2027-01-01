@@ -6,7 +6,7 @@ updated: 2026-12-31
 
 # Transfers, supply ships and selling what facilities make
 
-**Status: analysis for the developer's decision (2026-12-31). Nothing on this page is built** except what
+**Status: decided by the developer on 2026-12-31 ([Decisions](#decisions)); being built.** Built so far is what
 [Already changed](#already-changed) lists. It extends [Logistics](logistics.md), for the default campaign only;
 X-COM keeps its own transfers. Prices and times are proposals, all of them pack data.
 
@@ -44,11 +44,15 @@ The Market's *Send* page grows into it. It keeps its list (goods, in store, quan
 
 | | Own supply ship | Hired ship |
 |---|---|---|
-| Price | about $250,000 once | none |
-| Per trip | fuel, $1,000 a light year | $5,000 and $4,000 a light year |
+| Price | about $250,000 once, then a monthly upkeep that pays its crew | none |
+| Per trip | **cosmium** as fuel, about one unit a light year; no money | $5,000 and $4,000 a light year |
 | Capacity | 120 units, as a convoy now | the same; more goods, more ships |
 | When | only one trip at a time; it must fly back | always |
 | If lost | gone, with its cargo | only the cargo |
+
+**Fuel.** The trip's cosmium is taken when the ship is loaded: from the store it loads at, else from its home, else from
+the destination. If there is none, the transfer goes by hired ship, and the screen says why. A trip within a system
+needs neither ship nor fuel.
 
 A supply ship is stationed at a base or a facility. For a transfer the game takes the idle ship that delivers soonest,
 its flight to the loading place included, and hires one when that is later than a hired ship would be. Both fly at the
@@ -89,6 +93,7 @@ Checked against the pack's data of app 0.22.156:
 | The destination is lost while the ship is under way | It goes to the nearest own base |
 | The origin is under attack | Nothing leaves until the attack is over |
 | The origin is lost before loading | The order looks for another source |
+| No cosmium for the own ship | A hired ship goes instead (automatic orders only while hiring is switched on); the screen says so |
 | Not enough money for the ship | The transfer waits and says so; a job's parts too |
 | No lane leads there | It cannot be chosen, and the reason is shown |
 | A capital ship has left when the goods arrive | They wait at the system for a day, then go to the nearest base |
@@ -100,8 +105,8 @@ Checked against the pack's data of app 0.22.156:
 
 ## What it changes
 
-- The decision of 2026-11-11, *supply ships are automatic, provided by the government, not bought*, would be
-  **withdrawn**: they stay automatic, but cost money. A campaign that sets no carrier prices keeps free convoys.
+- The decision of 2026-11-11, *supply ships are automatic, provided by the government, not bought*, is
+  **withdrawn**: they stay automatic, but own ships burn cosmium and hired ones cost money. A campaign that sets no carrier prices keeps free convoys.
 - Facilities become part of the player's income, so the Senate's funding and the difficulty need another balance run.
 
 ## Order of work
@@ -115,8 +120,11 @@ Checked against the pack's data of app 0.22.156:
 App 0.22.156: iron, gold, cosmium and dilithium are bought, sold and sent like other goods; what a supply convoy brought to a
 base can be sold or sent too; a workshop's missing parts come from Earth when no company has them.
 
-## Questions for the developer
+## Decisions
 
-1. May transport of the player's own goods cost money, although the government's convoys are free today? (Suggested: yes.)
-2. Should a mine pay for itself in four to five months? (Suggested: yes.)
-3. Should a hired ship be taken for automatic orders without asking? (Suggested: yes, with a switch beside *Hire escorts*.)
+By the developer, 2026-12-31:
+
+1. Moving the player's own goods costs **cosmium as fuel, not money**: the supply ship and its salaried crew are already paid
+   for as part of the operating costs.
+2. A mine pays for itself in four to five months.
+3. A hired ship is taken for automatic orders without asking, with a switch beside *Hire escorts* to turn it off.

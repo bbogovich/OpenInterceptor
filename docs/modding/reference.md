@@ -234,6 +234,7 @@ The same keys; `objects` defaults to `kind: station`.
 | `accumulator_shields` | bool | `false` | App 0.22.50: while the struck shield bank holds points, an ordinary (direct) hit does no damage and adds a quarter of itself to that bank, up to its maximum (the original's ShieldType4, **verified**; the cap *derived*). `interceptor`: the Shade and the Harbinger. |
 | `psi_guard` | number | 0 | App 0.22.69: percentage points taken off the chance of a [psi beam](#psi-beams) working on its pilot. |
 | `fits` | list | none | App 0.22.68: what each ship of the class really carries, by the rival's technology, the difficulty and the month: see [Fits](#fits). |
+| `better` | list | none | App 0.22.158: what its pilots turn up in instead once their side tries harder: see [Better craft](#better-craft). |
 | `pilot_grade` | number | none | The grade of the pilot AI ships of this class carry (app 0.22.8; [`flight.pilot_grades`](#pilot-records-and-grades)); a scenario's `pilot: {grade}` overrides it. `interceptor`: X-COM 0, pirates 1, Wraith and Spectre 1, Phantasm 3, Shade 4 (**verified**), corporate 0 (*derived*). |
 | `grade_rise` | `{from_month, chance, per_month, grade}` | none | App 0.22.50: in a campaign battle from campaign month `from_month` (0 = the first) on, an AI pilot of the class without its own grade flies at `grade` with a chance of `chance + per_month × month`. `interceptor`: Wraith and Spectre grade 2 from month 2 with 50 + 2m % (**verified**; m counted from the campaign's start, *derived*; the higher grades from month 8 − d/2 are not traced). |
 | `auto_resolve` | `{attack, defence}` | none | App 0.22.50: the class's base attack C and defence D in the campaign's [off-screen battles](strategy.md#auto_resolve-and-craft_damage). `interceptor`: the original's table — Lightning 25/10, Firestar 50/35, Super Avenger 60/45, Wraith 50/35, Spectre 60/45, Phantasm 95/50, Shade 150/100, the pirates as their X-COM hulls, freighters 10/5, Harbinger and container 10/10 (**verified**; corporate hulls and the Patton are uninitialised in the original, 0 here). |
@@ -268,7 +269,8 @@ Two ships of one flight can so carry different weapons. The player's own craft i
 | `tech` | `[from, to]` | any | The rival's tech level (`strategist.economy`); 1 outside a campaign. |
 | `level` | `[from, to]` | any | The difficulty level's index, 0 = the easiest. |
 | `topic` | topic id | none | Only once the player has researched it; never outside a campaign. |
-| `chance`, `per_level`, `per_month` | fraction | 100 %, 0, 0 | The chance it applies: `chance` + `per_level` × the level's index + `per_month` × the campaign month. |
+| `rating` | `[from, to]` | any | App 0.22.158: the rating of the ship's faction ([`escalation`](strategy.md#escalation)); 0 outside a campaign. |
+| `chance`, `per_level`, `per_month`, `per_rating` | fraction | 100 %, 0, 0, 0 | The chance it applies: `chance` + `per_level` × the level's index + `per_month` × the campaign month + `per_rating` × each point of rating above the lowest in `rating` (app 0.22.158). |
 | `beams` | list | unchanged | Beam ids, one per mount; `same` leaves that mount as it is. |
 | `missiles` | `{id: rounds}` | unchanged | `{}` = none. |
 | `shields`, `armor` | number | unchanged | Points; or `fitted: {shield, armor}`, from a definition. |
@@ -284,6 +286,41 @@ fits:
 
 The default campaign's Raider Saucer is fitted this way, and every alien fighter and pirate of
 `interceptor`.
+
+### Better craft
+
+*App 0.22.158.* The same pirates in the same craft are no danger to a player with better guns. A class's `better:` lists what its
+pilots come in **instead**, by the [rating](strategy.md#escalation) of their faction. So a mission goes on naming the everyday craft,
+and meets the campaign's present ones.
+
+```yaml
+ships:
+  hotrod:
+    better:
+      - {class: tuned_rod, rating: [3, 99], chance: 20%, per_rating: 11%}
+      - {class: magpie, rating: [6.5, 99], chance: 12%, per_rating: 8%, most: 3}
+      - {class: bad_debt, rating: [7, 99], chance: 5%, per_rating: 2%, most: 1, unique: yes}
+```
+
+| Key | Type | Default | Meaning |
+|---|---|---|---|
+| `class` | ship class | required | What it comes in. |
+| `rating` | `[from, to]` | any | The ratings of its faction at which it does. |
+| `chance` | fraction | 100 % | Each craft's chance at the lowest of these ratings. |
+| `per_rating` | fraction | 0 | Added for each point above it. |
+| `topic` | topic id | none | Only once the player has researched it. |
+| `most` | number | no limit | At most so many in one battle. Where [waves](missions.md#waves) draw from a role again and again it limits the choices they draw from instead, and what may come only once (`most: 1`, `unique`) never comes that way. |
+| `unique` | bool | `no` | There is one: shot down or taken, it never comes again. Never two in a battle. |
+
+- Each entry has its own chance; what is left of 100 % keeps the usual craft. Where they add up to more, they share the whole.
+- It happens once for each craft, when the battle is made up: a craft that has been exchanged is not exchanged again. What it
+  brings is all its own: hull, guns, `fits`, pilots, voice. The role keeps its orders, goal, name and place, and a `behaviour`
+  or `personalities` that the *role* gives still win.
+- The briefing, the flown battle and one that is reckoned out all get the same craft.
+- Never exchanged: the player's side, neutrals, objects that are protected or defended by name (`protect`, `ship`), and roles with
+  [`as_written: yes`](missions.md#roles). Outside a campaign, and in a campaign without `escalation:`, nothing changes.
+- A class that `inherit`s from one with `better` takes the list over; give it `better: []`. Its pilots come from the parent's
+  `personalities` too: weight 0 leaves one out.
 
 ### `systems`
 

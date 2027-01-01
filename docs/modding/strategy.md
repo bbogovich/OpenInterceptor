@@ -84,6 +84,8 @@ names it. Difficulty level ids are constants as well (`difficulty >= veteran`).
 | `fighters_owned` | number | App 0.22.148: the same without transports. |
 | `joint_raids` | number | App 0.22.152: raids flown with a faction that invited the player, each fading from 1 to 0 ([`relations.invites`](story.md#invitations)). |
 | `encounters(faction)` | number | App 0.22.137: battles the player has met that faction in, flown or auto-resolved. `default` begins its first chapter `when: day >= 7 and encounters(raiders) >= 3`. |
+| `met(class)` | number | App 0.22.158: battles in which the enemy flew that ship class, flown or auto-resolved. `default` opens an Archive page with it and says something the first time. |
+| `rating(faction)` | number | App 0.22.158: how hard that faction tries ([`escalation`](#escalation)); 0 without a rule for it. |
 | `arc(x)`, `plan(x)`, `relation(x)`, `fired(x)`, `battles_won` | number | The story's queries (app 0.10.0): see [Story layer › Conditions](story.md#conditions). |
 | `deposit(s, r)` | number | The daily rate of resource `r` in system `s` — **0 until the system is surveyed** ([logistics](#logistics), app 0.16.3). |
 | `feature(s, tag)` | true/false | System `s` has the feature `tag` (known without a survey). |
@@ -680,6 +682,49 @@ What an operation is, is drawn when its day comes: a raid whose `requires` holds
 same twice running. `every` is not used. A raid with `chance: 0%` is never drawn. The idea follows the first X-COM game,
 which plans its alien missions by the month and adds a terror mission
 ([OpenXcom's description](https://temp.ufopaedia.org/Alien_Missions_in_Enemy_Unknown_(OpenXcom))).
+
+### `escalation`
+
+*App 0.22.158.* Enemies that keep up with the player. Each faction named here has a **rating**, a number from 0 up, and the ship
+classes say what is flown at which rating: [`better:`](reference.md#better-craft) for other craft, [`fits:`](reference.md#fits) with
+`rating:` for other equipment. Without the section nothing changes.
+
+```yaml
+escalation:
+  raiders:
+    months: {each: 0.4, most: 3}
+    chapters: {each: 0.4, most: 3}
+    topics: {heat_rays: 1.5, ion_rays: 1, force_fields: 1, thunderbolt_design: 1.5}
+    topics_most: 8
+    scale: {per_level: [0.8, 1, 1.15, 1.3]}
+    easy: {hull: 80%, odds: 85%, win: 1, lose: 1.5, least: -2, most: 3, fades: 1}
+    more: {from: 3, each: 0.25, most: 1}
+    most: 12
+```
+
+| Key | Default | Meaning |
+|---|---|---|
+| `start` | 0 | What it has from the first day. |
+| `months` | none | Points for each month of the campaign, at the `most` so many. |
+| `chapters` | none | The same for each step of the story's `arcs` that is behind the player. |
+| `alien_tech` | none | The same for each of the rival's tech levels above the first (`strategist.economy`). |
+| `topics` | none | Points for what the player has researched, topic by topic; `topics_most` limits their sum. |
+| `scale` | 1 | Multiplies the sum of all these, for example by difficulty level. |
+| `easy` | see below | How the last battles with it went. Added after `scale`. |
+| `more` | none | Reinforcements: up to rating `from` (0) nobody; then `each` craft for a point, at the `most` so many (1), in the largest band of a battle whose classes have `better:`. A fraction is the chance of one more. |
+| `most` | 12 | The highest rating. |
+
+`easy`: a victory in which no craft was lost and the squadron kept at least `hull` (80 %) of its hulls on average adds `win` (1). So
+does one that was auto-resolved at odds of at least `odds` (80 %). A battle lost, or won at the price of a craft, takes off `lose` (1.5).
+The sum stays between `least` (-2) and `most` (3) and goes back towards 0 by `fades` (0.5) a month. It is the only part that a save
+keeps (`easy_wins`); all the rest is worked out from the campaign, so an old save has its rating at once.
+
+**Worked example.** A Cadet in the third month has two months behind them (0.8 points), three steps of the story (1.2) and heat rays
+(1.5): 3.5 × 0.8 = 2.8. Two easy victories make it 4.8. A hot-rod now turns into a Works rod with 20 % + 1.8 × 11 % = 40 %, and there is
+nearly an even chance of one more pirate. If the next battle costs a craft, the rating is 3.3 and the Works rods are down to 23 %.
+
+To try a rating without playing up to it: `--soak comet_band --soak-rating 6 --soak-wing 2 --soak-pilot lead`
+([options](../user-guide/getting-started.md)).
 
 ### `ambushes`
 
