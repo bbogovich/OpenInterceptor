@@ -1624,6 +1624,8 @@
       
         
       
+        
+      
     
     
     
@@ -1831,6 +1833,41 @@
   
   
     <span class="md-status md-status--current"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../specification/design/transfers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Transfers and selling (analysis)
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--draft"></span>
   
 
   
@@ -4963,6 +5000,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#superweapons-and-lost-causes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Superweapons and lost causes
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#disabled-enemies" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7199,6 +7247,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#superweapons-and-lost-causes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Superweapons and lost causes
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#disabled-enemies" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7555,6 +7614,12 @@ definitions), <code>src/mission/</code> (the runtime, <a href="../../implementat
 <td>The debrief text for each result (usually <code>@key</code>s). <code>killed</code> shows its own text if given, otherwise none: the <code>lose</code> text usually describes the objective failing, which is not what happened. The debrief appears <code>flight.debrief_delay</code> (30 s) after the result; the battle runs on meanwhile (app 0.7.4, <a href="../reference/#flight">reference</a>).</td>
 </tr>
 <tr>
+<td><code>debrief_if</code></td>
+<td>list of <code>{result, when, text}</code></td>
+<td>none</td>
+<td>App 0.22.161: other words for the same result: the first entry for that result whose condition holds at the end is said instead of its <code>debrief</code>.</td>
+</tr>
+<tr>
 <td><code>environment</code></td>
 <td>id</td>
 <td>open space</td>
@@ -7583,6 +7648,12 @@ definitions), <code>src/mission/</code> (the runtime, <a href="../../implementat
 <td>base type</td>
 <td>none</td>
 <td>The <a href="../capital-ships/">capital ship</a> of the player's that takes the first <code>protect</code> role, with its damage (app 0.22.78). If it is lost in the battle, it is lost in the campaign.</td>
+</tr>
+<tr>
+<td><code>hostile</code>, <code>friendly</code></td>
+<td>list of faction pairs</td>
+<td>none</td>
+<td>Who is at war, or at peace, in this battle only: <code>hostile: [[dominion, raiders]]</code>, <code>friendly: [[guard, raiders]]</code> (app 0.22.161). Both go before what the campaign thinks of them.</td>
 </tr>
 <tr>
 <td><code>jump</code></td>
@@ -7712,6 +7783,12 @@ definitions), <code>src/mission/</code> (the runtime, <a href="../../implementat
 <td>What the group was sent to do (<a href="#goals-and-flights">below</a>), with optional <code>respond</code> and <code>leash</code> distances (app 0.22.70).</td>
 </tr>
 <tr>
+<td><code>as_written</code></td>
+<td>bool</td>
+<td><code>false</code></td>
+<td>App 0.22.158: its members come in the very classes given here, whatever the enemy has by now (<a href="../reference/#better-craft">Better craft</a>). For craft the story names.</td>
+</tr>
+<tr>
 <td><code>flight</code></td>
 <td>bool</td>
 <td><code>false</code></td>
@@ -7812,6 +7889,18 @@ definitions), <code>src/mission/</code> (the runtime, <a href="../../implementat
 <td>condition</td>
 <td>none</td>
 <td>App 0.22.127: while it holds, the player's wingmen do not shoot at its members or their modules unless ordered to. <code>armed(station) == 0</code> keeps a silenced station standing.</td>
+</tr>
+<tr>
+<td><code>superweapon</code></td>
+<td><code>{target, when}</code></td>
+<td>none</td>
+<td>App 0.22.161: its members charge the <a href="#superweapons-and-lost-causes">superweapon</a> of their class and fire it at the nearest member of the role <code>target</code>; from <code>when</code> on, or as soon as they are there.</td>
+</tr>
+<tr>
+<td><code>holds_out</code></td>
+<td><code>{hull, shields, while}</code></td>
+<td>none</td>
+<td>App 0.22.161: while the condition <code>while</code> holds (without it: to the end) no shot takes the hull below the share <code>hull</code>, or a shield bank below the share <code>shields</code>. With <code>hull</code> shots do not disable it either. Everything it does lose shows. A superweapon is not bound by it.</td>
 </tr>
 <tr>
 <td><code>heading</code></td>
@@ -8387,7 +8476,12 @@ time, the optional objectives (met or not), and the outcome's campaign actions. 
 <tr>
 <td><code>keep</code></td>
 <td>none</td>
-<td>Met if this holds when the battle has been <strong>won</strong>. One of the two is required; <code>id: &lt;condition&gt;</code> is short for <code>when</code></td>
+<td>Met if this holds when the battle has been <strong>won</strong>. <code>when</code>, <code>keep</code> or <code>each</code> is required; <code>id: &lt;condition&gt;</code> is short for <code>when</code></td>
+</tr>
+<tr>
+<td><code>each</code>, <code>of</code></td>
+<td>none</td>
+<td>App 0.22.161: instead of <code>when</code> and <code>keep</code>, an objective that is <strong>counted</strong>: <code>each</code> is a number, <code>reward</code> is paid that many times, whatever the result, and the debriefing says <em>(7 of 10)</em> with <code>of</code>.</td>
 </tr>
 <tr>
 <td><code>text</code></td>
@@ -8689,6 +8783,40 @@ to fetch them. The default campaign's <code>cargo_inspection</code>:</p>
 <p>A hostile tug that jumps out with the craft in tow has the passenger. Do not give shuttles or seekers a <code>goal</code> of their own. Once anybody knows, the craft with the passenger has the ring of
 a <a href="#roles">priority target</a>.</p>
 <p><strong><code>hostile</code></strong> is a list of pairs of factions. It works in any mission, and for that battle only.</p>
+<h2 id="superweapons-and-lost-causes">Superweapons and lost causes<a class="headerlink" href="#superweapons-and-lost-causes" title="Permanent link">&para;</a></h2>
+<p><em>App 0.22.161.</em> A ship class can have a <a href="../reference/#superweapons"><code>superweapon:</code></a>: a gun that charges for minutes, for all to
+see, fires once, and may break its owner. The mission says at whom and from when. Its conditions <code>time_to_fire(role)</code> and
+<code>fired(role)</code> let everything else follow the gun's clock instead of repeating its numbers: change a stage's time and the
+reinforcements and radio lines move with it.</p>
+<div class="highlight"><pre><span></span><code><span class="w">    </span><span class="nt">friendly</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[[</span><span class="nv">guard</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">raiders</span><span class="p p-Indicator">]]</span><span class="w">                 </span><span class="c1"># for this battle only</span>
+<span class="w">    </span><span class="nt">roles</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">station</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">class</span><span class="p">:</span><span class="w"> </span><span class="nv">gateway_station</span><span class="p p-Indicator">,</span><span class="nt"> holds_out</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">hull</span><span class="p">:</span><span class="w"> </span><span class="nv">25%</span><span class="p p-Indicator">,</span><span class="nt"> while</span><span class="p">:</span><span class="w"> </span><span class="nv">not fired(ring)</span><span class="p p-Indicator">}}</span>
+<span class="w">      </span><span class="nt">ring</span><span class="p">:</span>
+<span class="w">        </span><span class="nt">class</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">gateway_ring</span><span class="w">                      </span><span class="c1"># a class with a superweapon:</span>
+<span class="w">        </span><span class="nt">arrive</span><span class="p">:</span><span class="w"> </span><span class="s">"time</span><span class="nv"> </span><span class="s">&gt;=</span><span class="nv"> </span><span class="s">105s"</span>
+<span class="w">        </span><span class="nt">at</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">jump_point</span><span class="p">:</span><span class="w"> </span><span class="nv">2</span><span class="p p-Indicator">,</span><span class="nt"> from</span><span class="p">:</span><span class="w"> </span><span class="nv">station</span><span class="p p-Indicator">}</span><span class="w">       </span><span class="c1"># faces the station</span>
+<span class="w">        </span><span class="nt">superweapon</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">target</span><span class="p">:</span><span class="w"> </span><span class="nv">station</span><span class="p p-Indicator">}</span>
+<span class="w">        </span><span class="nt">holds_out</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">hull</span><span class="p">:</span><span class="w"> </span><span class="nv">80%</span><span class="p p-Indicator">,</span><span class="nt"> while</span><span class="p">:</span><span class="w"> </span><span class="nv">not fired(ring)</span><span class="p p-Indicator">}</span>
+<span class="w">      </span><span class="nt">patrols</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">class</span><span class="p">:</span><span class="w"> </span><span class="nv">senate_patrol</span><span class="p p-Indicator">,</span><span class="nt"> arrive</span><span class="p">:</span><span class="w"> </span><span class="s">"time_to_fire(ring)</span><span class="nv"> </span><span class="s">&lt;=</span><span class="nv"> </span><span class="s">45s"</span><span class="p p-Indicator">,</span><span class="nt"> at</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">jump_point</span><span class="p">:</span><span class="w"> </span><span class="nv">3</span><span class="p p-Indicator">,</span><span class="nt"> from</span><span class="p">:</span><span class="w"> </span><span class="nv">carrier</span><span class="p p-Indicator">}}</span>
+<span class="w">    </span><span class="nt">objectives</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">lose</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">destroyed(ring) and active(carrier) == 0</span><span class="w">      </span><span class="c1"># no win: this battle cannot be won</span>
+<span class="w">    </span><span class="nt">secondary</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">shuttles_away</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">each</span><span class="p">:</span><span class="w"> </span><span class="nv">escaped(shuttles)</span><span class="p p-Indicator">,</span><span class="nt"> of</span><span class="p">:</span><span class="w"> </span><span class="nv">members(shuttles)</span><span class="p p-Indicator">,</span><span class="nt"> text</span><span class="p">:</span><span class="w"> </span><span class="s">"@task.shuttles_away"</span><span class="p p-Indicator">,</span><span class="nt"> reward</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">"money(25000)"</span><span class="p p-Indicator">]}</span>
+<span class="w">    </span><span class="nt">debrief</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">lose</span><span class="p">:</span><span class="w"> </span><span class="s">"@debrief.gateway.left"</span><span class="p p-Indicator">}</span>
+<span class="w">    </span><span class="nt">debrief_if</span><span class="p">:</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">result</span><span class="p">:</span><span class="w"> </span><span class="nv">lose</span><span class="p p-Indicator">,</span><span class="nt"> when</span><span class="p">:</span><span class="w"> </span><span class="nv">destroyed(ring)</span><span class="p p-Indicator">,</span><span class="nt"> text</span><span class="p">:</span><span class="w"> </span><span class="s">"@debrief.gateway.ring"</span><span class="p p-Indicator">}</span>
+</code></pre></div>
+<p>A story sometimes needs a battle that is lost whatever the player does. What keeps it worth flying:</p>
+<ul>
+<li><strong>Leave out <code>win</code>.</strong> The result is then <code>lose</code>, and no screen says <em>victory</em>. Put what the player did achieve into <code>secondary</code>
+  objectives with rewards of their own, and tell of it with <code>debrief_if</code>.</li>
+<li><strong><code>holds_out</code> instead of enormous hit points.</strong> The target shows every hit it takes, and still falls at its time and not before.</li>
+<li><strong>Do not give it away.</strong> Neither the briefing nor the radio should say that the station is lost before it is. Roles with
+  <code>surprise: yes</code> stay out of the briefing's picture of the forces.</li>
+<li><strong>Give a new order after the shot</strong>, with a radio line at <code>fired(role)</code>.</li>
+<li>In the story give the event <code>replayable: no</code>, or an arc's <code>retry:</code> offers it again because it was lost.</li>
+</ul>
+<p>The checker reports a role with <code>superweapon:</code> whose class has none.</p>
 <h2 id="disabled-enemies">Disabled enemies<a class="headerlink" href="#disabled-enemies" title="Permanent link">&para;</a></h2>
 <p>A craft that broke down (its engines shot out) counts as disabled, and since app 0.22.125 so does one that has
 <a href="../reference/#flightdisabled">given up</a>. What is taken from them is the campaign's <a href="../strategy/#captures"><code>captures</code></a>.</p>
@@ -8933,6 +9061,16 @@ misspelled role is an error with file and line. Difficulty level names are const
 <td><code>hurt(role, share)</code></td>
 <td>number</td>
 <td>App 0.22.151: how many of the role have less than that share of their hull left, or are out of the fight altogether (disabled, destroyed or away), so a ship destroyed after it was hurt still counts once. Help that comes ship by ship: <code>arrive: "hurt(scholars, 90%) &gt;= 2"</code>.</td>
+</tr>
+<tr>
+<td><code>fired(role)</code></td>
+<td>true/false</td>
+<td>App 0.22.161: a member has fired its <a href="#superweapons-and-lost-causes">superweapon</a>, and the beam has ended.</td>
+</tr>
+<tr>
+<td><code>time_to_fire(role)</code></td>
+<td>number</td>
+<td>App 0.22.161: seconds until the next member fires; 0 once one has, and very large while nobody charges.</td>
 </tr>
 <tr>
 <td><code>stolen(role)</code>, <code>stranded(role)</code>, <code>retaken(role)</code></td>
@@ -9310,7 +9448,7 @@ only once, use an <a href="../story/#intelligence">intelligence table</a> with <
 </tr>
 <tr>
 <td><code>strange_ring</code></td>
-<td>stops a ring's research ships within ten minutes; they are far apart in a ball of laser mines, each with a cluster of mines and robots of its own; the first one hurt calls saucers in three waves, the second two frigates, the third a carrier (app 0.22.151)</td>
+<td>stops a ring's research ships within ten minutes; they are far apart in a ball of laser mines, each with a cluster of mines and robots of its own; the first one hurt calls saucers in three waves, the second two frigates, the third a carrier, which brings a last research ship that has to be stopped beside her (app 0.22.159)</td>
 <td><code>arrive: "hurt(scholars, 90%) &gt;= 2 and arrived(saucers)"</code>, <code>at: {from:, each: yes}</code>, <code>minefields: [{around:}]</code>, <code>waves:</code> with <code>times: 2</code>, <code>secured</code>, <code>jump_only</code>, <code>timer</code></td>
 </tr>
 <tr>
@@ -9327,6 +9465,11 @@ only once, use an <a href="../story/#intelligence">intelligence table</a> with <
 <td><code>regents_message</code></td>
 <td>stops a messenger without destroying it, then holds close to take the message off</td>
 <td><code>yields:</code>, <code>inspect: {disabled: yes}</code>, <code>inherit:</code></td>
+</tr>
+<tr>
+<td><code>battle_of_gateway</code></td>
+<td>defends a station that cannot be saved, sees its shuttles away, and destroys the ring that burns it (app 0.22.161)</td>
+<td><a href="#superweapons-and-lost-causes"><code>superweapon:</code>, <code>holds_out:</code></a>, <code>friendly:</code>, <code>debrief_if:</code>, <code>each:</code>, no <code>win:</code></td>
 </tr>
 <tr>
 <td><code>supply_raid</code></td>

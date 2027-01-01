@@ -1624,6 +1624,8 @@
       
         
       
+        
+      
     
     
     
@@ -1831,6 +1833,41 @@
   
   
     <span class="md-status md-status--current"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../specification/design/transfers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Transfers and selling (analysis)
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--draft"></span>
   
 
   
@@ -6770,6 +6807,14 @@ type and default: <a href="../reference/#scenario-files-scenariosyaml">Mod file 
 <tr>
 <td><code>player_position</code>, <code>player_rotation</code></td>
 <td>Metres; yaw, pitch, roll in degrees (positive yaw turns left).</td>
+</tr>
+<tr>
+<td><code>player_hull</code></td>
+<td>The hull the player's craft has left at the start, e.g. <code>42%</code> (default all of it).</td>
+</tr>
+<tr>
+<td><code>player_faults</code></td>
+<td>Instruments out of order at the start, e.g. <code>{speed: failing, mfd: broken}</code> (app 0.22.159): to see a cockpit's <a href="../cockpits/#cockpit-faults">failing and broken instruments</a>.</td>
 </tr>
 <tr>
 <td><code>sun</code></td>

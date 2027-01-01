@@ -1624,6 +1624,8 @@
       
         
       
+        
+      
     
     
     
@@ -1831,6 +1833,41 @@
   
   
     <span class="md-status md-status--current"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../specification/design/transfers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Transfers and selling (analysis)
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--draft"></span>
   
 
   
@@ -8828,7 +8865,7 @@ Grapplers have 700 hull and 200 armour (2,400 and 600 before): about 40 blaster 
 shields are down. The runaway shuttle has 1,200 hull.</p>
 <p><strong>Disabled craft and the runaway</strong> (app 0.22.122; branch <code>battle/disabled-craft</code>). In the default campaign electric arcs play round a disabled craft,
 its crew recovers after a minute or two, wingmen spare it, and it counts as beaten and captured once nobody is left to fight. Engine cargo scuttles itself. A new
-chapter 3, <em>The Man Who Knew</em>, tells of the Eclipse Engine and starts its shipments; the serial has fifteen chapters. <code>interceptor</code> is unchanged.</p>
+chapter 3, <em>The Man Who Knew</em>, tells of the Eclipse Engine and starts its shipments; the serial has sixteen chapters (since app 0.22.161). <code>interceptor</code> is unchanged.</p>
 <p><strong>Traffic, jump points and gliding visitors</strong> (app 0.22.120; branch <code>strategy/traffic-and-jump-points</code>). In the default campaign freighters fly the
 lanes in their operator's colour, ships from Earth come by Gateway Station, and facilities have icons. A probe finds one lane, a survey ship all.
 Craft leave a battle only from jump points (<code>sim/jump.rs</code>, <code>flight.jump_points</code>), which the squadron comes out of. Visitors move along all axes
@@ -8978,6 +9015,51 @@ raid a company (<code>invites</code>, with two new missions and a split of what 
 reputation, and below 10 % they refuse to sell: their goods are unavailable (<code>trade.refuses_below</code>). All of it is data, and off without its keys: <code>interceptor</code> has none
 of them. <code>campaign/relations.rs</code>, <code>content/relations.rs</code>. Unit-tested; the missions flown by the computer; the prompt, the market and the
 battles are not yet tried by hand (MT-6-319 to 323).</p>
+<p><strong>Hits you notice</strong> (app 0.22.157): a hit shakes the view, puts static on the instruments and lights the edge it came from; as the
+hull gives way the instruments crack and go dark (<code>hud/trauma.rs</code>, <code>flight.hit_feedback</code>, <code>cockpits.&lt;id&gt;.breaks</code>, scenario
+<code>cockpit-damage</code>). In the X-COM cockpits instruments fail when a system is struck, by the original's own rules and with its
+own pictures (app 0.22.159; <code>hud/faults.rs</code>, <code>flight.cockpit_faults</code>, scenario <code>cockpit-damage</code> of that campaign).</p>
+<p><strong>Workshops that do not stand still</strong> (app 0.22.156): with <code>trade.supply_from_earth</code> a job's missing parts come from Earth when no
+company has them in stock; before, one factory wound all ray emitters, three in six days. An emitter's recipe takes one day
+instead of two. Iron, gold, cosmium and dilithium are wares to buy, sell and send (<code>strategy/wares.yaml</code>), and so is
+what supply convoys brought. Unit-tested; MT-6-330, 331 by hand. The rest of the idea is an
+analysis: <a href="../../specification/design/transfers/">Transfers</a>.</p>
+<p><strong>Guns, shields or speed</strong> (app 0.22.155): the original's manual (p. 93) and program agree that the engines get whatever power the guns,
+the shields and special systems leave. The default campaign now does the same through <code>power.engines</code> (twelve steps; at the start settings
+every craft flies as before; computer pilots are not bound by it, as in the original). In X-COM the third and fourth dial show the real
+shares (they measured against a budget the original does not have, and hardly moved), and Simple physics uses the original's engines
+instead of flying at the hull's top speed. Unit-tested; MT-6-328, 329 by hand. X-Wing and TIE Fighter work
+alike, by <a href="https://www.gog.com/forum/star_wars_tie_fighter_special_edition/protips_for_the_confused_normal_recharge_speed_no_recharge">their players' accounts</a>
+(read 2026-12-31): recharging guns and shields faster lowers the top speed.</p>
+<p><strong>The Battle of Gateway</strong> (app 0.22.161): chapter 15 of <code>default</code>, between the test beam and the finale. A Dominion fleet and the humming
+ring, now a superweapon, fall on Gateway Station; the station cannot be saved, its shuttles and the Guard's honour can. New for every
+pack: a class's <code>superweapon:</code> (<code>content/superweapon.rs</code>, <code>sim/superweapon.rs</code>, <code>render/superweapon.rs</code>), a role's <code>superweapon:</code> and
+<code>holds_out:</code>, a mission's <code>friendly:</code> and <code>debrief_if:</code>, counted objectives (<code>each:</code>, <code>of:</code>), <code>fired()</code> and <code>time_to_fire()</code>. Tested with the
+real data (<code>soak/gateway.rs</code>: its clock, massed fire, the breakdown, every ending, its place in the story) and flown by the computer pilot
+(<code>--soak-targets</code>); not yet flown by hand (MT-6-380 to 388). Its fall cuts the frontier off
+from Earth (<code>trade.earth.until</code>, an event's <code>settled:</code>, an Archive page's <code>until:</code>): the companies build here what they lack; a test
+runs the default campaign 300 days without Earth and finds everything they make on sale (by hand: MT-6-389).</p>
+<p><strong>Enemies that keep up with the player</strong> (app 0.22.158): a rating for each faction (<code>escalation:</code>, <code>content/escalation.rs</code> and
+<code>campaign/escalation.rs</code>), from research, months, story, the rival's technology and how easily the last battles were won. Ship classes
+have <code>better:</code> (what their pilots come in instead) and <code>fits:</code> with <code>rating:</code>. The exchange is made in the mission once its dice are
+thrown (<code>escalate</code>), so the briefing, the battle and an auto-resolved one agree; no random number is drawn for it. Auto-resolve now
+counts what the player's craft and the enemies' really carry. <code>default</code> has six new craft (<code>rules/ladder.yaml</code>): Works rod, Magpie, the
+Bad Debt, Monocle saucer, Marshal saucer, Screened sentinel. <code>interceptor</code> has no <code>escalation:</code> and is unchanged. Unit-tested; balanced by
+soaks (<code>--soak-rating</code>, <code>--soak-topics</code>, <code>--soak-tech</code>, <code>--soak-fit</code>); not yet flown by hand (MT-6-332 to 337).</p>
+<p><strong>Transfers and supply ships</strong> (app 0.22.160): with <code>logistics.carriers</code> goods between stars need a ship, the player's own (bought, fuelled
+with cosmium) or a hired one, and a job's parts and a facility's materials come from wherever they arrive first
+(<code>campaign/haulage.rs</code>, <code>campaign/sources.rs</code>, <code>content/carriers.rs</code>, <code>app/strategy/shipping.rs</code>). Market has <em>Send</em> between any two places and
+<em>Transit</em>. <code>interceptor</code> and campaigns without the key are unchanged (180 days, three seeds, the same to the dollar). Unit-tested, one test for
+each case of the <a href="../../specification/design/transfers/#cases">design</a>; the pages looked at in screenshots; not yet played by hand (MT-6-360 to
+366). Not yet: selling what facilities make, standing orders, new prices, balance. As the design has it, a company often delivers
+sooner than an own mine two stars away, so mines are used less for one's own jobs than before.</p>
+<p><strong>Every pilot has their own record</strong> (app 0.22.154): without <code>pilots.promotion</code> the leader was credited with everything the squadron
+shot down, and chapters and escorts counted for nobody. <code>Campaign::pilots_flew</code> writes the record now in every campaign, from what each
+ship shot down (<code>World::credits</code>). Kills recorded before cannot be told apart and stay the leader's. Unit-tested (MT-6-326).</p>
+<p><strong>A module is built after a question</strong> (app 0.22.154): <code>words.ask_build</code>; <code>interceptor</code> has none, as the original (MT-6-327).</p>
+<p><strong>Choosing a new base's star</strong> (app 0.22.153): the first click asks whether to build there, or says why not. Since app 0.22.154 the stars that can take a base
+are ringed (<code>maps.&lt;id&gt;.site_colour</code>) and the box gives the reason for any other (<code>Campaign::base_site</code>). The limit is the
+radar range of your bases and probes (<code>maps.&lt;id&gt;.base_in_radar</code>), no longer one lane (MT-6-325).</p>
 <p><strong>The program has an icon</strong> (app 0.22.150): a Comet firing both guns, painted from the game's own model by
 <code>tools/default_assets/icon.py</code> into <code>assets/icon/</code>. The macOS app and the window on Windows and Linux use it.</p>
 <p><strong>A campaign battle is not flown twice</strong> (app 0.22.150): with the player's craft shot down, the joystick's trigger or a gamepad's A

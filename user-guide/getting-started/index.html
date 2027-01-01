@@ -1624,6 +1624,8 @@
       
         
       
+        
+      
     
     
     
@@ -1831,6 +1833,41 @@
   
   
     <span class="md-status md-status--current"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../specification/design/transfers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Transfers and selling (analysis)
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--draft"></span>
   
 
   
@@ -7274,6 +7311,22 @@ scripts/check.sh
 <tr>
 <td><code>--soak-wing &lt;N&gt;</code></td>
 <td>With <code>--soak</code> on a mission: N more craft of the player's class fly along, as a campaign's squadron does (app 0.22.78).</td>
+</tr>
+<tr>
+<td><code>--soak-rating &lt;N&gt;</code></td>
+<td>With <code>--soak</code> on a mission: the enemies come as in a campaign in which their side has that <a href="../../modding/strategy/#escalation">rating</a> (app 0.22.158). Without it the mission is as written.</td>
+</tr>
+<tr>
+<td><code>--soak-topics &lt;A,B&gt;</code>, <code>--soak-tech &lt;N&gt;</code></td>
+<td>With <code>--soak</code> on a mission: what the player has researched, and the rival's tech level (app 0.22.158).</td>
+</tr>
+<tr>
+<td><code>--soak-fit &lt;A,B&gt;</code></td>
+<td>With <code>--soak</code> on a mission: items that every craft of the squadron is fitted with, e.g. <code>heat_ray,heat_ray,deflector_screen,steel_plating</code> (app 0.22.158). The report ends with the squadron's average hull, its losses and what it met.</td>
+</tr>
+<tr>
+<td><code>--soak-targets &lt;A,B&gt;</code></td>
+<td>With <code>--soak</code> on a mission and <code>--soak-pilot lead</code>: the roles the squadron goes for, the most important first, e.g. <code>ring,grapplers,raiders</code> (app 0.22.161). What cannot be brought down yet is left alone.</td>
 </tr>
 <tr>
 <td><code>--language &lt;CODE&gt;</code></td>

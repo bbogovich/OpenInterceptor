@@ -1624,6 +1624,8 @@
       
         
       
+        
+      
     
     
     
@@ -1831,6 +1833,41 @@
   
   
     <span class="md-status md-status--current"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../specification/design/transfers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Transfers and selling (analysis)
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--draft"></span>
   
 
   
@@ -3915,6 +3952,17 @@
     <span class="md-ellipsis">
       
         Received messages
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#hits-and-the-breaking-cockpit" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Hits and the breaking cockpit
       
     </span>
   </a>
@@ -7321,6 +7369,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#hits-and-the-breaking-cockpit" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Hits and the breaking cockpit
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -8346,6 +8405,12 @@ activity map's colour class. <code>StrategyScreen::draw_graph</code> and <code>d
 <p><em>App 0.22.138.</em> <code>hud/received.rs</code> holds what was received in this mission: the rows on screen, those that wait, the turns of the speakers'
 pictures, and the list with its scrolling. <code>app/comms.rs</code> finds the face for a speaker, <code>app/flight/ticks.rs</code> feeds in mission lines and
 <code>SimEvent::Radio</code>, and <code>hud/draw.rs</code> draws. <code>content/rules/messages.rs</code> reads <code>flight.messages</code>. Nothing in the simulation depends on it.</p>
+<h2 id="hits-and-the-breaking-cockpit">Hits and the breaking cockpit<a class="headerlink" href="#hits-and-the-breaking-cockpit" title="Permanent link">&para;</a></h2>
+<p><em>App 0.22.157.</em> <code>hud/trauma.rs</code> holds one number between 0 and 1 for how hard the pilot has just been hit; <code>FlightSession::feel_hits</code>
+adds to it from the tick's <code>SimEvent::Hit</code> (where) and what the craft lost since the last tick (how hard). The shake of the
+view, the static, the jump of the needles and the flash are all worked out from it. <code>Wear::at</code> gives an instrument's step from the
+hull and <code>cockpits.&lt;id&gt;.breaks</code>. Every instrument, on 2D art and on a 3D dashboard, goes through <code>hud::draw::draw_instrument</code>, which
+draws the reading (<code>draw_reading</code>) and then what is wrong with it. The simulation knows nothing of this.</p>
 
 
 

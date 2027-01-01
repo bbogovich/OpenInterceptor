@@ -1624,6 +1624,8 @@
       
         
       
+        
+      
     
     
     
@@ -1831,6 +1833,41 @@
   
   
     <span class="md-status md-status--current"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../specification/design/transfers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Transfers and selling (analysis)
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--draft"></span>
   
 
   
@@ -3547,6 +3584,17 @@
     <span class="md-ellipsis">
       
         Broken parts (app 0.22.123)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#superweapons-simsuperweapon-app-022161" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Superweapons (sim::superweapon, app 0.22.161)
       
     </span>
   </a>
@@ -7112,6 +7160,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#superweapons-simsuperweapon-app-022161" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Superweapons (sim::superweapon, app 0.22.161)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#jump-points-simjump-app-022120" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8127,6 +8186,12 @@ and the target screen read it, nothing else does. <code>Ship::stays_disabled</co
 what was destroyed and <code>Campaign::parts_lost</code> takes it off the craft; <code>Craft::bare</code> keeps the basic issue from filling the gap.
 <code>targeting::would_hit</code> answers for the sight: it follows one bolt as seen from each enemy, where its path is a straight line.</p>
 <p>Debugging: a tug that hovers beside its prey without towing has no free power step for the tractor (<code>power.budget</code>, <code>systems.tractor.power</code>).</p>
+<h2 id="superweapons-simsuperweapon-app-022161">Superweapons (<code>sim::superweapon</code>, app 0.22.161)<a class="headerlink" href="#superweapons-simsuperweapon-app-022161" title="Permanent link">&para;</a></h2>
+<p><code>World::superweapons</code> has one <code>Charge</code> for every gun a mission has armed (<code>superweapon::arm</code>): its clock, the <code>Shot</code> while the beam stands,
+and <code>spent</code>. <code>superweapon::step</code> runs in each tick between the collisions and the systems. A battle without one has an empty list and
+does nothing here. The strike is <code>combat::blow_up</code> or an ordinary <code>apply_hit</code> in the firer's name; afterwards <code>break_systems</code> sets
+<code>Ship::burnt_out</code>, which <code>systems::is_disabled</code> honours for ever. <code>Ship::hull_floor</code> and <code>shield_floor</code> are the mission's <code>holds_out</code>, applied
+where a hit reaches the hull or a bank; at 0 the arithmetic is the old one to the last bit. <code>SimEvent::SuperweaponFired</code> plays the sound.</p>
 <h2 id="jump-points-simjump-app-022120">Jump points (<code>sim::jump</code>, app 0.22.120)<a class="headerlink" href="#jump-points-simjump-app-022120" title="Permanent link">&para;</a></h2>
 <p><code>World::jump_points</code> holds the ways out of a battle in space. <code>World::may_jump</code> is the one question everybody asks: the hyperdrive
 (<code>systems::toggle_hyperspace</code> and the countdown), the AI (<code>ai::make_for</code>), and the screen. <code>World::way_out</code> says where a craft has to go, and

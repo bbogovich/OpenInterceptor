@@ -1624,6 +1624,8 @@
       
         
       
+        
+      
     
     
     
@@ -1831,6 +1833,41 @@
   
   
     <span class="md-status md-status--current"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../specification/design/transfers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Transfers and selling (analysis)
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--draft"></span>
   
 
   
@@ -3687,6 +3724,17 @@
     <span class="md-ellipsis">
       
         Arcs round a disabled craft (render::arcs, app 0.22.122)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#a-superweapons-disc-and-beam-rendersuperweapon-app-022161" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A superweapon's disc and beam (render::superweapon, app 0.22.161)
       
     </span>
   </a>
@@ -7101,6 +7149,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#a-superweapons-disc-and-beam-rendersuperweapon-app-022161" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A superweapon's disc and beam (render::superweapon, app 0.22.161)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#inside-a-jump-point-renderjump-app-022120" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7575,6 +7634,11 @@ where each vertex is, since many parts have none that would do. <code>arcs::stri
 from the battle's clock and the ship's number, so that it is the same in a repeat. Nothing in <code>sim</code> knows of it.</p>
 <p>A craft that has broken down (app 0.22.123) wears <code>flight.breakdown.effect</code> instead: a shell of its own, since <code>repeat</code> and <code>size</code> may differ, moved by <code>arcs::burn</code>, which creeps
 and flickers where <code>strike</code> jumps.</p>
+<h2 id="a-superweapons-disc-and-beam-rendersuperweapon-app-022161">A superweapon's disc and beam (<code>render::superweapon</code>, app 0.22.161)<a class="headerlink" href="#a-superweapons-disc-and-beam-rendersuperweapon-app-022161" title="Permanent link">&para;</a></h2>
+<p><code>superweapon::glow</code> says what the disc shows at a moment of the charging, <code>superweapon::disc</code> makes the flat wheel with the picture laid on it,
+<code>superweapon::beam</code> two ribbons with <code>beams::push_bolt</code>; all three are plain functions with unit tests. <code>Renderer::draw_superweapons</code> draws them
+with the additive glow material: nothing is written to the depth buffer and no face is culled, so the disc is seen through and from both
+sides. The pictures and their movement are those of the arcs above. The beam's texture is painted once for its two colours.</p>
 <h2 id="inside-a-jump-point-renderjump-app-022120">Inside a jump point (<code>render::jump</code>, app 0.22.120)<a class="headerlink" href="#inside-a-jump-point-renderjump-app-022120" title="Permanent link">&para;</a></h2>
 <p><code>Renderer::draw_jump_point</code> draws three spheres round the jump point's middle while the eye is inside, after the glows and with the same
 additive material. Their texture coordinates are bent and moved with time, which makes the lightning swirl.</p>

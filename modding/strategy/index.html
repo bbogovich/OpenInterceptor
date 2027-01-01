@@ -1624,6 +1624,8 @@
       
         
       
+        
+      
     
     
     
@@ -1831,6 +1833,41 @@
   
   
     <span class="md-status md-status--current"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../specification/design/transfers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Transfers and selling (analysis)
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--draft"></span>
   
 
   
@@ -5255,6 +5292,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#escalation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        escalation
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#ambushes" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -5663,6 +5711,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#supply-ships" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Supply ships
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#construction-strikes" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -5723,6 +5782,17 @@
     <span class="md-ellipsis">
       
         Parts for the workshops
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#cut-off-from-earth" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Cut off from Earth
       
     </span>
   </a>
@@ -7836,6 +7906,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#escalation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        escalation
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#ambushes" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8244,6 +8325,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#supply-ships" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Supply ships
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#construction-strikes" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8304,6 +8396,17 @@
     <span class="md-ellipsis">
       
         Parts for the workshops
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#cut-off-from-earth" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Cut off from Earth
       
     </span>
   </a>
@@ -8700,6 +8803,16 @@ names it. Difficulty level ids are constants as well (<code>difficulty &gt;= vet
 <td>App 0.22.137: battles the player has met that faction in, flown or auto-resolved. <code>default</code> begins its first chapter <code>when: day &gt;= 7 and encounters(raiders) &gt;= 3</code>.</td>
 </tr>
 <tr>
+<td><code>met(class)</code></td>
+<td>number</td>
+<td>App 0.22.158: battles in which the enemy flew that ship class, flown or auto-resolved. <code>default</code> opens an Archive page with it and says something the first time.</td>
+</tr>
+<tr>
+<td><code>rating(faction)</code></td>
+<td>number</td>
+<td>App 0.22.158: how hard that faction tries (<a href="#escalation"><code>escalation</code></a>); 0 without a rule for it.</td>
+</tr>
+<tr>
 <td><code>arc(x)</code>, <code>plan(x)</code>, <code>relation(x)</code>, <code>fired(x)</code>, <code>battles_won</code></td>
 <td>number</td>
 <td>The story's queries (app 0.10.0): see <a href="../story/#conditions">Story layer › Conditions</a>.</td>
@@ -8971,7 +9084,19 @@ base_distance(system) &lt;= 3500                      # a placement: condition
 <td><code>base_reach</code></td>
 <td>number</td>
 <td>0 (anywhere)</td>
-<td>App 0.22.81: how far from one of the player's bases a new one may be built, map units. <code>default</code>: 3,000, one lane away.</td>
+<td>App 0.22.81: how far from one of the player's bases a new one may be built, map units.</td>
+</tr>
+<tr>
+<td><code>base_in_radar</code></td>
+<td>yes/no</td>
+<td>no</td>
+<td>App 0.22.154: instead of <code>base_reach</code>, a new base may be built at any star in the radar range (<code>sensor_range</code>, a probe's <code>sensors</code>) of one of the player's bases, capital ships or probes. <code>default</code>: yes.</td>
+</tr>
+<tr>
+<td><code>site_colour</code></td>
+<td><code>[r, g, b]</code> or <code>[r, g, b, a]</code></td>
+<td>none</td>
+<td>App 0.22.154: a ring round each star that can take a new base now, while its site is chosen. <code>default</code>: green.</td>
 </tr>
 <tr>
 <td><code>reach_colour</code></td>
@@ -9846,12 +9971,12 @@ the content loads and from <code>--check</code>, and the value is ignored — it
 <span class="nt">base_types</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">guard_base</span><span class="p">:</span><span class="w">                                   </span><span class="c1"># the default campaign</span>
 <span class="w">    </span><span class="nt">storage</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">120</span><span class="w">                                </span><span class="c1"># the hub's store, in item sizes</span>
-<span class="w">    </span><span class="nt">placement</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">base_distance(system) &lt;= 3500</span>
 <span class="w">    </span><span class="nt">limits</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nv">…</span><span class="p p-Indicator">,</span><span class="nt"> storage</span><span class="p">:</span><span class="w"> </span><span class="nv">2</span><span class="p p-Indicator">}</span><span class="w">                     </span><span class="c1"># at most two supply depots</span>
 <span class="w">    </span><span class="c1"># sensor: a group — the deep radar once known</span>
 <span class="w">    </span><span class="nt">template</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">hangar</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">sensor</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">laboratory</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">quarters</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">supply_depot</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">ray_battery</span><span class="p p-Indicator">]</span>
 </code></pre></div>
-<p>The <code>interceptor</code> base type sets <code>placement: base_distance(system) &lt;= 9000</code> (1.5 light years)
+<p>The default campaign limits its bases to radar range on the map instead (<code>base_in_radar</code>, app 0.22.154).
+The <code>interceptor</code> base type sets <code>placement: base_distance(system) &lt;= 9000</code> (1.5 light years)
 and <code>template: [beam_defense_laser, beam_defense_laser, downlink, shield, sensor]</code> — the best
 downlink, shield and sensor available (<em>derived</em> from the guide). It sets no hub <code>storage</code>, so
 its <code>cargo</code> modules limit nothing: the original hub's own cargo room is unknown.</p>
@@ -10032,6 +10157,7 @@ happen; whoever it would have sent at a mine or a convoy, the raid <code>meanwhi
 amount (an expression) added or taken every period (<code>every</code>, default 30 days). Each payment is a line in the message log.
 Module <code>maintenance</code>, hull <code>upkeep</code> and pilot <code>salary</code> are charged monthly on their own; use
 <code>expenses</code> for anything else.</p>
+<p>App 0.22.161: either may have a <code>when:</code> condition and is then only paid while it holds: <code>when: flag(gateway_fallen)</code>.</p>
 <h3 id="shipments-and-speed_by_mass"><code>shipments</code> and <code>speed_by_mass</code><a class="headerlink" href="#shipments-and-speed_by_mass" title="Permanent link">&para;</a></h3>
 <p><code>shipments: {capacity, speed, unload, refuel}</code> (app 0.22.33, RQ-S-19/21) — purchases and finished
 manufacture are carried from the <a href="#outposts">outposts</a> by their freighters instead of arriving
@@ -10104,6 +10230,86 @@ is trouble every day. With it the enemy plans whole months:</p>
 same twice running. <code>every</code> is not used. A raid with <code>chance: 0%</code> is never drawn. The idea follows the first X-COM game,
 which plans its alien missions by the month and adds a terror mission
 (<a href="https://temp.ufopaedia.org/Alien_Missions_in_Enemy_Unknown_(OpenXcom)">OpenXcom's description</a>).</p>
+<h3 id="escalation"><code>escalation</code><a class="headerlink" href="#escalation" title="Permanent link">&para;</a></h3>
+<p><em>App 0.22.158.</em> Enemies that keep up with the player. Each faction named here has a <strong>rating</strong>, a number from 0 up, and the ship
+classes say what is flown at which rating: <a href="../reference/#better-craft"><code>better:</code></a> for other craft, <a href="../reference/#fits"><code>fits:</code></a> with
+<code>rating:</code> for other equipment. Without the section nothing changes.</p>
+<div class="highlight"><pre><span></span><code><span class="nt">escalation</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">raiders</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">months</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">each</span><span class="p">:</span><span class="w"> </span><span class="nv">0.4</span><span class="p p-Indicator">,</span><span class="nt"> most</span><span class="p">:</span><span class="w"> </span><span class="nv">3</span><span class="p p-Indicator">}</span>
+<span class="w">    </span><span class="nt">chapters</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">each</span><span class="p">:</span><span class="w"> </span><span class="nv">0.4</span><span class="p p-Indicator">,</span><span class="nt"> most</span><span class="p">:</span><span class="w"> </span><span class="nv">3</span><span class="p p-Indicator">}</span>
+<span class="w">    </span><span class="nt">topics</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">heat_rays</span><span class="p">:</span><span class="w"> </span><span class="nv">1.5</span><span class="p p-Indicator">,</span><span class="nt"> ion_rays</span><span class="p">:</span><span class="w"> </span><span class="nv">1</span><span class="p p-Indicator">,</span><span class="nt"> force_fields</span><span class="p">:</span><span class="w"> </span><span class="nv">1</span><span class="p p-Indicator">,</span><span class="nt"> thunderbolt_design</span><span class="p">:</span><span class="w"> </span><span class="nv">1.5</span><span class="p p-Indicator">}</span>
+<span class="w">    </span><span class="nt">topics_most</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">8</span>
+<span class="w">    </span><span class="nt">scale</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">per_level</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">0.8</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">1</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">1.15</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">1.3</span><span class="p p-Indicator">]}</span>
+<span class="w">    </span><span class="nt">easy</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">hull</span><span class="p">:</span><span class="w"> </span><span class="nv">80%</span><span class="p p-Indicator">,</span><span class="nt"> odds</span><span class="p">:</span><span class="w"> </span><span class="nv">85%</span><span class="p p-Indicator">,</span><span class="nt"> win</span><span class="p">:</span><span class="w"> </span><span class="nv">1</span><span class="p p-Indicator">,</span><span class="nt"> lose</span><span class="p">:</span><span class="w"> </span><span class="nv">1.5</span><span class="p p-Indicator">,</span><span class="nt"> least</span><span class="p">:</span><span class="w"> </span><span class="nv">-2</span><span class="p p-Indicator">,</span><span class="nt"> most</span><span class="p">:</span><span class="w"> </span><span class="nv">3</span><span class="p p-Indicator">,</span><span class="nt"> fades</span><span class="p">:</span><span class="w"> </span><span class="nv">1</span><span class="p p-Indicator">}</span>
+<span class="w">    </span><span class="nt">more</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">from</span><span class="p">:</span><span class="w"> </span><span class="nv">3</span><span class="p p-Indicator">,</span><span class="nt"> each</span><span class="p">:</span><span class="w"> </span><span class="nv">0.25</span><span class="p p-Indicator">,</span><span class="nt"> most</span><span class="p">:</span><span class="w"> </span><span class="nv">1</span><span class="p p-Indicator">}</span>
+<span class="w">    </span><span class="nt">most</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">12</span>
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>start</code></td>
+<td>0</td>
+<td>What it has from the first day.</td>
+</tr>
+<tr>
+<td><code>months</code></td>
+<td>none</td>
+<td>Points for each month of the campaign, at the <code>most</code> so many.</td>
+</tr>
+<tr>
+<td><code>chapters</code></td>
+<td>none</td>
+<td>The same for each step of the story's <code>arcs</code> that is behind the player.</td>
+</tr>
+<tr>
+<td><code>alien_tech</code></td>
+<td>none</td>
+<td>The same for each of the rival's tech levels above the first (<code>strategist.economy</code>).</td>
+</tr>
+<tr>
+<td><code>topics</code></td>
+<td>none</td>
+<td>Points for what the player has researched, topic by topic; <code>topics_most</code> limits their sum.</td>
+</tr>
+<tr>
+<td><code>scale</code></td>
+<td>1</td>
+<td>Multiplies the sum of all these, for example by difficulty level.</td>
+</tr>
+<tr>
+<td><code>easy</code></td>
+<td>see below</td>
+<td>How the last battles with it went. Added after <code>scale</code>.</td>
+</tr>
+<tr>
+<td><code>more</code></td>
+<td>none</td>
+<td>Reinforcements: up to rating <code>from</code> (0) nobody; then <code>each</code> craft for a point, at the <code>most</code> so many (1), in the largest band of a battle whose classes have <code>better:</code>. A fraction is the chance of one more.</td>
+</tr>
+<tr>
+<td><code>most</code></td>
+<td>12</td>
+<td>The highest rating.</td>
+</tr>
+</tbody>
+</table>
+<p><code>easy</code>: a victory in which no craft was lost and the squadron kept at least <code>hull</code> (80 %) of its hulls on average adds <code>win</code> (1). So
+does one that was auto-resolved at odds of at least <code>odds</code> (80 %). A battle lost, or won at the price of a craft, takes off <code>lose</code> (1.5).
+The sum stays between <code>least</code> (-2) and <code>most</code> (3) and goes back towards 0 by <code>fades</code> (0.5) a month. It is the only part that a save
+keeps (<code>easy_wins</code>); all the rest is worked out from the campaign, so an old save has its rating at once.</p>
+<p><strong>Worked example.</strong> A Cadet in the third month has two months behind them (0.8 points), three steps of the story (1.2) and heat rays
+(1.5): 3.5 × 0.8 = 2.8. Two easy victories make it 4.8. A hot-rod now turns into a Works rod with 20 % + 1.8 × 11 % = 40 %, and there is
+nearly an even chance of one more pirate. If the next battle costs a craft, the rating is 3.3 and the Works rods are down to 23 %.</p>
+<p>To try a rating without playing up to it: <code>--soak comet_band --soak-rating 6 --soak-wing 2 --soak-pilot lead</code>
+(<a href="../../user-guide/getting-started/">options</a>).</p>
 <h3 id="ambushes"><code>ambushes</code><a class="headerlink" href="#ambushes" title="Permanent link">&para;</a></h3>
 <p><em>App 0.22.137.</em> Attacks on the player's craft between two stars, without any notice. Off without the key.</p>
 <div class="highlight"><pre><span></span><code><span class="nt">ambushes</span><span class="p">:</span>
@@ -11220,6 +11426,10 @@ braces is filled in.</p>
 <td>Object information; <code>Object\|Name\|Class\|Owner\|Description</code></td>
 </tr>
 <tr>
+<td><code>new_base_marked</code>, <code>new_base_none</code></td>
+<td>Ringed stars can take a base; No star can take a base now. Added where the map has a <code>site_colour</code> (app 0.22.154).</td>
+</tr>
+<tr>
 <td><code>new_base_title</code>, <code>new_base_text</code>, <code>new_base_cost</code> (<code>%s</code>), <code>new_base_funds</code> (<code>%s</code>), <code>cancel</code></td>
 <td>Build new base; Choose location for base; Cost: $%s; Current funds: $%s; Cancel</td>
 </tr>
@@ -11663,8 +11873,10 @@ straight; since app 0.22.116 it stays on the lanes), stays, and sees what comes 
    and stops the clock (app 0.16.2). A flown convoy escort or construction defence applies its
    outcome's actions too (app 0.16.3, 0.16.4), and so does a flown survey-ship battle unless it
    was left early (app 0.20.0).
-   The leader is credited the kills and experience (kills + 1); every pilot in the party a
-   mission. A <code>killed</code> result loses the craft, and its pilot ejects injured (<code>survive</code>) or dies.
+   Every pilot who flew is credited a mission, their own kills (mines do not count) and
+   experience (kills + 1); a battle settled without being flown shares its kills among the
+   party. Before app 0.22.154 the leader got all the kills and experience, and battles without
+   a contact (chapters, escorts) counted for nobody. With <code>promotion</code> its own rules apply. A <code>killed</code> result loses the craft, and its pilot ejects injured (<code>survive</code>) or dies.
    <code>win</code> and <code>draw</code> remove the contact; <code>lose</code> and <code>retreat</code> leave it flying. Leaving a campaign
    battle early from the pause menu is a <code>retreat</code>.
 5. A contact that reaches its target <strong>unopposed</strong>: a base target's newest working module is
@@ -12108,6 +12320,12 @@ left, and the rest is ordered from another mine.</p>
 <td>Convoy speed, map units an hour. <code>default</code>: 60 for both since app 0.22.135 (before, 900 and 450).</td>
 </tr>
 <tr>
+<td><code>carriers</code></td>
+<td>mapping</td>
+<td>none</td>
+<td>App 0.22.160: who carries the player's goods, and what it costs (<a href="#supply-ships">below</a>). Without the key convoys are free and find themselves, as before.</td>
+</tr>
+<tr>
 <td><code>attacks_per_day</code></td>
 <td>yes/no</td>
 <td>no</td>
@@ -12154,7 +12372,9 @@ left, and the rest is ordered from another mine.</p>
    facility. The ambush roll and point are decided now. With <code>cargo_capacity</code> (app 0.20.0) an
    order larger than <code>vessels</code> × <code>cargo_capacity</code> leaves as several full convoys and one with
    the rest, each rolling its own ambush: with 3 vessels of 40, an order of 100 is one convoy
-   and an order of 300 is three, carrying 120, 120 and 60.</li>
+   and an order of 300 is three, carrying 120, 120 and 60.
+   With <a href="#supply-ships"><code>carriers</code></a> (app 0.22.160) steps 1 and 3 order from wherever goods arrive first, and orders for the same way
+   share a ship.</li>
 <li><strong>Convoys travel</strong> at <code>convoy_speed</code>. At the ambush point each vessel may be lost
    (<code>ambush_loss</code>) and a message says how many; on arrival the surviving share of the cargo is
    delivered. A short delivery is simply wanted again: the next hour's demand orders the rest.</li>
@@ -12172,6 +12392,127 @@ left, and the rest is ordered from another mine.</p>
 </ol>
 <p>An order is placed only when a facility exists that can fill it: a base without a reachable
 manufacturing center simply waits. Facilities report when they are complete.</p>
+<h3 id="supply-ships">Supply ships<a class="headerlink" href="#supply-ships" title="Permanent link">&para;</a></h3>
+<p><em>App 0.22.160.</em> With <code>logistics.carriers</code> nothing of the player's moves from star to star for nothing, and a facility belongs to
+no base: whatever lacks something gets it from where it <strong>arrives first</strong>, with a head start for the player's own places (<code>prefer_own</code>).</p>
+<div class="highlight"><pre><span></span><code><span class="nt">logistics</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">carriers</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">fuel</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">cosmium</span>
+<span class="w">    </span><span class="nt">own</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">price</span><span class="p">:</span><span class="w"> </span><span class="nv">250000</span><span class="p p-Indicator">,</span><span class="nt"> upkeep</span><span class="p">:</span><span class="w"> </span><span class="nv">12000</span><span class="p p-Indicator">,</span><span class="nt"> delivery</span><span class="p">:</span><span class="w"> </span><span class="nv">3d</span><span class="p p-Indicator">,</span><span class="nt"> resale</span><span class="p">:</span><span class="w"> </span><span class="nv">50%</span><span class="p p-Indicator">,</span><span class="nt"> capacity</span><span class="p">:</span><span class="w"> </span><span class="nv">120</span><span class="p p-Indicator">,</span><span class="nt"> speed</span><span class="p">:</span><span class="w"> </span><span class="nv">60</span><span class="p p-Indicator">,</span><span class="nt"> burns</span><span class="p">:</span><span class="w"> </span><span class="nv">1</span><span class="p p-Indicator">}</span>
+<span class="w">    </span><span class="nt">hired</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">fee</span><span class="p">:</span><span class="w"> </span><span class="nv">5000</span><span class="p p-Indicator">,</span><span class="nt"> per_ly</span><span class="p">:</span><span class="w"> </span><span class="nv">4000</span><span class="p p-Indicator">,</span><span class="nt"> capacity</span><span class="p">:</span><span class="w"> </span><span class="nv">120</span><span class="p p-Indicator">,</span><span class="nt"> speed</span><span class="p">:</span><span class="w"> </span><span class="nv">60</span><span class="p p-Indicator">}</span>
+<span class="w">    </span><span class="nt">bundle</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">part</span><span class="p">:</span><span class="w"> </span><span class="nv">25%</span><span class="p p-Indicator">,</span><span class="nt"> wait</span><span class="p">:</span><span class="w"> </span><span class="nv">24h</span><span class="p p-Indicator">,</span><span class="nt"> barred</span><span class="p">:</span><span class="w"> </span><span class="nv">10d</span><span class="p p-Indicator">}</span>
+<span class="w">    </span><span class="nt">prefer_own</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">2d</span>
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Type</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>fuel</code></td>
+<td>resource or item id</td>
+<td>none</td>
+<td>What the player's own ships burn. Without it they fly for nothing.</td>
+</tr>
+<tr>
+<td><code>own</code></td>
+<td>mapping</td>
+<td>none</td>
+<td>The supply ship the player can buy for a base or a facility. Without it there is none.</td>
+</tr>
+<tr>
+<td><code>own.price</code>, <code>own.upkeep</code></td>
+<td>money</td>
+<td>0</td>
+<td>What it costs once, and every month (its crew).</td>
+</tr>
+<tr>
+<td><code>own.delivery</code></td>
+<td>time</td>
+<td>0</td>
+<td>How long it takes to come after it was bought.</td>
+</tr>
+<tr>
+<td><code>own.resale</code></td>
+<td>fraction</td>
+<td>50 %</td>
+<td>The part of the price that selling it brings.</td>
+</tr>
+<tr>
+<td><code>own.burns</code></td>
+<td>number</td>
+<td>1</td>
+<td>Units of <code>fuel</code> for each light year with cargo. Flying empty burns none.</td>
+</tr>
+<tr>
+<td><code>hired</code></td>
+<td>mapping</td>
+<td>none</td>
+<td>Ships for hire. Without it there are none.</td>
+</tr>
+<tr>
+<td><code>hired.fee</code>, <code>hired.per_ly</code></td>
+<td>money</td>
+<td>0</td>
+<td>What a trip costs, and what each light year adds.</td>
+</tr>
+<tr>
+<td><code>capacity</code></td>
+<td>number</td>
+<td><code>vessels</code> × <code>cargo_capacity</code></td>
+<td>In both: units one ship carries. More goods take more ships.</td>
+</tr>
+<tr>
+<td><code>speed</code></td>
+<td>number</td>
+<td><code>convoy_speed</code></td>
+<td>In both: map units an hour.</td>
+</tr>
+<tr>
+<td><code>bundle.part</code></td>
+<td>fraction</td>
+<td>25 %</td>
+<td>Automatic orders for the same way leave together, once they fill this part of a ship …</td>
+</tr>
+<tr>
+<td><code>bundle.wait</code></td>
+<td>time</td>
+<td>24 h</td>
+<td>… or once the first of them has waited this long. Transfers by hand leave at once.</td>
+</tr>
+<tr>
+<td><code>bundle.barred</code></td>
+<td>time</td>
+<td>10 days</td>
+<td>An automatic order that the player cancels is not given to the same place again for so long.</td>
+</tr>
+<tr>
+<td><code>prefer_own</code></td>
+<td>time</td>
+<td>0</td>
+<td>The player's own goods are taken before bought ones, unless they would come this much later. 0: whatever is there first.</td>
+</tr>
+</tbody>
+</table>
+<p>Light years are map units × the map's <code>unit_ly</code>, along the lanes on the chart.</p>
+<p><strong>Which source.</strong> A job's missing parts and a facility's materials come from the place they arrive from first, the cheaper of two that
+are equally fast (within an hour): a store in the same system (at once and free), another base, mine or center of the player's (counting the
+time to dig or to make the goods, to wait for company and to fly), a company (<code>trade</code>), Earth. Two rules narrow that. A base gives away
+only what its own jobs do not need, and nobody hires a ship for more than the goods cost to buy. Capital ships and research
+stations are never emptied for others.</p>
+<p><strong>Which ship.</strong> The idle own ship that delivers soonest, its flight to the goods included; a hired one if that is there more than an hour sooner, or
+if there is no fuel. The fuel is taken when the ship loads: where it loads, else at its home, else at its goal. An own ship makes one trip
+at a time and flies back. It counts as <strong>one</strong> vessel: an auto-resolved ambush either takes it, cargo and all, or does not. A hired one is a
+convoy of <code>vessels</code> vessels. Escorts (<code>escort_fee</code>) work for both.</p>
+<p><strong>On arrival</strong> goods that find no room wait aboard and try again every day. If the goal is lost, they go to the player's nearest base; if it was a
+capital ship that has sailed, after a day. Nothing leaves a place under attack.</p>
+<p>The player's page is made with the list <code>transfer</code>, the list <code>shipments</code> and the actions and values <code>origin</code>, <code>destination</code>, <code>swap</code>,
+<code>carrier</code> (<a href="../screens/">Screens</a>). Saves from before the key was set load: goods under way arrive, open orders are filled by the new rules.</p>
 <h3 id="construction-strikes">Construction strikes<a class="headerlink" href="#construction-strikes" title="Permanent link">&para;</a></h3>
 <p><code>logistics.construction_strikes</code> (app 0.16.4, R-STR-023) lets the enemy strike a facility while
 it is being built:</p>
@@ -12414,9 +12755,24 @@ a corporation's mine by convoy, or from Earth when nobody here digs them. The it
 <td>App 0.22.120: <code>{system, carrier, color, text}</code>: ships from Earth appear at this system and fly the lanes from there; <code>sales</code> go out through it. Its lanes are known from the start</td>
 </tr>
 <tr>
+<td><code>earth.until</code></td>
+<td>none</td>
+<td>App 0.22.161: a campaign flag. Once it is set, <a href="#cut-off-from-earth">Earth is out of reach</a></td>
+</tr>
+<tr>
+<td><code>earth.gate.lost</code></td>
+<td>none</td>
+<td>App 0.22.161: <code>{name, text}</code>: what the gate's system is called, and what its box says, from then on</td>
+</tr>
+<tr>
 <td><code>transports</code></td>
 <td><code>{speed: 200, unload: 1h, ambush_chance: 5%}</code></td>
 <td>Purchases from stock, and the convoys with their materials</td>
+</tr>
+<tr>
+<td><code>supply_from_earth</code></td>
+<td>no</td>
+<td>App 0.22.156: what no company has in stock for a job comes from Earth, instead of waiting for a maker</td>
 </tr>
 <tr>
 <td><code>supply_jobs</code></td>
@@ -12544,6 +12900,11 @@ page for the Archive, then <code>finish_research</code> (<a href="../story/#inte
 <td>A full stock of what no corporation makes, salvage for instance</td>
 </tr>
 <tr>
+<td><code>materials</code></td>
+<td>100</td>
+<td>App 0.22.156: a full stock of a raw resource, in units</td>
+</tr>
+<tr>
 <td><code>below_purchase</code></td>
 <td>95%</td>
 <td>The most one fetches, as a share of what one costs to buy now, so that nobody gains by buying to sell</td>
@@ -12565,6 +12926,24 @@ the first of these that has it:</p>
 <li>a corporation that makes it: the order goes before everything the factory makes for its own shelves;</li>
 <li>Earth, at the dearer price and time of <code>trade.earth</code>.</li>
 </ol>
+<p>With <code>trade.supply_from_earth: yes</code> (app 0.22.156) a job does not wait for step 3. What is on a maker's bench already is counted, and the
+rest comes from Earth at once: parts for as many units as the workshop makes while they travel, and one more, as far as money and
+room in the store allow.</p>
+<h4 id="cut-off-from-earth">Cut off from Earth<a class="headerlink" href="#cut-off-from-earth" title="Permanent link">&para;</a></h4>
+<p>App 0.22.161. <code>trade.earth.until: &lt;flag&gt;</code> names a campaign flag. A story action sets it (<code>set_flag(gateway_fallen)</code> in the default campaign,
+as part of an event's <a href="../story/#events"><code>settled</code></a>), and from then on</p>
+<ul>
+<li>nothing can be bought from Earth: goods, craft and capital ships. What no company here has in stock reads UNAVAILABLE;</li>
+<li>the companies sell nothing there and get no ore from there; the gate is off the map, and no colony ship comes;</li>
+<li>a company that makes things and has no factory here builds one, and a mining company opens a mine for each raw material nobody
+  digs, one after the other, however far it is and however little money it has;</li>
+<li>what had already been paid for still arrives, and pilots can still be hired.</li>
+</ul>
+<p>A company that refuses to sell, or has changed sides, is not replaced by anybody: then only the player's own works make its goods.</p>
+<p><strong>Raw materials as wares</strong> (app 0.22.156). An item with the id of a resource and a <code>cost</code> is on the market: it comes from the
+stores of the mines, else from Earth. What supply convoys brought to a base, resources and components alike, can be sold and sent
+when an item has its id. Give it the price it has in <code>trade.materials</code>. <strong>Add new items after all others</strong>
+(<code>default</code> has them in <code>strategy/wares.yaml</code>, read last): saved games know items by their place in the list.</p>
 <p>A part is an item with the id of a component, a <code>cost</code>, and a place in some corporation's <code>makes</code>:</p>
 <div class="highlight"><pre><span></span><code><span class="nt">items</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">ray_emitter</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="nv">Ray emitter</span><span class="p p-Indicator">,</span><span class="nt"> cost</span><span class="p">:</span><span class="w"> </span><span class="nv">15000</span><span class="p p-Indicator">,</span><span class="nt"> sell_price</span><span class="p">:</span><span class="w"> </span><span class="nv">4000</span><span class="p p-Indicator">,</span><span class="nt"> prod_time</span><span class="p">:</span><span class="w"> </span><span class="nv">60</span><span class="p p-Indicator">,</span><span class="nt"> components</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">gold</span><span class="p">:</span><span class="w"> </span><span class="nv">2</span><span class="p p-Indicator">,</span><span class="nt"> dilithium</span><span class="p">:</span><span class="w"> </span><span class="nv">1</span><span class="p p-Indicator">}}</span>
@@ -13045,6 +13424,10 @@ brackets is what holds without the key. <code>&lt;id&gt;</code> stands for a nam
 <td>asked before the pilots on the form are dismissed (empty: not asked)</td>
 </tr>
 <tr>
+<td><code>words.ask_build</code></td>
+<td>asked before a base module is ordered; %s: the module, {cost}, {days}, {base} (empty: not asked)</td>
+</tr>
+<tr>
 <td><code>words.ask_replace</code></td>
 <td>asked before a module takes the place of another (base_types.replaces); {group}, %s: the new one (empty: not asked)</td>
 </tr>
@@ -13258,7 +13641,7 @@ for more than it cost.</p>
   the supply depot: 150 more store room, at most two a base) and the <code>guard_base</code> type
   (template hangar, the best <code>sensor</code> — the radar, the deep radar once known —, laboratory, ray battery and, since
   app 0.22.135, crew quarters and supply depot;
-  at most 6 bases, <code>placement: base_distance(system) &lt;= 3500</code>; a hub store of 120 since app
+  at most 6 bases, within radar range (<code>maps.reach.base_in_radar</code>; until app 0.22.153 <code>placement: base_distance(system) &lt;= 3500</code>); a hub store of 120 since app
   0.19.0). The hangar loses its craft and the quarters their pilots when wrecked
   (<code>on_destroyed</code>); <code>economy.dismantle</code> and <code>economy.repair</code> are both 50 %.</li>
 <li><strong>Raids</strong>: Dominion scouts (<code>intercept_scouts</code>), saucer raids (<code>defend_station</code>, from day

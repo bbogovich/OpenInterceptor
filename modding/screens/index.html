@@ -1624,6 +1624,8 @@
       
         
       
+        
+      
     
     
     
@@ -1831,6 +1833,41 @@
   
   
     <span class="md-status md-status--current"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../specification/design/transfers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Transfers and selling (analysis)
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--draft"></span>
   
 
   
@@ -8376,6 +8413,7 @@ quantity of each row is set there, and nothing happens until a button runs <code
 | <code>craft(rename)</code>, <code>craft(save)</code>, <code>craft(delete)</code> | Since app 0.22.61: asks for a name for the chosen craft; saves its fit under a name; forgets the saved fit selected in the <code>configs</code> list. |
 | <code>base(rename)</code>, <code>base(dismantle)</code> | Since app 0.22.61: asks for a name for the current base; takes it down, after a question. |
 | <code>base(prev)</code>, <code>base(next)</code>, <code>destination</code> | Since app 0.22.51: the current base; the next base that transfers go to. |
+| <code>origin</code>, <code>swap</code>, <code>carrier</code> | App 0.22.160, with <a href="../strategy/#supply-ships"><code>logistics.carriers</code></a>: the next place that transfers leave from; <em>From</em> and <em>To</em> change places; the next kind of ship (first to arrive, the player's own, hired). <code>destination</code> then goes through bases, capital ships and the player's facilities. |
 | <code>overlay(normal)</code>, <code>overlay(defences)</code>, <code>overlay(damage)</code> | Since app 0.22.52: what the base's <a href="#3d-views">3D view</a> points out. |
 | <code>overlay(next)</code> | Since app 0.22.79: the next of the three. An <code>anim</code> with <code>source: overlay</code> shows the frame of the current one. |
 | <code>view(&lt;yaw&gt;, &lt;pitch&gt;)</code>, <code>turn(left)</code>, <code>turn(right)</code>, <code>turn(up)</code>, <code>turn(down)</code>, <code>zoom(in)</code>, <code>zoom(out)</code> | Since app 0.22.79: point the screen's 3D view, in degrees; turn it a step (give the button a <code>repeat</code>); bring it nearer or farther. A view that was turned stops spinning. |
@@ -8631,6 +8669,10 @@ way out.</p>
 <td>The base transfers go to; empty with one base (app 0.22.51).</td>
 </tr>
 <tr>
+<td><code>origin</code>, <code>distance</code>, <code>arrival</code>, <code>carrier</code>, <code>carrier_kind</code></td>
+<td>App 0.22.160, with <code>logistics.carriers</code>: the place that transfers leave from; how far the goal is by lane; how long the goods take; the ship and its cost, or why none can go; the kind of ship asked for.</td>
+</tr>
+<tr>
 <td><code>craft</code>, <code>craft_pilot</code></td>
 <td>The chosen craft and its pilot (app 0.22.51).</td>
 </tr>
@@ -8822,6 +8864,10 @@ lists that fill columns, in this order:</p>
 <tr>
 <td><code>sell</code>, <code>transfer</code></td>
 <td>name, in store, quantity, price (or size)</td>
+</tr>
+<tr>
+<td><code>shipments</code></td>
+<td>App 0.22.160, with <code>logistics.carriers</code>: the switch for hiring ships, buying a supply ship for the place chosen as <code>origin</code>, the ships and what they do, what is on its way and when it arrives, and the orders that no ship has loaded yet, each with <em>Cancel</em></td>
 </tr>
 <tr>
 <td><code>modules</code></td>

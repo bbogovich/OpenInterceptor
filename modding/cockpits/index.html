@@ -1624,6 +1624,8 @@
       
         
       
+        
+      
     
     
     
@@ -1831,6 +1833,41 @@
   
   
     <span class="md-status md-status--current"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../specification/design/transfers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Transfers and selling (analysis)
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--draft"></span>
   
 
   
@@ -5300,6 +5337,45 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#hits-and-damage-in-the-cockpit" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Hits and damage in the cockpit
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Hits and damage in the cockpit">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#cockpit-faults" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Instruments that fail when a system is struck
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#try-it" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Try it
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -6935,6 +7011,45 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#hits-and-damage-in-the-cockpit" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Hits and damage in the cockpit
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Hits and damage in the cockpit">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#cockpit-faults" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Instruments that fail when a system is struck
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#try-it" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Try it
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -7148,7 +7263,7 @@ B <code>[89.5, 398.5, 10, 8]</code>, C <code>[187, 423.5, 9, 7.5]</code>) were m
 <tbody>
 <tr>
 <td><code>power</code></td>
-<td>Four columns: <code>B-&lt;level&gt;</code> and <code>S-&lt;level&gt;</code> (beam and shield charge setting, A–E, one cell lit per level), then <code>F</code> and <code>A</code> bars for the fore and aft shields as a fraction of their balanced capacity (red below 25 %; the favoured facing's label is white). When the power budget is fully used, <code>used/budget</code> appears in yellow.</td>
+<td>Columns: <code>B-&lt;level&gt;</code> and <code>S-&lt;level&gt;</code> (beam and shield charge setting, A–E, one cell lit per level), <code>E&lt;per cent&gt;</code> with a bar for what is left for the engines (app 0.22.155; only with <code>power.engines</code> or <code>flight.drive</code>), then <code>F</code> and <code>A</code> bars for the fore and aft shields as a fraction of their balanced capacity (red below 25 %; the favoured facing's label is white). Without the engines' bar, when the power budget is fully used, <code>used/budget</code> appears in yellow.</td>
 </tr>
 <tr>
 <td><code>status</code></td>
@@ -7262,7 +7377,7 @@ picture's own). <code>rate</code> is frames a second (10).</p>
 <tr>
 <td><code>gauges</code></td>
 <td><code>[speed, energy, shields, hull]</code></td>
-<td>What each dial shows: <code>speed</code>, <code>energy</code>, <code>shields</code>, <code>hull</code>, <code>beam_power</code>, <code>shield_power</code>, <code>system_power</code>, <code>engine_power</code>.</td>
+<td>What each dial shows: <code>speed</code>, <code>energy</code>, <code>shields</code>, <code>hull</code>, <code>beam_power</code>, <code>shield_power</code>, <code>system_power</code> (the share of the power that beams and shields leave for special systems), <code>engine_power</code> (the share left for the engines after those too). With <code>flight.drive</code> a step is worth <code>power_cost</code>, else <code>1 / budget</code> (app 0.22.155).</td>
 </tr>
 <tr>
 <td><code>hide</code></td>
@@ -7495,6 +7610,155 @@ model or a generic base cockpit in <code>resources/default</code>
 viewer, <strong>W</strong> cycles solid / solid + wireframe / wireframe, <strong>[ ]</strong> select faces (Shift: ten at
 a time) and show each face's number, corner count, texture, flags, overlay layer and UVs, <strong>I</strong>
 labels every face towards the camera, and <strong>O</strong> hides overlay-flagged faces.</p>
+<h2 id="hits-and-damage-in-the-cockpit">Hits and damage in the cockpit<a class="headerlink" href="#hits-and-damage-in-the-cockpit" title="Permanent link">&para;</a></h2>
+<p><em>App 0.22.157.</em> Two things are pack data: what a <strong>hit</strong> does while it is felt, and how the instruments <strong>break</strong> as the hull
+gives way. Both are display only; the simulation is the same with and without them.</p>
+<div class="highlight"><pre><span></span><code><span class="nt">flight</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">hit_feedback</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">full</span><span class="p">:</span><span class="w"> </span><span class="nv">40</span><span class="p p-Indicator">,</span><span class="nt"> shielded</span><span class="p">:</span><span class="w"> </span><span class="nv">40%</span><span class="p p-Indicator">,</span><span class="nt"> shake</span><span class="p">:</span><span class="w"> </span><span class="nv">1.2</span><span class="p p-Indicator">,</span><span class="nt"> time</span><span class="p">:</span><span class="w"> </span><span class="nv">0.8s</span><span class="p p-Indicator">,</span><span class="nt"> interference</span><span class="p">:</span><span class="w"> </span><span class="nv">80%</span><span class="p p-Indicator">,</span><span class="nt"> flash</span><span class="p">:</span><span class="w"> </span><span class="nv">80%</span><span class="p p-Indicator">}</span>
+<span class="nt">cockpits</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">guard</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">breaks</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">mfd</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">75%</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">55%</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">35%</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">20%</span><span class="p p-Indicator">]</span><span class="w">     </span><span class="c1"># four steps: three times more cracks, then dark</span>
+<span class="w">      </span><span class="nt">radar_rear</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">70%</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">40%</span><span class="p p-Indicator">]</span>
+<span class="w">    </span><span class="nt">art</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">static</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">frames</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">first</span><span class="p">:</span><span class="w"> </span><span class="nv">images/static.png</span><span class="p p-Indicator">,</span><span class="nt"> count</span><span class="p">:</span><span class="w"> </span><span class="nv">1</span><span class="p p-Indicator">},</span><span class="nt"> rate</span><span class="p">:</span><span class="w"> </span><span class="nv">15</span><span class="p p-Indicator">}</span>
+<span class="w">      </span><span class="nt">broken</span><span class="p">:</span>
+<span class="w">        </span><span class="nt">mfd</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">frames</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">images/crack1.png</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">images/crack2.png</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">images/crack3.png</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">images/dead.png</span><span class="p p-Indicator">]}</span>
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th><code>flight.hit_feedback</code></th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>full</code></td>
+<td>40</td>
+<td>Damage points of a blow at full strength. Weaker ones do less, but every hit is noticed.</td>
+</tr>
+<tr>
+<td><code>shielded</code></td>
+<td>40%</td>
+<td>How strong a hit is felt that the shields took.</td>
+</tr>
+<tr>
+<td><code>shake</code></td>
+<td>1.2</td>
+<td>Degrees a full blow throws the view about.</td>
+</tr>
+<tr>
+<td><code>time</code></td>
+<td>0.8s</td>
+<td>How long until a full blow has died away.</td>
+</tr>
+<tr>
+<td><code>interference</code></td>
+<td>80%</td>
+<td>Static on the screens, and needles that jump.</td>
+</tr>
+<tr>
+<td><code>flash</code></td>
+<td>80%</td>
+<td>The light at the window's edge on the side of the hit: blue on the shields, red on the hull. A new flash waits until the last has faded: rapid fire gives about three a second at most. <code>0%</code>: none.</td>
+</tr>
+</tbody>
+</table>
+<p>A campaign without <code>hit_feedback</code> shows none of this.</p>
+<p><code>cockpits.&lt;id&gt;.breaks</code> names an instrument and the <strong>shares of the hull</strong> at which it takes another step. Before the last step
+it can still be read; at the last it is dark. The state depends only on the hull, so it comes back with a damaged craft in its
+next battle and goes when the craft is repaired. An instrument that is not named never breaks (leave out <code>message</code>: radio
+messages should always show). Without pictures the engine draws the cracks; <code>art.broken.&lt;instrument&gt;</code> gives one picture per
+step, and <code>art.static</code> the interference on the radar scopes.</p>
+<h3 id="cockpit-faults">Instruments that fail when a system is struck<a class="headerlink" href="#cockpit-faults" title="Permanent link">&para;</a></h3>
+<p><em>X-COM: Interceptor</em> does it another way (app 0.22.159): an instrument suffers when a <strong>system</strong> of the craft is struck. The first
+time it <em>fails</em>: needles run wild, scopes show noise, the centre screen can only be read now and then. The second time it is
+<em>broken</em> for the rest of the battle. A pack may use this, <code>breaks</code>, or both.</p>
+<div class="highlight"><pre><span></span><code><span class="nt">flight</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">cockpit_faults</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">rules</span><span class="p">:</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">on</span><span class="p">:</span><span class="w"> </span><span class="nv">engines</span><span class="p p-Indicator">,</span><span class="nt"> chance</span><span class="p">:</span><span class="w"> </span><span class="nv">25%</span><span class="p p-Indicator">,</span><span class="nt"> one_of</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">speed</span><span class="p">:</span><span class="w"> </span><span class="nv">1</span><span class="p p-Indicator">}}</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">on</span><span class="p">:</span><span class="w"> </span><span class="nv">engines</span><span class="p p-Indicator">,</span><span class="nt"> destroyed</span><span class="p">:</span><span class="w"> </span><span class="nv">yes</span><span class="p p-Indicator">,</span><span class="nt"> one_of</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">speed</span><span class="p">:</span><span class="w"> </span><span class="nv">1</span><span class="p p-Indicator">},</span><span class="nt"> smash</span><span class="p">:</span><span class="w"> </span><span class="nv">yes</span><span class="p p-Indicator">}</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">on</span><span class="p">:</span><span class="w"> </span><span class="nv">any</span><span class="p p-Indicator">,</span><span class="nt"> chance</span><span class="p">:</span><span class="w"> </span><span class="nv">50%</span><span class="p p-Indicator">,</span><span class="nt"> one_of</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">mfd</span><span class="p">:</span><span class="w"> </span><span class="nv">1</span><span class="p p-Indicator">,</span><span class="nt"> gauge1</span><span class="p">:</span><span class="w"> </span><span class="nv">1</span><span class="p p-Indicator">,</span><span class="nt"> none</span><span class="p">:</span><span class="w"> </span><span class="nv">6</span><span class="p p-Indicator">}}</span>
+<span class="w">    </span><span class="nt">mends</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">speed</span><span class="p">:</span><span class="w"> </span><span class="nv">engines</span><span class="p p-Indicator">}</span>
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Key of a rule</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>on</code></td>
+<td><code>any</code></td>
+<td>A kind of <a href="../reference/#systems">system</a>, <code>special</code> (any but the five every craft has), or <code>any</code>: every blow that reaches the systems, whatever it finds.</td>
+</tr>
+<tr>
+<td><code>destroyed</code></td>
+<td><code>no</code></td>
+<td><code>no</code>: strikes that leave the system standing; <code>yes</code>: the one that destroys it; <code>both</code>.</td>
+</tr>
+<tr>
+<td><code>above</code></td>
+<td>none</td>
+<td>Only while more than this share of the system is left.</td>
+</tr>
+<tr>
+<td><code>crosses</code></td>
+<td>none</td>
+<td>Only the strike that takes it down past this share.</td>
+</tr>
+<tr>
+<td><code>chance</code></td>
+<td>100%</td>
+<td>How likely the rule is to do something.</td>
+</tr>
+<tr>
+<td><code>one_of</code></td>
+<td>required</td>
+<td>Instruments with weights; one is drawn. <code>none</code> spares them all.</td>
+</tr>
+<tr>
+<td><code>smash</code></td>
+<td><code>no</code></td>
+<td>Broken at once.</td>
+</tr>
+</tbody>
+</table>
+<p><code>mends</code> names the system whose <strong>full</strong> repair ends an instrument's interference. What is broken stays broken.</p>
+<table>
+<thead>
+<tr>
+<th>Key of <code>art</code></th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>failing.&lt;instrument&gt;</code></td>
+<td>Its noise, for the scopes and the <code>mfd</code> (there the picture is laid side by side inside the outline of <code>screen.image</code>).</td>
+</tr>
+<tr>
+<td><code>smashed.&lt;instrument&gt;</code></td>
+<td>How it looks broken: the frames once through at <code>rate</code>, then the last one; with <code>random: yes</code> one of them for good.</td>
+</tr>
+<tr>
+<td><code>shields.struck.&lt;part&gt;</code></td>
+<td>Two pictures with which <code>shields_fore</code>, <code>shields_aft</code>, <code>armor_fore</code>, <code>armor_aft</code> or <code>hull</code> flashes when it is hit.</td>
+</tr>
+</tbody>
+</table>
+<p><code>at: [x, y]</code> puts a picture's top left corner somewhere on the cockpit picture; without it, it is centred on its instrument.
+Instruments without pictures get drawn interference and cracks. <code>lamp1</code> to <code>lamp4</code> are rectangles for lamps that are painted on
+the dashboard: nothing is drawn there until one breaks. The X-COM scenario <code>cockpit-damage</code> shows it, with
+<a href="../scenarios/"><code>player_faults</code></a>.</p>
+<h3 id="try-it">Try it<a class="headerlink" href="#try-it" title="Permanent link">&para;</a></h3>
+<p>For the wear by the hull, start the <code>default</code> scenario <code>cockpit-damage</code>, or give any scenario <a href="../scenarios/"><code>player_hull</code></a>.</p>
 
 
 

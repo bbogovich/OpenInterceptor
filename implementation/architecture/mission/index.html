@@ -1624,6 +1624,8 @@
       
         
       
+        
+      
     
     
     
@@ -1831,6 +1833,41 @@
   
   
     <span class="md-status md-status--current"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../specification/design/transfers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Transfers and selling (analysis)
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--draft"></span>
   
 
   
@@ -3466,6 +3503,17 @@
     <span class="md-ellipsis">
       
         Goals, flights and inspections (app 0.22.70)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#superweapons-and-guarantees-app-022161" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Superweapons and guarantees (app 0.22.161)
       
     </span>
   </a>
@@ -6876,6 +6924,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#superweapons-and-guarantees-app-022161" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Superweapons and guarantees (app 0.22.161)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#ai-changes-made-with-missions" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7062,6 +7121,10 @@ mission by id). See <a href="../campaign/#the-stand-in-a-campaign-object-in-a-re
 player's target each tick: held within <code>range</code> for <code>time</code>, it goes on the role's <code>inspected</code> list,
 which the battle query <code>inspected(role)</code> counts. With <code>disabled: yes</code> the nearest stopped member in
 range counts, whatever the target. <code>MissionRun::inspection_hint</code> words what is left to do for the screen.</p>
+<h3 id="superweapons-and-guarantees-app-022161">Superweapons and guarantees (app 0.22.161)<a class="headerlink" href="#superweapons-and-guarantees-app-022161" title="Permanent link">&para;</a></h3>
+<p><code>mission::superweapon</code> arms the guns of roles with <code>superweapon:</code> and writes each <code>holds_out:</code> to its members, at the start of an update and
+again after the arrivals, so that nobody is unprotected for a tick. <code>MissionRun::closing_words</code> picks the <code>debrief_if:</code> that fits. The
+pairs of <code>hostile:</code> and <code>friendly:</code> are put into the battle's own copy of the rules (<code>MissionDef::take_sides</code>) and win over the campaign's stances.</p>
 <h3 id="ai-changes-made-with-missions">AI changes made with missions<a class="headerlink" href="#ai-changes-made-with-missions" title="Permanent link">&para;</a></h3>
 <p>Enemies now launch missiles only when closing in (within 2.5 × their attack <code>range</code>, at least
 2 km); the first launch comes 3 s plus a random part of one interval into the attack, and each

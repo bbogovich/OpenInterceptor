@@ -1624,6 +1624,8 @@
       
         
       
+        
+      
     
     
     
@@ -1831,6 +1833,41 @@
   
   
     <span class="md-status md-status--current"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../specification/design/transfers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Transfers and selling (analysis)
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--draft"></span>
   
 
   
@@ -5173,6 +5210,28 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#better-craft" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Better craft
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#superweapons" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Superweapons
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#systems" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7261,6 +7320,28 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#better-craft" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Better craft
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#superweapons" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Superweapons
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#systems" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8585,6 +8666,18 @@ A pilot's psionics come from its <a href="#pilot-records-and-grades">record</a> 
 <td>App 0.22.68: what each ship of the class really carries, by the rival's technology, the difficulty and the month: see <a href="#fits">Fits</a>.</td>
 </tr>
 <tr>
+<td><code>better</code></td>
+<td>list</td>
+<td>none</td>
+<td>App 0.22.158: what its pilots turn up in instead once their side tries harder: see <a href="#better-craft">Better craft</a>.</td>
+</tr>
+<tr>
+<td><code>superweapon</code></td>
+<td>mapping</td>
+<td>none</td>
+<td>App 0.22.161: a gun that charges for a long time and fires once: see <a href="#superweapons">Superweapons</a>.</td>
+</tr>
+<tr>
 <td><code>pilot_grade</code></td>
 <td>number</td>
 <td>none</td>
@@ -8751,10 +8844,16 @@ Two ships of one flight can so carry different weapons. The player's own craft i
 <td>Only once the player has researched it; never outside a campaign.</td>
 </tr>
 <tr>
-<td><code>chance</code>, <code>per_level</code>, <code>per_month</code></td>
+<td><code>rating</code></td>
+<td><code>[from, to]</code></td>
+<td>any</td>
+<td>App 0.22.158: the rating of the ship's faction (<a href="../strategy/#escalation"><code>escalation</code></a>); 0 outside a campaign.</td>
+</tr>
+<tr>
+<td><code>chance</code>, <code>per_level</code>, <code>per_month</code>, <code>per_rating</code></td>
 <td>fraction</td>
-<td>100 %, 0, 0</td>
-<td>The chance it applies: <code>chance</code> + <code>per_level</code> × the level's index + <code>per_month</code> × the campaign month.</td>
+<td>100 %, 0, 0, 0</td>
+<td>The chance it applies: <code>chance</code> + <code>per_level</code> × the level's index + <code>per_month</code> × the campaign month + <code>per_rating</code> × each point of rating above the lowest in <code>rating</code> (app 0.22.158).</td>
 </tr>
 <tr>
 <td><code>beams</code></td>
@@ -8800,6 +8899,157 @@ Two ships of one flight can so carry different weapons. The player's own craft i
 </code></pre></div>
 <p>The default campaign's Raider Saucer is fitted this way, and every alien fighter and pirate of
 <code>interceptor</code>.</p>
+<h3 id="better-craft">Better craft<a class="headerlink" href="#better-craft" title="Permanent link">&para;</a></h3>
+<p><em>App 0.22.158.</em> The same pirates in the same craft are no danger to a player with better guns. A class's <code>better:</code> lists what its
+pilots come in <strong>instead</strong>, by the <a href="../strategy/#escalation">rating</a> of their faction. So a mission goes on naming the everyday craft,
+and meets the campaign's present ones.</p>
+<div class="highlight"><pre><span></span><code><span class="nt">ships</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">hotrod</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">better</span><span class="p">:</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">class</span><span class="p">:</span><span class="w"> </span><span class="nv">tuned_rod</span><span class="p p-Indicator">,</span><span class="nt"> rating</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">3</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">99</span><span class="p p-Indicator">],</span><span class="nt"> chance</span><span class="p">:</span><span class="w"> </span><span class="nv">20%</span><span class="p p-Indicator">,</span><span class="nt"> per_rating</span><span class="p">:</span><span class="w"> </span><span class="nv">11%</span><span class="p p-Indicator">}</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">class</span><span class="p">:</span><span class="w"> </span><span class="nv">magpie</span><span class="p p-Indicator">,</span><span class="nt"> rating</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">6.5</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">99</span><span class="p p-Indicator">],</span><span class="nt"> chance</span><span class="p">:</span><span class="w"> </span><span class="nv">12%</span><span class="p p-Indicator">,</span><span class="nt"> per_rating</span><span class="p">:</span><span class="w"> </span><span class="nv">8%</span><span class="p p-Indicator">,</span><span class="nt"> most</span><span class="p">:</span><span class="w"> </span><span class="nv">3</span><span class="p p-Indicator">}</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">class</span><span class="p">:</span><span class="w"> </span><span class="nv">bad_debt</span><span class="p p-Indicator">,</span><span class="nt"> rating</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">7</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">99</span><span class="p p-Indicator">],</span><span class="nt"> chance</span><span class="p">:</span><span class="w"> </span><span class="nv">5%</span><span class="p p-Indicator">,</span><span class="nt"> per_rating</span><span class="p">:</span><span class="w"> </span><span class="nv">2%</span><span class="p p-Indicator">,</span><span class="nt"> most</span><span class="p">:</span><span class="w"> </span><span class="nv">1</span><span class="p p-Indicator">,</span><span class="nt"> unique</span><span class="p">:</span><span class="w"> </span><span class="nv">yes</span><span class="p p-Indicator">}</span>
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Type</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>class</code></td>
+<td>ship class</td>
+<td>required</td>
+<td>What it comes in.</td>
+</tr>
+<tr>
+<td><code>rating</code></td>
+<td><code>[from, to]</code></td>
+<td>any</td>
+<td>The ratings of its faction at which it does.</td>
+</tr>
+<tr>
+<td><code>chance</code></td>
+<td>fraction</td>
+<td>100 %</td>
+<td>Each craft's chance at the lowest of these ratings.</td>
+</tr>
+<tr>
+<td><code>per_rating</code></td>
+<td>fraction</td>
+<td>0</td>
+<td>Added for each point above it.</td>
+</tr>
+<tr>
+<td><code>topic</code></td>
+<td>topic id</td>
+<td>none</td>
+<td>Only once the player has researched it.</td>
+</tr>
+<tr>
+<td><code>most</code></td>
+<td>number</td>
+<td>no limit</td>
+<td>At most so many in one battle. Where <a href="../missions/#waves">waves</a> draw from a role again and again it limits the choices they draw from instead, and what may come only once (<code>most: 1</code>, <code>unique</code>) never comes that way.</td>
+</tr>
+<tr>
+<td><code>unique</code></td>
+<td>bool</td>
+<td><code>no</code></td>
+<td>There is one: shot down or taken, it never comes again. Never two in a battle.</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>Each entry has its own chance; what is left of 100 % keeps the usual craft. Where they add up to more, they share the whole.</li>
+<li>It happens once for each craft, when the battle is made up: a craft that has been exchanged is not exchanged again. What it
+  brings is all its own: hull, guns, <code>fits</code>, pilots, voice. The role keeps its orders, goal, name and place, and a <code>behaviour</code>
+  or <code>personalities</code> that the <em>role</em> gives still win.</li>
+<li>The briefing, the flown battle and one that is reckoned out all get the same craft.</li>
+<li>Never exchanged: the player's side, neutrals, objects that are protected or defended by name (<code>protect</code>, <code>ship</code>), and roles with
+  <a href="../missions/#roles"><code>as_written: yes</code></a>. Outside a campaign, and in a campaign without <code>escalation:</code>, nothing changes.</li>
+<li>A class that <code>inherit</code>s from one with <code>better</code> takes the list over; give it <code>better: []</code>. Its pilots come from the parent's
+  <code>personalities</code> too: weight 0 leaves one out.</li>
+</ul>
+<h3 id="superweapons">Superweapons<a class="headerlink" href="#superweapons" title="Permanent link">&para;</a></h3>
+<p><em>App 0.22.161.</em> Any class may have one, a ship as well as an object that only hangs there. It does nothing until a mission's role
+says <a href="../missions/#superweapons-and-lost-causes"><code>superweapon: {target: …}</code></a>. Then its stages run one after the other, a beam stands
+between it and the nearest member of the target role, and it pays for the shot with systems of its own.</p>
+<div class="highlight"><pre><span></span><code><span class="nt">objects</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">gateway_ring</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">inherit</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">dominion_resonator</span>
+<span class="w">    </span><span class="nt">superweapon</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">stages</span><span class="p">:</span><span class="w">                                  </span><span class="c1"># 210 seconds in all</span>
+<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">time</span><span class="p">:</span><span class="w"> </span><span class="nv">30s</span><span class="p p-Indicator">}</span>
+<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">time</span><span class="p">:</span><span class="w"> </span><span class="nv">60s</span><span class="p p-Indicator">,</span><span class="nt"> look</span><span class="p">:</span><span class="w"> </span><span class="nv">burning</span><span class="p p-Indicator">}</span>
+<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">time</span><span class="p">:</span><span class="w"> </span><span class="nv">120s</span><span class="p p-Indicator">,</span><span class="nt"> look</span><span class="p">:</span><span class="w"> </span><span class="nv">sparking</span><span class="p p-Indicator">}</span>
+<span class="w">      </span><span class="nt">disc</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">radius</span><span class="p">:</span><span class="w"> </span><span class="nv">62m</span><span class="p p-Indicator">,</span><span class="nt"> facing</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">0</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">0</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">-1</span><span class="p p-Indicator">]}</span>
+<span class="w">      </span><span class="nt">beam</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">core</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">0.95</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">1.0</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">0.85</span><span class="p p-Indicator">],</span><span class="nt"> edge</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">0.35</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">1.0</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">0.3</span><span class="p p-Indicator">],</span><span class="nt"> width</span><span class="p">:</span><span class="w"> </span><span class="nv">70m</span><span class="p p-Indicator">,</span><span class="nt"> time</span><span class="p">:</span><span class="w"> </span><span class="nv">4s</span><span class="p p-Indicator">,</span><span class="nt"> hits_after</span><span class="p">:</span><span class="w"> </span><span class="nv">1s</span><span class="p p-Indicator">,</span><span class="nt"> sound</span><span class="p">:</span><span class="w"> </span><span class="nv">superlaser</span><span class="p p-Indicator">}</span>
+<span class="w">      </span><span class="nt">damage</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">destroy</span>
+<span class="w">      </span><span class="nt">breaks</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">shields</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">engines</span><span class="p p-Indicator">]</span>
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>stages</code></td>
+<td>required</td>
+<td>The charging, a list of <code>{time, look, effect}</code>. <code>look</code>: <code>none</code>, <code>burning</code> (the picture of <a href="#flightdisabled"><code>flight.breakdown.effect</code></a>) or <code>sparking</code> (that of <code>flight.disabled.effect</code>). <code>effect: {texture, color, repeat}</code> is a picture of the stage's own instead. The disc brightens towards the end of a stage, and in the last 12 seconds a light in the beam's colour gathers in its middle</td>
+</tr>
+<tr>
+<td><code>disc.radius</code></td>
+<td>0 (no disc)</td>
+<td>Size of the flat, see-through plane the stages are seen on, in the model's metres (<code>model_scale</code> counts). It is light only: craft and shots pass</td>
+</tr>
+<tr>
+<td><code>disc.at</code>, <code>disc.facing</code></td>
+<td><code>[0, 0, 0]</code>, <code>[0, 0, -1]</code></td>
+<td>Its centre and direction in the model. The beam starts at the centre</td>
+</tr>
+<tr>
+<td><code>beam.core</code>, <code>beam.edge</code></td>
+<td>white, pale blue</td>
+<td>Colours of the beam's middle and rim, <code>[r, g, b]</code></td>
+</tr>
+<tr>
+<td><code>beam.width</code>, <code>beam.time</code></td>
+<td>20 m, 2 s</td>
+<td>How thick it is and how long it stands</td>
+</tr>
+<tr>
+<td><code>beam.hits_after</code></td>
+<td>0</td>
+<td>How long after it starts the target is struck</td>
+</tr>
+<tr>
+<td><code>beam.sound</code></td>
+<td>none</td>
+<td>A name of <a href="#sounds"><code>sounds</code></a>, heard at full volume all over the battle</td>
+</tr>
+<tr>
+<td><code>damage</code></td>
+<td><code>destroy</code></td>
+<td>The target is gone, whatever it had left; or a number of points of ordinary damage</td>
+</tr>
+<tr>
+<td><code>breaks</code></td>
+<td>none</td>
+<td><a href="#systems">Systems</a> of its own that are destroyed for good as the beam ends. <code>shields</code>: the banks are gone too. <code>engines</code>: it is <strong>broken</strong>: disabled for the rest of the battle, never repaired, with arcs all over it, also when it had no engines to begin with</td>
+</tr>
+</tbody>
+</table>
+<p>A disabled ship does not charge: magnet rays win time, unless the mission says <a href="../missions/#roles"><code>holds_out</code></a>. A ship that is destroyed
+before the shot never fires it.</p>
 <h3 id="systems"><code>systems</code><a class="headerlink" href="#systems" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
@@ -10538,6 +10788,12 @@ give shape or slots, not both</code>; <code>shape: 'y' is not vee, line_abreast,
 <td>Power steps shared by both settings (level index, A = 0) and switched-on systems.</td>
 </tr>
 <tr>
+<td><code>engines</code></td>
+<td>table</td>
+<td>none</td>
+<td>App 0.22.155: what the beams, the shields and switched-on systems leave of the budget drives the engines. <code>rated</code> (required): the steps left at which a craft flies at its class's <code>max_speed</code> and <code>acceleration</code>. <code>speed</code>, <code>thrust</code> (100 %): how much of a change in power the top speed and the acceleration follow: factor = 1 + (left / rated − 1) × share. <code>least</code> (25 %): the floor of both. <code>ai</code> (<code>false</code>): whether computer pilots are bound by it too. For campaigns without <code>flight.drive</code>, which has its own <code>power_cost</code>.</td>
+</tr>
+<tr>
 <td><code>start_beam</code></td>
 <td>number</td>
 <td>3</td>
@@ -11977,6 +12233,18 @@ its type and default is on <a href="../cutscenes/#the-file">Cutscenes › The fi
 <td>3 numbers</td>
 <td>0, 0, 0</td>
 <td>Yaw, pitch, roll in degrees (positive yaw turns left).</td>
+</tr>
+<tr>
+<td><code>player_hull</code></td>
+<td>Share</td>
+<td>100%</td>
+<td>The hull the player's craft has left at the start. <em>App 0.22.157.</em></td>
+</tr>
+<tr>
+<td><code>player_faults</code></td>
+<td>Instrument: <code>failing</code> or <code>broken</code></td>
+<td>none</td>
+<td>Instruments out of order at the start (<a href="../cockpits/#cockpit-faults">Cockpits</a>).</td>
 </tr>
 <tr>
 <td><code>sun</code></td>

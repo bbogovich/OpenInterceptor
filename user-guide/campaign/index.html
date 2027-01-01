@@ -1624,6 +1624,8 @@
       
         
       
+        
+      
     
     
     
@@ -1831,6 +1833,41 @@
   
   
     <span class="md-status md-status--current"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../specification/design/transfers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Transfers and selling (analysis)
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--draft"></span>
   
 
   
@@ -4599,6 +4636,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#transfers-and-supply-ships" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Transfers and supply ships
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#supply" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4626,6 +4674,28 @@
     <span class="md-ellipsis">
       
         The enemy's months
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#the-battle-of-gateway" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The Battle of Gateway
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#enemies-that-get-better" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Enemies that get better
       
     </span>
   </a>
@@ -7481,6 +7551,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#transfers-and-supply-ships" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Transfers and supply ships
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#supply" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7508,6 +7589,28 @@
     <span class="md-ellipsis">
       
         The enemy's months
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#the-battle-of-gateway" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The Battle of Gateway
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#enemies-that-get-better" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Enemies that get better
       
     </span>
   </a>
@@ -7846,7 +7949,7 @@ screen; the red knob at the top right goes back.</p>
 </tr>
 <tr>
 <td><strong>Market</strong></td>
-<td>Buy and sell with an order form, send goods to another base, hire and manage rocketeers.</td>
+<td>Buy and sell with an order form, send goods between your bases and facilities, buy supply ships, hire and manage rocketeers.</td>
 </tr>
 <tr>
 <td><strong>Works</strong></td>
@@ -8217,7 +8320,7 @@ battery</em> gives a base a 15 % chance of driving off a raid that reaches it un
    <strong>Auto-resolve</strong> (app 0.16.12), or <strong>Break off</strong> (the contact flies on). <em>Auto-resolve</em> rolls
    the result at once from the strength of your craft there against the raid's — more and
    better hulls give better odds — and reports <em>Auto-resolved (NN% odds): WIN</em> or <em>LOSE</em>; the
-   result counts like a flown battle's (a win credits the leader with the raid's kills), but your
+   result counts like a flown battle's (a win shares the raid's kills among your pilots there), but your
    craft and pilots come back unharmed even from a loss.</li>
 <li>The battle is the raid's mission, with the first craft's hull as your ship and its fitted
    weapons, shields and armour (app 0.7.2, 0.15.0). Fly it as usual. When the result is decided the battle runs on until the
@@ -8225,7 +8328,7 @@ battery</em> gives a base a 15 % chance of driving off a raid that reaches it un
    <strong>Esc</strong> returns to the map. Leaving from the pause menu (L or Q)
    counts as a retreat.</li>
 <li>Back on the map, a report gives the result and the kills. The outcome's score and money
-   apply; the leader gains the kills and experience; if you were shot down, the craft is lost and
+   apply; each pilot gains their own kills and experience (since app 0.22.154; before, the leader got them all); if you were shot down, the craft is lost and
    its pilot ejected injured — or was killed. A prize you towed home with the tractor beam is
    kept when the mission's outcome says so, and can then be researched (app 0.16.3). With the
    <code>interceptor</code> campaign's music a short sting plays as the map returns — upbeat after a win,
@@ -8289,8 +8392,10 @@ score drops.</p>
 <p>While you choose a site, a disc round each base shows where a new one may be built. Bases still stand
 in star systems only.
 Click a star in the disc: the game asks whether to build there, with the price and the days it takes
-(since app 0.22.153). If no base can stand there, a line at the bottom says why, and you can click
-another star.</p>
+(since app 0.22.153). The stars that can take a base now have a green ring (since app 0.22.154). In <em>Perils of the
+Void</em> a star must be in the radar range of one of your bases or probes, have no base yet, and be reached by a
+charted lane. A better radar at a base, or a probe sent to a star, opens more of them. Click any other star and the box says exactly why it will not do, and
+stays open for another try.</p>
 <h2 id="trading-crew-and-fitting">Trading, crew and fitting<a class="headerlink" href="#trading-crew-and-fitting" title="Permanent link">&para;</a></h2>
 <p>Since app 0.22.81 the lists group their products under headings. In X-COM rows have arrows for the
 number and boxes to tick, and fact boxes, photographs and bars for a pilot's stats stand beside
@@ -8470,7 +8575,11 @@ the base has.</p>
 from a company that has it, else from the company that makes it (Vulcan Armaments winds ray emitters, Meridian Stores rolls hull
 plating), else from Earth, which is dearer and slower. The Works screen shows what the parts to come will cost, and a waiting job says whom
 they come from and the price. Both parts have an entry in the Archive.</p>
-<p>You can still buy equipment ready made on the Market.</p>
+<p>Since app 0.22.156 the workshops no longer wait for a company to make what it has none of: the base orders the missing parts
+from Earth, for as many pieces as it can make until they arrive. They cost a quarter more and take five days.</p>
+<p>You can still buy equipment ready made on the Market. Parts and raw materials are there as well, under <em>Supplies</em>: ray emitters, rocket
+motors, hull plating, iron, gold, cosmium and dilithium. What your own mines and manufacturing centers sent to a base can be
+sold on the Sell tab, or sent to another base; much of one thing at once lowers its price.</p>
 <p><strong>Making things to sell</strong> (app 0.22.119). Equipment normally sells for more than its labour and parts cost, so a workshop can
 earn its keep. Select a product on the Works screen to see what one sells for now.</p>
 <ul>
@@ -8491,12 +8600,67 @@ find opens a topic. It then stays open, so you can sell the piece.</p>
 <p>The base orders the parts for the whole job at once, those for the next unit first.</p>
 <p>A base needs a <strong>workshop</strong> to make anything. A job that stands still says why: no workshop, parts missing, no room in the
 store, or too little money. Its cost is paid when work on it begins. An older save is given the starting materials when it is loaded.</p>
+<h2 id="transfers-and-supply-ships">Transfers and supply ships<a class="headerlink" href="#transfers-and-supply-ships" title="Permanent link">&para;</a></h2>
+<p><em>App 0.22.160, default campaign.</em> When you order something in a workshop you need not look for its parts. They come by themselves from
+wherever they <strong>arrive first</strong>: a store of yours in the same system, another base, mine or manufacturing center of yours, a company, or Earth.
+What you dig or make yourself is used before anything is bought, unless it would take two days longer.
+Nothing has to be assigned to a base.</p>
+<p>Within a system goods are handed over at once and for free. From star to star they need a ship:</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Your own supply ship</th>
+<th>Hired ship</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Price</td>
+<td>$250,000, then $12,000 a month, which pays the crew</td>
+<td>none</td>
+</tr>
+<tr>
+<td>Each trip</td>
+<td><strong>cosmium</strong>, one unit a light year; no money</td>
+<td>$5,000, and $4,000 a light year</td>
+</tr>
+<tr>
+<td>Carries</td>
+<td>120 units</td>
+<td>120 units; more goods take more ships</td>
+</tr>
+<tr>
+<td>Then</td>
+<td>it flies back; one trip at a time</td>
+<td></td>
+</tr>
+<tr>
+<td>Lost in an ambush</td>
+<td>the ship and its cargo</td>
+<td>the cargo</td>
+</tr>
+</tbody>
+</table>
+<p>The ship that is there first goes. That is yours if it is stationed where the goods are; otherwise a hired one is usually sooner. So station
+supply ships at your mines and manufacturing centers. Without cosmium where it loads, at its home or at its goal, your ship stays, and a
+hired one goes instead.</p>
+<p>Automatic orders for the same way travel together: a ship leaves when it is a quarter full, or after a day. If you do not want ships hired for
+them, switch it off on the <strong>Supply</strong> list, beside <em>Hire escorts</em>, or on <em>Market &gt; Transit</em>. Orders already given then wait for your own ships, and what
+your ships cannot bring is bought instead.</p>
+<p><strong>Market &gt; Send</strong> sends goods by hand. <em>From</em> and <em>To</em> are any two of your bases, capital ships and facilities; a click takes the next, <strong>Swap</strong>
+turns them round. You see the distance, when the goods arrive, and what the ship costs or burns. <em>By</em> chooses the ship: the first to arrive,
+your own, or a hired one. Facilities keep only raw materials and components, and prisoners go only to a base with a free cell. What
+cannot be sent is refused with the reason. Goods sent by hand do not wait for company, and hire a ship even with the switch off.</p>
+<p><strong>Market &gt; Transit</strong> lists your supply ships, all that is on its way with its arrival, and what has not left, with the reason. What no ship has loaded
+can be <strong>cancelled</strong>: it goes back into the store. Here you also buy a supply ship for the place chosen under <em>From</em>, and sell one that is at home.</p>
+<p>Goods that find no room wait aboard. If their goal is lost, they go to your nearest base. Nothing leaves a place that is under attack.</p>
 <h2 id="supply">Supply<a class="headerlink" href="#supply" title="Permanent link">&para;</a></h2>
 <p><em>Default campaign, app 0.9.0.</em> The Guard builds its craft from <strong>components</strong> — hull plating,
 rocket motors, ray emitters — made from mined <strong>resources</strong>. When you order a hull on the
 Factory list, the base orders the components it lacks; a <strong>manufacturing center</strong> makes them
 from resources it orders in turn from your <strong>mining facilities</strong>; everything is carried by
-automatic government <strong>supply convoys</strong> along the lanes. You do not move the convoys; you
+<strong>supply ships</strong> along the lanes, without your doing anything (<a href="#transfers-and-supply-ships">Transfers</a>). You
 decide where to survey and what to build.</p>
 <ol>
 <li><strong>Survey.</strong> Click a system on the map and press <strong>Survey</strong> in the info panel (or open the
@@ -8604,6 +8768,74 @@ reached.</p>
 on, often with a great attack in the last week. After anything that calls your fighters out there are some quiet days.
 Not every operation is an attack. You may find <strong>harvesters</strong> at a cosmium field, <strong>research ships</strong> round a humming ring (mind the laser mines, app 0.22.144), or a
 <strong>survey ship</strong> with its charts. They leave after a few days if you let them be.</p>
+<h3 id="the-battle-of-gateway">The Battle of Gateway<a class="headerlink" href="#the-battle-of-gateway" title="Permanent link">&para;</a></h3>
+<p><em>App 0.22.161, default campaign.</em> Late in the story the Dominion comes for Gateway Station. The briefing says what is asked of you; this is
+how to read what you see:</p>
+<ul>
+<li><strong>Escape shuttles</strong> leave the station two at a time, for the nearest jump point. Saucers stop them and <strong>grapplers</strong> drag them off: shoot
+  the grappler and the shuttle can go on once its crew has mended it. Every shuttle that gets away is paid for.</li>
+<li><strong>The ring</strong> can be targeted like any other craft, and the display shows its shields and hull. When its mouth begins to burn it is charging.</li>
+<li>A craft shown as <strong>BROKEN</strong> has neither shields nor engines, and will never have them again.</li>
+<li>Your wingmen leave the ring to you until it is worth their while. Then target it and tell them to attack your target.</li>
+<li>The Senate and the Black Comet may turn up. In this battle neither is your enemy.</li>
+<li>You can leave by any jump point, at any time.</li>
+</ul>
+<p><strong>Afterwards there is no way to Earth</strong>, however the battle went, and also if you did not fly it. The market sells what the companies have
+here; a thing nobody has reads UNAVAILABLE until somebody makes one. Within a few weeks those that made theirs on Earth have built
+factories on the frontier, and mines are opened for what is missing. New rockets come from your own workshops only, capital ships
+not at all. Pilots still sign up. The Senate pays $150,000 a month less. What you had ordered before still arrives. Before the battle is a good
+time to fill the stores.</p>
+<h3 id="enemies-that-get-better">Enemies that get better<a class="headerlink" href="#enemies-that-get-better" title="Permanent link">&para;</a></h3>
+<p><em>App 0.22.158.</em> The Black Comet and the Dominion notice how you are doing. The more your laboratory knows, the longer the war lasts and
+the more easily you won the last battles, the better the craft they send. Lose a battle or a rocket and the next squadron is an easier
+one. Auto-resolved battles count as well. The briefing shows what is coming, and the first time you meet a new craft you get a
+message and a page in the Archive (<em>Powers of the void</em>).</p>
+<table>
+<thead>
+<tr>
+<th>Craft</th>
+<th>What it does well</th>
+<th>What to do</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Hot-rod</td>
+<td>The pirates' everyday craft. Later some have a heat ray, if you have them.</td>
+<td>Any way you like.</td>
+</tr>
+<tr>
+<td>Works rod</td>
+<td>Faster than a Comet, more plate, more guns.</td>
+<td>Do not chase it. It needs much room to come about: be there.</td>
+</tr>
+<tr>
+<td>Magpie</td>
+<td>A stolen saucer's screen and whatever gun was stolen last. Comes straight on.</td>
+<td>It turns badly. Pass it, turn inside it and stay behind.</td>
+</tr>
+<tr>
+<td>The Bad Debt</td>
+<td>Captain Rook's rocket: four guns, and she flies well. One in a battle, and there is only one.</td>
+<td>Two of you on her. Badly hurt she runs for the jump point.</td>
+</tr>
+<tr>
+<td>Monocle saucer</td>
+<td>One hard ray that reaches farther than any of yours.</td>
+<td>Weave while it aims, then go to it. It has hardly any hull.</td>
+</tr>
+<tr>
+<td>Marshal saucer</td>
+<td>Rockets from far off, two death rays, a heavy screen.</td>
+<td>Keep something back to dodge with. One draws it, the others go behind: it is unarmed there.</td>
+</tr>
+<tr>
+<td>Screened sentinel</td>
+<td>The robot, with a screen. Stays on your tail.</td>
+<td>It never dodges. Make it overshoot.</td>
+</tr>
+</tbody>
+</table>
 <h3 id="raiders-on-their-way">Raiders on their way<a class="headerlink" href="#raiders-on-their-way" title="Permanent link">&para;</a></h3>
 <p><em>App 0.22.103, default campaign.</em> An attack on a facility, a construction site, a convoy, a survey ship or a colony
 ship no longer happens on the spot:</p>

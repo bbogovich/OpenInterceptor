@@ -1624,6 +1624,8 @@
       
         
       
+        
+      
     
     
     
@@ -1831,6 +1833,41 @@
   
   
     <span class="md-status md-status--current"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../specification/design/transfers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Transfers and selling (analysis)
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--draft"></span>
   
 
   
@@ -7254,7 +7291,7 @@ in <code>&lt;pack&gt;/strategy/story.yaml</code>:</p>
 <tbody>
 <tr>
 <td><code>resources/default/strategy/story.yaml</code></td>
-<td>The default campaign's fifteen-chapter serial, side events, the Eclipse Engine plan, relations, the Dominion's strategist, four endings, the encyclopaedia (app 0.10.1), with an entry for each thing that is there from the start (app 0.22.96)</td>
+<td>The default campaign's sixteen-chapter serial, side events, the Eclipse Engine plan, relations, the Dominion's strategist, four endings, the encyclopaedia (app 0.10.1), with an entry for each thing that is there from the start (app 0.22.96)</td>
 </tr>
 <tr>
 <td><code>packs/interceptor/strategy/story.yaml</code></td>
@@ -7404,6 +7441,12 @@ victory.</p>
 <td><code>{lost, won, rest}</code></td>
 <td>none</td>
 <td>App 0.22.148: whether it comes again once its mission was flown or declined (as for <a href="../strategy/#raids">raids</a>), in place of <code>once</code> and <code>cooldown</code>.</td>
+</tr>
+<tr>
+<td><code>settled</code></td>
+<td>actions</td>
+<td>none</td>
+<td>App 0.22.161: what happens once its mission has been flown or declined, whatever came of it. While the mission only waits for a craft to be ready nothing is settled yet.</td>
 </tr>
 </tbody>
 </table>
@@ -8006,6 +8049,11 @@ condition holds are listed on the strategy screen's <strong>Archive</strong> tab
 <td>App 0.22.118: what the first such meeting scores.</td>
 </tr>
 <tr>
+<td><code>until</code></td>
+<td>none</td>
+<td>App 0.22.161: a condition; the entry is taken out again once it holds.</td>
+</tr>
+<tr>
 <td><code>picture</code></td>
 <td>none</td>
 <td>An image shown by an <code>image</code> widget with <code>source: selected</code>.</td>
@@ -8257,17 +8305,19 @@ five more queries:</p>
 <p><code>resources/default/strategy/story.yaml</code> (app 0.10.1) is <em>Perils of the Void</em>'s serial, as in
 the <a href="../../definition/campaigns/default-campaign/">campaign definition</a>:</p>
 <ul>
-<li><strong>Arc <code>serial</code></strong>, fifteen chapters (<code>ch01</code>, <code>ch02</code>, <code>runaway</code> (app 0.22.122), <code>ch03</code> – <code>ch09</code>, <code>harvest</code>, <code>flagship</code>, <code>ch10</code> – <code>ch12</code>; saves know them by these ids), each a title card (<code>card(Chapter N -
+<li><strong>Arc <code>serial</code></strong>, sixteen chapters (<code>ch01</code>, <code>ch02</code>, <code>runaway</code> (app 0.22.122), <code>ch03</code> – <code>ch09</code>, <code>harvest</code>, <code>flagship</code>, <code>ch10</code>, <code>ch11</code>, <code>gateway</code> (app 0.22.161), <code>ch12</code>; saves know them by these ids), each a title card (<code>card(Chapter N -
   Title | hook)</code>, app 0.11.1; a <code>message</code> before that) and a <code>mission</code> offer. Chapters are triggered by the Guard's progress (days,
   research, bases), its relations and the Eclipse Engine's progress (<code>plan(eclipse_engine)</code>).
   Chapter 1 is <code>replayable</code> and lifts the <a href="../strategy/#veiled">veil</a> from the Dominion when it is won; chapter 2 begins when the carrier that
   <code>carrier_sails</code> puts on the map reaches the Vesta Reach (app 0.22.126); chapter 3, <code>runaway</code>, sets <code>eclipse_known</code> when it is won, which starts the plan; chapter 4 sets <code>regent_revealed</code>; chapter 8 is <strong>the Cartel's choice</strong> —
   escort the Cartel's shipment (the Cartel becomes an ally, money) or raid it (the Cartel turns
   hostile, the Dominion's aggression falls, a mission); since app 0.22.116
-  chapters 11 to 15 are places on the map (<code>track</code>) that wait until they are won: <strong>11</strong> a mining station in an asteroid
+  chapters 11 to 13 and the last are places on the map (<code>track</code>) that wait until they are won: <strong>11</strong> a mining station in an asteroid
   belt, where a science vessel is to be captured for its cosmium-115; <strong>12</strong> the flagship, to be disabled and taken with a rescue
   transport, whose charts open the topic <code>engine_location</code>; <strong>13</strong> the Engine's site at the Dark Moon (sets
-  <code>engine_site_found</code>); <strong>14</strong> the test beam; <strong>15</strong> the finale <code>eclipse_assault</code>.</li>
+  <code>engine_site_found</code>); <strong>14</strong> the test beam; <strong>15</strong> the Battle of Gateway, some days after it (app 0.22.161): it cannot be won, so it is
+  <code>replayable: no</code> and offered once, and sets <code>gateway_fallen</code> as it begins and <code>ring_destroyed</code> if the ring is destroyed; from then on the
+  raid <code>strange_ring</code> does not come again; <strong>16</strong> the finale <code>eclipse_assault</code>.</li>
 <li><strong>Chapters whose bespoke mission is not built yet fly the nearest existing mission</strong>
   (<code>intercept_scouts</code>, <code>pocket_ambush</code>, <code>ground_strike</code>, <code>defend_station</code>, <code>outpost_raid</code> …).</li>
 <li><strong><code>pod_115</code></strong> (app 0.22.116): when a cosmium-115 drive is lost, a cargo pod with metal for one more is hidden in an asteroid belt. An example

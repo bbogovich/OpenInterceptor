@@ -1624,6 +1624,8 @@
       
         
       
+        
+      
     
     
     
@@ -1831,6 +1833,41 @@
   
   
     <span class="md-status md-status--current"></span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../specification/design/transfers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Transfers and selling (analysis)
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--draft"></span>
   
 
   
@@ -4346,6 +4383,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Power and systems">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#guns-shields-or-speed" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Guns, shields or speed
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -4384,6 +4438,17 @@
         
       </ul>
     </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#when-you-are-hit" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        When you are hit
+      
+    </span>
+  </a>
   
 </li>
       
@@ -6848,6 +6913,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Power and systems">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#guns-shields-or-speed" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Guns, shields or speed
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -6886,6 +6968,17 @@
         
       </ul>
     </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#when-you-are-hit" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        When you are hit
+      
+    </span>
+  </a>
   
 </li>
       
@@ -6985,12 +7078,64 @@ missile</strong> sign (or waves while your ECM is on), the chosen missile, the c
 bar, and how many guns are linked. The sign also covers the gun link while a missile homes on you.</p>
 <h2 id="power-and-systems">Power and systems<a class="headerlink" href="#power-and-systems" title="Permanent link">&para;</a></h2>
 <ul>
-<li><strong>Power</strong>: the beam and shield charge settings (<code>B-</code> and <code>S-</code>, A to E), then bars for the fore
-  and aft shields; <code>used/budget</code> in yellow when the power budget is spent.</li>
+<li><strong>Power</strong>: the beam and shield charge settings (<code>B-</code> and <code>S-</code>, A to E), what they leave for the
+  engines (<code>E67</code>, per cent), then bars for the fore and aft shields.</li>
 <li><strong>Systems</strong>: one lamp per fitted system with a three-letter label — green working, cyan
   switched on, amber damaged, red knocked out (blinking while being repaired), dark destroyed.</li>
 </ul>
 <p>A cockpit that has no place for them shows them as small panels at the top right.</p>
+<h3 id="guns-shields-or-speed">Guns, shields or speed<a class="headerlink" href="#guns-shields-or-speed" title="Permanent link">&para;</a></h3>
+<p><em>App 0.22.155.</em> One power plant feeds everything. Guns and shields take up to a third of it each, a
+switched-on system its share (the invisibility screen half of all there is), and <strong>the engines get
+all that is left</strong>, by themselves. Craft start with guns and shields at C, which leaves the engines
+67 %; that is the speed in the craft's data sheet. In the default campaign:</p>
+<table>
+<thead>
+<tr>
+<th>Guns / shields</th>
+<th>Engines</th>
+<th>Top speed</th>
+<th>Acceleration</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A / A</td>
+<td>100 %</td>
+<td>130 %</td>
+<td>150 %</td>
+</tr>
+<tr>
+<td>B / B</td>
+<td>83 %</td>
+<td>115 %</td>
+<td>125 %</td>
+</tr>
+<tr>
+<td>C / C (start)</td>
+<td>67 %</td>
+<td>100 %</td>
+<td>100 %</td>
+</tr>
+<tr>
+<td>D / D</td>
+<td>50 %</td>
+<td>85 %</td>
+<td>75 %</td>
+</tr>
+<tr>
+<td>E / E</td>
+<td>33 %</td>
+<td>70 %</td>
+<td>50 %</td>
+</tr>
+</tbody>
+</table>
+<p>At A nothing recharges: empty the guns, then run. The afterburner comes on top. Computer pilots,
+your wingmen among them, fly at the same speed whatever they switch on, as in the original.</p>
+<p>The X-COM campaign follows the original's own formula. Its four dials show, from left to right, the
+power of the guns, of the shields, what those two leave for special systems, and what drives the
+engines.</p>
 <h2 id="the-status-line-and-messages">The status line and messages<a class="headerlink" href="#the-status-line-and-messages" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong>Status line</strong>: throttle, forward speed and drift (<code>THR 60%  312 m/s  X+45 Y-12</code>: sideways and
@@ -7021,6 +7166,12 @@ planet an artificial horizon with a pitch ladder is drawn ahead.</p>
 <li>The message line says when the marked craft is destroyed or jumps away.</li>
 </ul>
 <p>A joystick's profile leaves both without a button; give them one in the Controls menu.</p>
+<h2 id="when-you-are-hit">When you are hit<a class="headerlink" href="#when-you-are-hit" title="Permanent link">&para;</a></h2>
+<p><em>App 0.22.157.</em> A hit throws the view about, puts static on the screens and makes the needles jump. The edge of the window lights
+up on the side it came from: <strong>blue</strong> when the shields took it, <strong>red</strong> when it went through to the armour or hull.</p>
+<p>As the hull gives way the instruments of the default campaign's cockpit break. The centre screen cracks first, below three quarters
+of the hull. Below half, some of them go dark for good, and below an eighth none is left. The message line, the weapons at the top and
+the sight always work. The instruments work again once the craft has been repaired.</p>
 
 
 
