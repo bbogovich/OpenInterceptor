@@ -1327,6 +1327,10 @@ a class's `portal:` (`content/portal.rs`, `sim/portal.rs`, `render/portal.rs`) a
 `superweapon.fires:`. In the Battle of Gateway the fleet goes for the rings first; the portal sparks with one lost, burns with two and
 collapses with the third, and only then does the big ring fire. Tested with the real data (`soak/gateway.rs`); by hand: MT-6-391.
 
+**The Battle of Gateway, faster and fuller** (app 0.22.164): the ring comes at 1:00 and fires at 3:30 to 3:45, with half its hull; the pirates
+are ten seconds behind the fleet; every pirate craft, every kind of saucer and robot, a dreadnought and the fleet's train take part, and the
+Senate sends rockets of three sizes (new: `senate_scout`, `senate_heavy`). New for every pack: a role's `in_turn:`.
+
 **The pirates' own craft** (app 0.22.162): the Patchwork and the Landlady have models of their own (`tools/default_assets/models.py`), all
 the Black Comet's craft go by the names on their hulls, with Archive pages. A Charabanc comes to `pirate_siege`, sometimes a Landlady to
 `pirate_ambush`. `escalation.<faction>.keeps` holds back a share of pilots in the usual craft. `interceptor` is unchanged.

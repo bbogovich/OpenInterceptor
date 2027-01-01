@@ -698,6 +698,8 @@ how to read what you see:
 - **Escape shuttles** leave the station two at a time, for the nearest jump point. Saucers stop them and **grapplers** drag them off: shoot
   the grappler and the shuttle can go on once its crew has mended it. Every shuttle that gets away is paid for.
 - **The ring** can be targeted like any other craft, and the display shows its shields and hull. When its mouth begins to burn it is charging.
+- **Friends** (app 0.22.164): the Black Comet is ten seconds behind the fleet, with one of everything they fly, and is on your side for the day;
+  their boats take people off the quays. The Senate comes late.
 - A craft shown as **BROKEN** has neither shields nor engines, and will never have them again. The ring, too heavy for a rocket to turn
   before, can then be sent spinning by one.
 - Your wingmen leave the ring to you until it is worth their while. Then target it and tell them to attack your target.
@@ -753,6 +755,12 @@ ship no longer happens on the spot:
 
 Far places cannot be reached in time, so build bases near what you want to keep. Raids stay within reach of
 your bases.
+
+### Repairs
+
+A rocket that comes home damaged is repaired there, a quarter of the whole each day (app 0.22.164): a few scratches are gone by the next
+day, a wreck takes four. The hangar shows what is left and the days until it is whole (*hull 33%, 3 d*), the launch list the same in short (*33 %, 3 d*). It may fly
+before that, as it is.
 
 ### Ambushes
 

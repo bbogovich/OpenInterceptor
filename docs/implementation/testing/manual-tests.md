@@ -5177,7 +5177,7 @@ Replaced by MT-6-167: since app 0.22.115 fuel, not a number of systems, decides.
 | **Scenario** | `--mission battle_of_gateway` |
 | **Preconditions** | A Meteor or Thunderbolt, two wingmen, Cadet and Ranger. |
 | **Steps** | 1. Read the briefing. 2. Fly to the station and fight what comes. 3. Listen to the radio. |
-| **Expected** | Fleet out of hyperspace within 15 s; the first shuttles at 20 s; the ring at 2:00 at a jump point, announced as charging. Neither briefing nor radio says that the station cannot be saved, and the ring and the friends are not in the briefing's picture. Enough to do, but not everybody is after you. |
+| **Expected** | Fleet out of hyperspace within 15 s; the first shuttles at 20 s; ten seconds behind the fleet five pirate rods of five kinds, through the same point, and soon three pirate boats that go to the quays; the ring at 1:00 at a jump point, announced as charging. One of each kind of saucer, both robots, a dreadnought beside the carrier and frigates. Neither briefing nor radio says that the station cannot be saved, and the ring and the friends are not in the briefing's picture. Enough to do, but not everybody is after you. |
 
 ### MT-6-381 — The ring charges
 
@@ -5185,8 +5185,8 @@ Replaced by MT-6-167: since app 0.22.115 fuel, not a number of systems, decides.
 |---|---|
 | **Scenario** | `--mission battle_of_gateway` |
 | **Preconditions** | As MT-6-380. |
-| **Steps** | 1. Fly to the ring at 2:00 and look at its mouth from in front, behind and the side. 2. Fly through it. 3. Shoot at it. |
-| **Expected** | 2:30 to 3:30 it burns, 3:30 to 5:30 blue arcs jump about, in the last seconds a green light gathers and stays until the shot. Flat, see-through, the same from both sides; nothing stops you but the star and its needles. Shields fall as you shoot; the hull stays above 80 %. |
+| **Steps** | 1. Fly to the ring at 1:00 and look at its mouth from in front, behind and the side. 2. Fly through it. 3. Shoot at it. |
+| **Expected** | 1:10 to 2:00 it burns, 2:00 to 3:30 blue arcs jump about, in the last seconds a green light gathers and stays until the shot. Flat, see-through, the same from both sides; nothing stops you but the star and its needles. Shields fall as you shoot; the hull stays above 80 %. |
 
 ### MT-6-382 — The shot
 
@@ -5194,8 +5194,8 @@ Replaced by MT-6-167: since app 0.22.115 fuel, not a number of systems, decides.
 |---|---|
 | **Scenario** | `--mission battle_of_gateway` |
 | **Preconditions** | As MT-6-380; sound on. |
-| **Steps** | 1. Watch from a distance from 5:30 on. 2. Watch once from close to the station. |
-| **Expected** | Senate rockets and pirates come at 5:00 and go for the big ships. The shot comes at the moment the gate closes, 5:30 to 5:50: a thick green beam from the middle of the ring, a sound to match, the station blows up a second and a half later. The ring is dark, arcs run over it, the target display says BROKEN. One radio line gives the new order. |
+| **Steps** | 1. Watch from a distance from 3:30 on. 2. Watch once from close to the station. |
+| **Expected** | Senate rockets of three sizes and a Senate courier come at 3:00 and go for the big ships. The shot comes at the moment the gate closes, 3:30 to 3:45: a thick green beam from the middle of the ring, a sound to match, the station blows up a second and a half later. The ring is dark, arcs run over it, the target display says BROKEN. One radio line gives the new order. |
 
 ### MT-6-383 — The ring destroyed
 
@@ -5204,7 +5204,7 @@ Replaced by MT-6-167: since app 0.22.115 fuel, not a number of systems, decides.
 | **Scenario** | `--mission battle_of_gateway` |
 | **Preconditions** | After the shot. |
 | **Steps** | 0. Before the shot, hit the ring with a rocket; again after it. 1. Target the ring, tell the wing to attack your target, and shoot. 2. Watch the fleet at half its hull. 3. Wait for the end. |
-| **Expected** | Before the shot a rocket does not move the ring; after it each one sends it spinning, and it goes on. A Comet with two wingmen needs one to two minutes. At 50 % every Dominion craft makes for a jump point. When the ring and the fleet are gone the battle ends: MISSION FAILED, never a victory, and the debriefing tells of the ring's end, with its reward. |
+| **Expected** | Before the shot a rocket does not move the ring; after it each one sends it spinning, and it goes on. A Comet with two wingmen needs about half a minute of steady fire. At 50 % every Dominion craft makes for a jump point. When the ring and the fleet are gone the battle ends: MISSION FAILED, never a victory, and the debriefing tells of the ring's end, with its reward. |
 
 ### MT-6-384 — The shuttles
 
@@ -5239,7 +5239,7 @@ Replaced by MT-6-167: since app 0.22.115 fuel, not a number of systems, decides.
 |---|---|
 | **Scenario** | Campaign `default` |
 | **Preconditions** | The Black Comet hostile. |
-| **Steps** | 1. Fly chapter 15 to 5:00. 2. Target a pirate. 3. Meet pirates in a later battle. |
+| **Steps** | 1. Fly chapter 15 to 0:30. 2. Target a pirate. 3. Meet pirates in a later battle. |
 | **Expected** | Friends at Gateway, on the radar too; enemies again afterwards. |
 
 ### MT-6-388 — A superweapon for a mod
@@ -5276,4 +5276,13 @@ Replaced by MT-6-167: since app 0.22.115 fuel, not a number of systems, decides.
 | **Scenario** | `--mission battle_of_gateway`; Archive, *Gateway Station* |
 | **Preconditions** | Sound on; once defending the gate rings well, once leaving them alone. |
 | **Steps** | 1. Fly round the station and through its gate; shoot through the funnel at something behind it. 2. Target each of the three rings. 3. Watch what the fleet shoots at. 4. Stay until the gate closes. 5. Open the Archive page. |
-| **Expected** | 1: a hoop with twelve coil houses, three rings, a violet swirling funnel through them, the station with fins and rings in white, navy and gold below; nothing stops you or your shots but steel. 2, 3: the saucers, robots and big ships go for the rings; their shots hit steel and do not vanish through the middle. 4: with the outer ring gone (2:30 to 3:20) the funnel throws blue sparks, with the middle one (3:45 to 4:35) it burns, with the last (5:30 to 5:50) it is sucked in under a huge flare with a deep blow, and the big ring fires at once. The radio hopes to the end. 5: the whole station, not the bare hoop. |
+| **Expected** | 1: a hoop with twelve coil houses, three rings, a violet swirling funnel through them, the station with fins and rings in white, navy and gold below; nothing stops you or your shots but steel. 2, 3: the saucers, robots and big ships go for the rings; their shots hit steel and do not vanish through the middle. 4: with the outer ring gone (1:40 to 2:10) the funnel throws blue sparks, with the middle one (2:35 to 3:00) it burns, with the last (3:30 to 3:45) it is sucked in under a huge flare with a deep blow, and the big ring fires at once. The radio hopes to the end. 5: the whole station, not the bare hoop. |
+
+### MT-6-392 — Repairs take days
+
+| | |
+|---|---|
+| **Scenario** | Campaign `default` |
+| **Preconditions** | A rocket that came home with half its hull. |
+| **Steps** | 1. Open the base's hangar and the launch list. 2. Let a day pass, then two more. |
+| **Expected** | The hangar says *hull 50%, 2 d*, the launch list *50 %, 2 d*; the hull grows by a quarter of the whole a day, and afterwards the rocket is shown as whole. |

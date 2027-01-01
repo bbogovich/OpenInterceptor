@@ -757,11 +757,11 @@ Winners go on with their orders; the others turn for home. The attackers are gon
 A squadron that wins an ambush flies on to the battle it was sent to. `craft_damage` says in what state:
 
 ```yaml
-craft_damage: {persist: yes, repair_per_day: 50%, shields_recover: yes, parts: yes, rounds_spent: in_flight}
+craft_damage: {persist: yes, repair_per_day: 25%, shields_recover: yes, parts: yes, rounds_spent: in_flight}
 ```
 
 In `default` (app 0.22.150) the hull, armour and parts stay as they were, the missiles fired are gone and the shields recover.
-Everything is repaired at home, half of it a day, and the racks are filled there. Without the key craft are whole for every battle.
+Everything is repaired at home, a quarter of the whole a day (app 0.22.164; before, half), so a wreck takes four days, and the racks are filled there. The hangar and the launch list show the days left. Without the key craft are whole for every battle.
 
 ### `pursuit`
 

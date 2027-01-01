@@ -99,7 +99,7 @@ missions:
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
-| `class` | id, or list of ids | *required* | A class, or a list: **each member picks one at random** (repeat an id to weight it). |
+| `class` | id, or list of ids | *required* | A class, or a list: **each member picks one at random** (repeat an id to weight it), or takes the next with `in_turn`. |
 | `count` | number or `[min, max]` | 1 | How many; a range is rolled when the role spawns. Per level: `{per_level: [[2, 3], [3, 4], …]}`. |
 | `faction` | id | the class's | Side. |
 | `ai` | `enemy`, `wingman`, `target`, `idle` | `enemy` | How it is flown (wingmen follow the player). |
@@ -113,6 +113,7 @@ missions:
 | `formation` | id | `flight.formation` (`vee`) | Wingmen (`ai: wingman`): the [formation](reference.md#formations) they fly in (app 0.6.6). Wingmen of every wingman role take successive slots of it, so two roles never share a slot. An unknown formation is a load error. Escorts (below) use it too. |
 | `escort` | role name | none | **Escorts** (app 0.9.2): each member flies in `formation` on the **newest live member** of that role (a tug), with a behaviour whose manoeuvre is [`escort`](behaviours.md#manoeuvres). A role that is not defined is a load error (`roles.x.escort: no role 'y'`). |
 | `goal` | `{attack: roles}`, `{guard: roles}` or `{take: roles}` | none | What the group was sent to do ([below](#goals-and-flights)), with optional `respond` and `leash` distances (app 0.22.70). |
+| `in_turn` | bool | `false` | App 0.22.164: with a list as `class`, the members take its classes one after the other (and from the first again) instead of by lot. `class: [a, b, c], in_turn: yes, count: 3` brings one of each. A wave begins with the first again. |
 | `as_written` | bool | `false` | App 0.22.158: its members come in the very classes given here, whatever the enemy has by now ([Better craft](reference.md#better-craft)). For craft the story names. |
 | `flight` | bool | `false` | They arrive as one flight, in `formation` behind the first of them, until an enemy is near (app 0.22.70). |
 | `personalities` | id: weight | the class's | Behaviours each member draws from ([Behaviours](behaviours.md#personalities-pilots-that-differ), app 0.22.70). |
