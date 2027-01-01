@@ -5177,7 +5177,7 @@ Replaced by MT-6-167: since app 0.22.115 fuel, not a number of systems, decides.
 | **Scenario** | `--mission battle_of_gateway` |
 | **Preconditions** | A Meteor or Thunderbolt, two wingmen, Cadet and Ranger. |
 | **Steps** | 1. Read the briefing. 2. Fly to the station and fight what comes. 3. Listen to the radio. |
-| **Expected** | Fleet out of hyperspace within 15 s; the first shuttles at 20 s; ten seconds behind the fleet five pirate rods of five kinds, through the same point, and soon three pirate boats that go to the quays; the ring at 1:00 at a jump point, announced as charging. One of each kind of saucer, both robots, a dreadnought beside the carrier and frigates. Neither briefing nor radio says that the station cannot be saved, and the ring and the friends are not in the briefing's picture. Enough to do, but not everybody is after you. |
+| **Expected** | Fleet out of hyperspace within 15 s; the first shuttles at 20 s; the ring at 1:00 at a jump point, announced as charging; 20 s after it, at 1:20, five pirate rods of five kinds through the fleet's point, and soon three pirate boats that go to the quays. One of each kind of saucer, both robots, a dreadnought beside the carrier and frigates. Neither briefing nor radio says that the station cannot be saved, and the ring and the friends are not in the briefing's picture. Enough to do, but not everybody is after you. |
 
 ### MT-6-381 — The ring charges
 

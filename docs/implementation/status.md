@@ -1328,7 +1328,7 @@ a class's `portal:` (`content/portal.rs`, `sim/portal.rs`, `render/portal.rs`) a
 collapses with the third, and only then does the big ring fire. Tested with the real data (`soak/gateway.rs`); by hand: MT-6-391.
 
 **The Battle of Gateway, faster and fuller** (app 0.22.164): the ring comes at 1:00 and fires at 3:30 to 3:45, with half its hull; the pirates
-are ten seconds behind the fleet; every pirate craft, every kind of saucer and robot, a dreadnought and the fleet's train take part, and the
+come 20 s after the ring (app 0.22.165), into a fight under way; every pirate craft, every kind of saucer and robot, a dreadnought and the fleet's train take part, and the
 Senate sends rockets of three sizes (new: `senate_scout`, `senate_heavy`). New for every pack: a role's `in_turn:`.
 
 **The pirates' own craft** (app 0.22.162): the Patchwork and the Landlady have models of their own (`tools/default_assets/models.py`), all

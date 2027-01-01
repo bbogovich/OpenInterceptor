@@ -698,7 +698,7 @@ how to read what you see:
 - **Escape shuttles** leave the station two at a time, for the nearest jump point. Saucers stop them and **grapplers** drag them off: shoot
   the grappler and the shuttle can go on once its crew has mended it. Every shuttle that gets away is paid for.
 - **The ring** can be targeted like any other craft, and the display shows its shields and hull. When its mouth begins to burn it is charging.
-- **Friends** (app 0.22.164): the Black Comet is ten seconds behind the fleet, with one of everything they fly, and is on your side for the day;
+- **Friends** (app 0.22.165): the Black Comet arrives twenty seconds after the ring, with one of everything they fly, and is on your side for the day;
   their boats take people off the quays. The Senate comes late.
 - A craft shown as **BROKEN** has neither shields nor engines, and will never have them again. The ring, too heavy for a rocket to turn
   before, can then be sent spinning by one.
