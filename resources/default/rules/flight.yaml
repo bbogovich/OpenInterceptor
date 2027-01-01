@@ -69,8 +69,9 @@ flight:
   # The target screen reads the shields fore and aft, and what is left behind a bank that is down.
   target_facing: yes
   # Running into something costs a fifth of the shield on that side, however slowly it is done
-  # (from 10 m/s).
-  collision: {shields: 20%}
+  # (from 10 m/s). With no shield left on that side it is a crash, by the square of the speed: at
+  # 30 m/s into a station a light rocket loses half of its hull, at 50 m/s all of it.
+  collision: {shields: 20%, crash: 0.25}
   # On the easier levels shots that pass close by a small craft hit it, from either side.
   physics: {hit_margin: {per_level: [2m, 1m, 0m, 0m]}}
   model: newtonian

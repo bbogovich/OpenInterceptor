@@ -365,9 +365,22 @@ pub struct CollisionRules {
     /// The least an impact takes from the struck shield, as a share of a full one
     /// (`shields: 20%`); less for a ship much heavier than what hit it.
     pub shields: f32,
+    /// Damage per (m/s)² of an impact on a craft without a shield to cushion it
+    /// (`crash: 0.25`; 0 = no such rule). See [`crash_at`](CollisionRules::crash_at).
+    pub crash: f32,
 }
 
 impl CollisionRules {
+    /// What an impact at `closing` m/s does to two bare hulls of masses `own` and `other`. The
+    /// energy of an impact grows with the *square* of the speed, and the lighter body takes most
+    /// of the jolt: each feels the other's share of the whole mass.
+    pub fn crash_at(&self, closing: f32, own: f32, other: f32) -> f32 {
+        if closing <= self.damage_above {
+            return 0.0;
+        }
+        self.crash * closing * closing * other / (own + other).max(1e-6)
+    }
+
     /// The damage an impact at `closing` m/s does to each ship.
     pub fn damage_at(&self, closing: f32) -> f32 {
         if closing <= self.damage_above {
@@ -392,6 +405,7 @@ impl Default for CollisionRules {
             damage_above: 10.0,
             damage_max: 0.0,
             shields: 0.0,
+            crash: 0.0,
         }
     }
 }
@@ -904,6 +918,7 @@ pub(super) fn flight_rules(node: Option<&Node>, errors: &mut Vec<String>) -> Fli
                     damage_above: c.num("damage_above").unwrap_or(d.damage_above).max(0.0),
                     damage_max: c.num("damage_max").unwrap_or(d.damage_max).max(0.0),
                     shields: c.qty("shields", Unit::Fraction).unwrap_or(d.shields).clamp(0.0, 1.0),
+                    crash: c.num("crash").unwrap_or(d.crash).max(0.0),
                 },
                 None => d,
             }

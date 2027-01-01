@@ -1185,7 +1185,7 @@ pub fn escape_black_hole(w: &World, ship: &Ship) -> Option<Controls> {
 }
 
 /// Ship `i` is what `ship` is docking at, or stands on it.
-fn docking(w: &World, ship: &Ship, i: usize) -> bool {
+pub(super) fn docking(w: &World, ship: &Ship, i: usize) -> bool {
     // (Also what it is just leaving: its way out of a hangar leads along the hull.)
     if ship.hold.is_some_and(|h| h.by == w.id_of(i)) {
         return true;
@@ -1264,8 +1264,10 @@ pub fn avoid_collision(w: &World, me: ShipId) -> Option<Controls> {
     }
     let my_r = w.shapes[ship.class.0 as usize].radius;
     let big = w.shapes[ship.class.0 as usize].mesh.is_some();
+    let crashes = w.rules.flight.collision.crash > 0.0;
+    let shieldless = ship.shield_fore <= ship.shield_max * w.rules.flight.collision.shields;
     // (time to closest approach, miss vector, where it is now, its velocity)
-    let mut worst: Option<(f32, Vec3, Vec3, Vec3)> = None;
+    let mut worst: Option<(f32, Vec3, Vec3, Vec3, bool)> = None;
     for (i, o) in w.ships.iter().enumerate() {
         if !o.alive || w.id_of(i) == me || docking(w, ship, i) {
             continue;
@@ -1295,8 +1297,14 @@ pub fn avoid_collision(w: &World, me: ShipId) -> Option<Controls> {
         let is_static = hull.mesh.is_some();
         // Statics and the pilot's own target are attacked head-on, so they are only
         // avoided at the last moment: a firing pass must not be broken off early.
-        let attacking = ship.target == Some(w.id_of(i));
-        let horizon = if is_static || attacking { 1.0 } else { w.rules.flight.ai.avoid_ahead };
+        // (Where a collision is a crash, nobody cuts it that fine round a wreck that cannot
+        // swerve, nor round a wall with no shield of their own left.)
+        let attacking = ship.target == Some(w.id_of(i)) && !(crashes && o.adrift);
+        let horizon = match () {
+            _ if is_static && crashes && shieldless => 2.5,
+            _ if is_static || attacking => 1.0,
+            _ => w.rules.flight.ai.avoid_ahead,
+        };
         let t = if v.length_squared() > 1e-6 { -r.dot(v) / v.length_squared() } else { 0.0 };
         if t > horizon {
             continue; // the closest approach is further off than we look
@@ -1313,10 +1321,10 @@ pub fn avoid_collision(w: &World, me: ShipId) -> Option<Controls> {
             continue;
         }
         if worst.is_none_or(|(wt, ..)| t < wt) {
-            worst = Some((t, miss, r, o.velocity));
+            worst = Some((t, miss, r, o.velocity, crashes && o.adrift));
         }
     }
-    let (_, miss, now, other_v) = worst?;
+    let (_, miss, now, other_v, wreck) = worst?;
     // Steer so the other passes further away: away from where it will be at closest
     // approach. A dead-on course (no miss at all) breaks to the pilot's own upper right.
     let away = match (-miss).try_normalize() {
@@ -1331,7 +1339,9 @@ pub fn avoid_collision(w: &World, me: ShipId) -> Option<Controls> {
     let ahead = now.dot(ship.forward()) > 0.0;
     let other_speed = other_v.dot(ship.forward()).max(0.0);
     let top = top_speed(w, ship);
-    let hold = if ahead { (other_speed - 40.0).max(0.0) } else { top };
+    // (Stopping in the way of a wreck that comes at us is no use: it cannot swerve. Out of it!)
+    let comes = wreck && other_v.dot(now) < 0.0;
+    let hold = if ahead && !comes { (other_speed - 40.0).max(0.0) } else { top };
     Some(Controls { pitch, yaw, roll, hold_speed: Some(hold.min(top)), ..Default::default() })
 }
 
@@ -1917,8 +1927,15 @@ fn pull(w: &World, ship: &Ship, prize: ShipId) -> Controls {
     let dist = to.distance(ship.position);
     let (pitch, yaw, roll, _) = steer_towards(ship, to);
     let max = top_speed(w, ship);
-    let mut c =
-        Controls { pitch, yaw, roll, hold_speed: Some((dist - reach * 0.4).clamp(0.0, max)), ..Default::default() };
+    let mut speed = (dist - reach * 0.4).max(0.0);
+    if w.rules.flight.collision.crash > 0.0 {
+        // Ramming it would be the end of it: no faster than the engines can still stop (v² = 2·a·s,
+        // with a third of them in hand), and on top of that as fast as it drifts away.
+        let brakes = w.rules.ship(ship.class).acceleration * 0.66;
+        let away = w.ships[prize.index as usize].velocity.dot((to - ship.position).normalize_or_zero());
+        speed = speed.min((2.0 * brakes * speed).sqrt()) + away;
+    }
+    let mut c = Controls { pitch, yaw, roll, hold_speed: Some(speed.clamp(0.0, max)), ..Default::default() };
     c.requests.tractor = ship.towing.is_none() && dist <= reach * 0.9 && ship.target == Some(prize);
     c
 }

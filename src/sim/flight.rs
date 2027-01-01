@@ -106,6 +106,10 @@ pub fn step(ship: &mut Ship, class: &ShipClass, rules: &FlightRules, dt: f32) {
         ship.rotation = (ship.rotation * Quat::from_scaled_axis(ship.angular_velocity * dt)).normalize();
         return;
     }
+    if ship.adrift {
+        drift(ship, dt);
+        return;
+    }
     turn(ship, class, rules, &c, dt);
 
     // --- Afterburner ---------------------------------------------------------------------
@@ -144,6 +148,27 @@ pub fn step(ship: &mut Ship, class: &ShipClass, rules: &FlightRules, dt: f32) {
             ship.dodge_push = Vec3::ZERO;
         }
     }
+    ship.position += ship.velocity * dt;
+}
+
+/// How long a drifting craft's way and spin take to fall to about a third (1/e) under simple
+/// physics, seconds.
+const DRIFT_FADES: f32 = 8.0;
+
+/// Nobody at the controls and no engines: the craft goes on as it was going, turning as it was
+/// turning, until something pushes it. Under simple physics, where nothing else coasts for ever
+/// either, both die away. (Over a planet the air and the ground see to that: `env`.)
+fn drift(ship: &mut Ship, dt: f32) {
+    (ship.afterburning, ship.braking) = (false, false);
+    // From here on the fall is part of its velocity like any other motion.
+    (ship.fall, ship.fall_applied, ship.dodge_push) = (0.0, 0.0, Vec3::ZERO);
+    ship.tumble = (ship.tumble - dt).max(0.0);
+    if ship.drift_fades {
+        let keep = (-dt / DRIFT_FADES).exp();
+        ship.velocity *= keep;
+        ship.angular_velocity *= keep;
+    }
+    ship.rotation = (ship.rotation * Quat::from_scaled_axis(ship.angular_velocity * dt)).normalize();
     ship.position += ship.velocity * dt;
 }
 
@@ -809,5 +834,25 @@ mod tests {
         assert_eq!(s.velocity, Vec3::new(0.0, 50.0, 0.0), "tangential motion kept");
         assert!(!hold_in_arena(s, 1000.0), "on the edge is inside");
         assert!(!hold_in_arena(s, 0.0), "radius 0 = unlimited");
+    }
+
+    #[test]
+    fn a_disabled_craft_goes_on_as_it_was_going() {
+        for simple in [false, true] {
+            let (mut w, id) = fighter();
+            std::sync::Arc::make_mut(&mut w.rules).flight.disabled = Some(Default::default());
+            let s = w.get_mut(id).unwrap();
+            (s.simple_physics, s.yielded, s.disabled) = (simple, true, true);
+            (s.velocity, s.angular_velocity) = (Vec3::new(60.0, -80.0, 0.0), Vec3::new(0.0, 1.0, 0.0));
+            (0..60 * 5).for_each(|_| w.step());
+            let s = w.get(id).unwrap();
+            let way = s.velocity.normalize().dot(Vec3::new(0.6, -0.8, 0.0));
+            assert!(way > 0.999, "sideways, whatever its nose does: {}", s.velocity);
+            let (speed, spin) = (s.velocity.length(), s.angular_velocity.length());
+            match simple {
+                false => assert!(speed > 99.9 && spin > 0.99, "for ever: {speed} {spin}"),
+                true => assert!((30.0..70.0).contains(&speed) && spin < 0.7, "dying away: {speed} {spin}"),
+            }
+        }
     }
 }

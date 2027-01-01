@@ -1016,7 +1016,8 @@ mod tests {
                 w.get_mut(run.player).unwrap().hull = 1e6;
                 let late = w.time > 100.0;
                 for id in run.roles[raiders].members.clone().into_iter().filter(|_| late) {
-                    let full = w.rules.ship(w.get(id).unwrap().class).hull;
+                    // (One may have flown into the site by now.)
+                    let Some(full) = w.get(id).map(|s| w.rules.ship(s.class).hull) else { continue };
                     let Some(s) = w.get_mut(id) else { continue };
                     if guns_gone {
                         s.beam_hp.iter_mut().for_each(|h| *h = 0.0);

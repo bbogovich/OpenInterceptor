@@ -1083,7 +1083,8 @@ pub fn ship_collisions(w: &mut World) {
     let cr = rules.flight.collision;
     let n = w.ships.len();
     // Per ship struck: the damage, the share of a full shield it costs, and where.
-    let mut damage: Vec<(usize, f32, f32, Vec3)> = Vec::new();
+    // (The last: what the crash itself does to a hull.)
+    let mut damage: Vec<(usize, f32, f32, Vec3, f32)> = Vec::new();
     let mut touching: Vec<(u32, u32)> = Vec::new();
     for i in 0..n {
         for j in (i + 1)..n {
@@ -1153,6 +1154,13 @@ pub fn ship_collisions(w: &mut World) {
                 (pm - po).normalize_or(Vec3::Y)
             };
             // 1. Separate: out of the overlap, shared by inverse mass.
+            // A wreck that has all but stopped on something that stands still lies there.
+            if o_static && w.ships[m].adrift && v_rel.length() < super::env::REST_SPEED {
+                w.ships[m].position -= v_rel * super::TICK;
+                w.ships[m].velocity = w.ships[o].velocity;
+                w.ships[m].angular_velocity *= 0.9;
+                continue;
+            }
             if on_mesh {
                 w.ships[m].position -= v_rel * super::TICK * 2.0;
             } else {
@@ -1201,15 +1209,40 @@ pub fn ship_collisions(w: &mut World) {
                 let share = if -vn > cr.damage_above { cr.shields } else { 0.0 };
                 let shaken = |own: f32, other: f32| share * (8.0 * own / other).min(1.0);
                 let (by_o, by_m) = if o_static { (share, 0.0) } else { (shaken(im, io), shaken(io, im)) };
-                damage.push((m, dmg, by_o, at));
-                damage.push((o, dmg, by_m, at));
-                let id = w.id_of(m);
-                w.events.push(SimEvent::Collision { ship: id, position: at });
+                // (What is on a tractor beam does not crash into the craft that holds it, nor a
+                // grappler into what it has come for, nor anybody into where they dock: their
+                // crews know their trade.)
+                let fetches = |a: usize, b: ShipId| {
+                    let s = &w.ships[a];
+                    let berth = s.hold.map(|h| h.by).or(match &s.pilot {
+                        super::Pilot::Ai(p) => p.docking,
+                        _ => None,
+                    });
+                    // (A berth in one part of a station: its hub is the same place.)
+                    let hub = berth.and_then(|at| w.ships[at.index as usize].mount).map(|(hub, _, _)| hub);
+                    if !s.adrift && (hub == Some(b) || super::ai::docking(w, s, b.index as usize)) {
+                        return true;
+                    }
+                    s.towing == Some(b) || matches!(&s.pilot, super::Pilot::Ai(p) if p.fetch == Some(b))
+                };
+                let towed = fetches(m, w.id_of(o)) || fetches(o, w.id_of(m));
+                let masses = (rm.powi(3).max(1.0), ro.powi(3).max(1.0));
+                let [crash_m, crash_o] = match cr.crash > 0.0 && !towed {
+                    true => crash_damage(w, (m, masses.0), (o, masses.1), -vn, at),
+                    false => [0.0; 2],
+                };
+                damage.push((m, dmg, by_o, at, crash_m));
+                damage.push((o, dmg, by_m, at, crash_o));
+                // (A nudge makes no noise.)
+                if cr.crash <= 0.0 || -vn > super::env::REST_SPEED {
+                    let id = w.id_of(m);
+                    heard(w, id, -vn, at);
+                }
             }
         }
     }
     w.contacts = touching;
-    for (k, dmg, share, at) in damage {
+    for (k, dmg, share, at, crash) in damage {
         let id = w.id_of(k);
         let before = (w.ships[k].shield_fore, w.ships[k].shield_aft);
         if dmg > 0.0 {
@@ -1217,6 +1250,11 @@ pub fn ship_collisions(w: &mut World) {
         }
         // (The ordinary damage is part of that share, not on top of it.)
         drain_shield(w, id, at, share, before);
+        if crash > 0.0 {
+            let hull = w.ships[k].hull;
+            apply_damage(w, id, crash, at);
+            batter(w, id, hull);
+        }
         if dmg > 0.0 {
             // A collision may shake the pilot too (`pilot_injury.collision`).
             if let Some(inj) = rules.damage.pilot_injury.as_ref().filter(|i| i.collision[1] > 0.0) {
@@ -1225,6 +1263,62 @@ pub fn ship_collisions(w: &mut World) {
             }
         }
     }
+}
+
+/// An impact of ship `id` at `speed` m/s, for the ears: unless it is one of a rattle of little
+/// ones (a wreck that lies on a roof touches it again and again).
+pub(super) fn heard(w: &mut World, id: ShipId, speed: f32, at: Vec3) {
+    let (now, all) = (w.time, w.rules.flight.collision.crash <= 0.0);
+    let Some(s) = w.get_mut(id) else { return };
+    if !all && now - s.bumped.0 < 0.5 && speed < s.bumped.1 * 1.5 {
+        return;
+    }
+    s.bumped = (now, speed);
+    w.events.push(SimEvent::Collision { ship: id, position: at });
+}
+
+/// What a crash that cost a craft part of its hull does to what is inside (`flight.collision.
+/// crash`): every system loses up to twice that share of its points.
+pub(super) fn batter(w: &mut World, id: ShipId, hull_before: f32) {
+    if w.rules.flight.collision.crash <= 0.0 {
+        return;
+    }
+    let Some(s) = w.get(id) else { return };
+    let share = (hull_before - s.hull) / w.rules.ship(s.class).hull.max(1.0);
+    if share <= 0.0 {
+        return;
+    }
+    for k in 0..s.systems.len() {
+        let most = w.ships[id.index as usize].systems[k].max;
+        let amount = 2.0 * share * most * w.random();
+        super::systems::strike_system(w, id, k, amount);
+    }
+}
+
+/// What the energy of an impact does to two craft (`flight.collision.crash`): the points each
+/// takes, for the two masses (radius cubed) `mm`, `mo`. A shield that still holds the share every
+/// impact costs (`shields`) cushions it, a weaker one in part; on a craft that nobody flies there
+/// is nobody to brace it, and its shield only takes what it has.
+fn crash_damage(w: &World, (m, mm): (usize, f32), (o, mo): (usize, f32), closing: f32, at: Vec3) -> [f32; 2] {
+    let c = &w.rules.flight.collision;
+    let bare = |k: usize| {
+        let s = &w.ships[k];
+        if s.adrift || s.shield_max <= 0.0 || c.shields <= 0.0 {
+            return 1.0;
+        }
+        let bank = if (at - s.position).dot(s.forward()) >= 0.0 { s.shield_fore } else { s.shield_aft };
+        1.0 - (bank / (s.shield_max * c.shields)).clamp(0.0, 1.0)
+    };
+    let (on_m, on_o) = (c.crash_at(closing, mm, mo) * bare(m), c.crash_at(closing, mo, mm) * bare(o));
+    // What is much heavier is not shaken, but something has still gone into its wall: as much as
+    // the lighter one was able to give before it broke. (Cushioned by its shield, that is nothing.)
+    let gives = |light: f32, k: usize| light.min(w.rules.ship(w.ships[k].class).hull);
+    let (on_m, on_o) = match mm / mo {
+        r if r > 4.0 => (on_m.max(gives(on_o, o) * bare(m)), on_o),
+        r if r < 0.25 => (on_m, on_o.max(gives(on_m, m) * bare(o))),
+        _ => (on_m, on_o),
+    };
+    [on_m, on_o]
 }
 
 /// Takes `n` from the pilot's health (the original's `0x4516ae`): at 0 the pilot is

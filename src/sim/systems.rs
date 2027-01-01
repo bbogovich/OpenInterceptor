@@ -700,7 +700,7 @@ fn is_special(kind: SystemKind) -> bool {
 /// Takes `amount` off system `pick` of ship `id` (never below its `min_hit_points`),
 /// destroys it past `damage.destroy_below` (at 0 when that is 0), switches it off when it
 /// stops working, and reports a change of condition.
-fn strike_system(w: &mut World, id: ShipId, pick: usize, amount: f32) {
+pub(super) fn strike_system(w: &mut World, id: ShipId, pick: usize, amount: f32) {
     let (destroy_below, rays_destroy) = (w.rules.damage.destroy_below, w.rules.damage.rays_destroy);
     let Some(ship) = w.get_mut(id) else { return };
     let spared = ship.ray_struck && !rays_destroy;
@@ -931,6 +931,10 @@ fn tractors(w: &mut World, dt: f32) {
                     // A towable module (a cargo container) is torn off its hub.
                     let torn = o.mount.take().is_some();
                     o.velocity = approach_vec(o.velocity, wanted, pull * dt);
+                    if o.adrift {
+                        // The beam steadies it, too.
+                        o.angular_velocity *= (1.0 - 2.0 * dt).max(0.0);
+                    }
                     if torn {
                         w.events.push(SimEvent::Message { ship: t, text: "CARGO CONTAINER TORN AWAY".into() });
                     }

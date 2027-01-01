@@ -408,6 +408,13 @@ pub struct Ship {
     pub fall: f32,
     /// How much of `velocity` is that fall, so that the next tick can take it out again.
     pub fall_applied: f32,
+    /// Nobody has it under control: it is disabled, under rules that say what becomes of such
+    /// craft (`flight.disabled`). It keeps its way and its spin (`flight::drift`).
+    pub adrift: bool,
+    /// And they die away (simple physics), instead of lasting for ever.
+    pub drift_fades: bool,
+    /// Its last impact that was heard: when, and how hard (m/s).
+    pub bumped: (f64, f32),
     /// Seconds until the shields recharge again after the last hit (`shield_delay`).
     pub shield_hold: f32,
     /// Seconds left of a collision tumble: while above zero the pilot's turn authority
@@ -1235,6 +1242,9 @@ impl World {
             simple_physics: false,
             fall: 0.0,
             fall_applied: 0.0,
+            adrift: false,
+            drift_fades: false,
+            bumped: (-1e9, 0.0),
             shield_hold: 0.0,
             scenery: false,
             voice: {
@@ -1582,8 +1592,11 @@ impl World {
             }
         }
         let ids: Vec<ShipId> = self.live_ids();
+        let fades = self.simple_flight() && self.env.physics != crate::content::environment::Physics::Atmosphere;
         for id in ids {
             let ship = &mut self.ships[id.index as usize];
+            ship.adrift = ship.disabled && rules.flight.disabled.is_some();
+            ship.drift_fades = fades;
             env::air(ship, rules.ship(ship.class), &self.env, TICK);
             flight::update_drive(ship, &rules);
             flight::update_engines(ship, &rules);

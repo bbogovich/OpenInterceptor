@@ -1178,3 +1178,58 @@ fn a_hit_margin_makes_near_misses_hit() {
     // Nine metres off is still a miss.
     assert_eq!(first_hit(&w, a + Vec3::X * 2.0, b + Vec3::X * 2.0, me), None);
 }
+
+/// `me` runs into `foe` at `speed` with `shield` left (of 100) under `crash` rules; what is left
+/// of both hulls, as shares.
+fn crash(speed: f32, shield: f32) -> (f32, f32, World, ShipId) {
+    let (mut w, me, foe) = duel();
+    let r = Arc::make_mut(&mut w.rules);
+    (r.flight.collision.shields, r.flight.collision.crash) = (0.2, 0.25);
+    w.get_mut(foe).unwrap().position = Vec3::new(0.0, 0.0, -4.0);
+    for id in [me, foe] {
+        let s = w.get_mut(id).unwrap();
+        (s.shield_max, s.shield_fore, s.shield_aft, s.armor) = (100.0, shield, shield, 0.0);
+    }
+    w.get_mut(me).unwrap().velocity = Vec3::NEG_Z * speed;
+    ship_collisions(&mut w);
+    let left = |id: ShipId| {
+        let s = &w.ships[id.index as usize];
+        s.hull.max(0.0) / w.rules.ship(s.class).hull
+    };
+    let (a, b) = (left(me), left(foe));
+    (a, b, w, me)
+}
+
+#[test]
+fn without_shields_a_collision_is_a_crash() {
+    let (cushioned, ..) = crash(40.0, 100.0);
+    let (slow, other, ..) = crash(12.0, 0.0);
+    let (fast, ..) = crash(24.0, 0.0);
+    let (ram, _, w, me) = crash(400.0, 0.0);
+    assert_eq!(cushioned, 1.0, "the shield takes it");
+    assert!(slow < 1.0 && other < 1.0, "both are hurt: {slow} {other}");
+    assert!((1.0 - fast) > 2.5 * (1.0 - slow), "by the square of the speed: {slow} {fast}");
+    assert!(ram <= 0.0 && w.get(me).is_none(), "destroyed");
+    assert!(w.events.iter().any(|e| matches!(e, SimEvent::Destroyed { ship, .. } if *ship == me)));
+}
+
+#[test]
+fn the_lighter_one_takes_most_of_a_crash() {
+    let c = crate::content::rules::CollisionRules { crash: 0.25, ..Default::default() };
+    assert_eq!(c.crash_at(8.0, 1.0, 1.0), 0.0, "a nudge");
+    assert_eq!(c.crash_at(20.0, 1.0, 1.0), 50.0);
+    assert!(c.crash_at(20.0, 1.0, 1000.0) > 99.0 && c.crash_at(20.0, 1000.0, 1.0) < 0.2);
+}
+
+#[test]
+fn a_rattle_of_little_impacts_is_heard_once() {
+    let (mut w, me, _) = duel();
+    Arc::make_mut(&mut w.rules).flight.collision.crash = 0.25;
+    for _ in 0..30 {
+        heard(&mut w, me, 5.0, Vec3::ZERO);
+        w.time += 0.016;
+    }
+    assert_eq!(w.events.len(), 1);
+    heard(&mut w, me, 50.0, Vec3::ZERO);
+    assert_eq!(w.events.len(), 2, "a harder one is");
+}

@@ -1550,6 +1550,7 @@ fn flight() -> Ty {
                 f("damage", Ty::Num, "damage to each ship per m/s of closing speed; 0.1"),
                 f("damage_above", Ty::Num, "slower impacts than this (m/s) do no damage; 10"),
                 f("damage_max", Ty::Num, "the most one impact can do; 0 = no limit"),
+                f("crash", Ty::Num, "damage per (m/s)^2 of an impact that no shield cushions, shared by the two masses; also breaks systems; 0"),
                 f(
                     "shields",
                     Ty::Qty(Unit::Fraction),

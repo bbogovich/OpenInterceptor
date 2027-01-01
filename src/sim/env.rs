@@ -8,7 +8,7 @@
 //! | **Drag** | `a = −k·ρ·|v|·v`, with `k = acceleration / atmosphere_max_speed²` | Thrust balances drag at `atmosphere_max_speed` (in air of density 1); without thrust a craft slows down |
 //! | **Gravity** | `gravity` along −Y, except for hovering craft with working engines | A craft must hold altitude with lift or thrust; one without power falls and crashes |
 //! | **Lift** | `g · ρ · (forward speed / lift)²`, along the craft's up, capped at 2g | At the `lift` speed the wings carry the weight; bank to turn |
-//! | **Ground** | the terrain's height under the craft | A gentle touch lands; a hard one crashes (damage) |
+//! | **Ground** | the terrain's height under the craft | A gentle touch lands; a hard one crashes (damage). A wreck comes down as it likes, and lies still once it is slow |
 //! | **Ceiling** | climbing above it | The craft leaves the battle, as by hyperspace |
 //!
 //! Craft in Simple physics (R-FLT-013) keep their arcade handling: their velocity is set
@@ -79,6 +79,11 @@ impl World {
     }
 }
 
+/// Slower than this (m/s) nothing is hurt, and a craft comes to rest.
+pub const REST_SPEED: f32 = 4.0;
+/// How much of its speed along the ground tells when a craft that nobody flies hits it.
+const SCRAPE: f32 = 0.4;
+
 /// The atmospheric forces on one craft for `dt` seconds (drag, gravity, lift).
 pub fn air(ship: &mut Ship, class: &ShipClass, env: &Env, dt: f32) {
     if env.physics != Physics::Atmosphere || class.max_speed <= 0.0 {
@@ -98,7 +103,7 @@ pub fn air(ship: &mut Ship, class: &ShipClass, env: &Env, dt: f32) {
         let forward = ship.velocity.dot(ship.forward()).max(0.0);
         lift = (env.gravity * rho * (forward / class.lift).powi(2)).min(2.0 * env.gravity);
     }
-    if ship.simple_physics {
+    if ship.simple_physics && !ship.adrift {
         // What carries it: the wings, and the engines as far as they push upwards.
         let push =
             class.acceleration * ship.accel_factor * ship.thrust_factor() * ship.throttle * ship.forward().y.max(0.0);
@@ -115,7 +120,10 @@ pub fn air(ship: &mut Ship, class: &ShipClass, env: &Env, dt: f32) {
 
 /// Ground contact and the ceiling, after the craft have moved. A craft below the ground
 /// is put back on it; coming down faster than [`LANDING_SPEED`] (or not upright) is a
-/// crash, with damage growing with the impact speed. A craft above the ceiling leaves.
+/// crash, with damage growing with the square of the impact speed. A craft that nobody flies
+/// ([`Ship::adrift`]) has no wheels to put down: it is hurt by any knock above [`REST_SPEED`],
+/// whichever way up, also by what it loses scraping along; slower than that it comes to rest.
+/// A craft above the ceiling leaves.
 pub fn ground_and_ceiling(w: &mut World) {
     if w.env.physics != Physics::Atmosphere {
         return;
@@ -145,9 +153,20 @@ pub fn ground_and_ceiling(w: &mut World) {
         s.position.y = h + clearance;
         let into = -s.velocity.dot(n);
         if into > 0.0 {
-            let upright = s.up().dot(n) > 0.7;
-            if into > hardest || !upright {
-                crashes.push((i, into));
+            let slide = (s.velocity + n * into).length();
+            let (crash, force) = match s.adrift {
+                // (Gravity alone brings it "into" the ground a little in every tick: without a
+                // least speed it would crash sixty times a second, as long as it lay there.)
+                true => (into.max(slide * SCRAPE) > REST_SPEED, into.hypot(slide * SCRAPE)),
+                false => (into > hardest || (s.up().dot(n) <= 0.7 && into > REST_SPEED), into),
+            };
+            if crash {
+                crashes.push((i, force));
+                if s.adrift {
+                    // It goes over and over.
+                    let over = n.cross(s.velocity).normalize_or_zero() * (force / clearance.max(1.0)).min(5.0);
+                    s.angular_velocity = s.rotation.conjugate() * over;
+                }
                 // Bounce off, losing most of the speed.
                 s.velocity += n * into * 1.3;
                 s.velocity *= 0.5;
@@ -156,6 +175,9 @@ pub fn ground_and_ceiling(w: &mut World) {
                 // Landed: no more motion into the ground, and the ground slows a slide.
                 s.velocity += n * into;
                 s.velocity *= 0.97;
+                if s.adrift {
+                    s.angular_velocity *= 0.9;
+                }
                 (s.fall, s.fall_applied) = (0.0, 0.0);
             }
         }
@@ -163,8 +185,10 @@ pub fn ground_and_ceiling(w: &mut World) {
     for (i, speed) in crashes {
         let id = w.id_of(i);
         let at = w.ships[i].position;
-        w.events.push(SimEvent::Collision { ship: id, position: at });
+        super::combat::heard(w, id, speed, at);
+        let before = w.ships[i].hull;
         super::combat::apply_damage(w, id, speed * speed * 0.5, at);
+        super::combat::batter(w, id, before);
     }
     for i in leaving {
         let id = w.id_of(i);
@@ -335,5 +359,48 @@ mod tests {
         assert!(w.events.iter().any(|e| matches!(e, SimEvent::Collision { .. })));
         assert!(w.get(leaver).is_none() && w.ships[leaver.index as usize].departed, "left above the ceiling");
         assert_eq!(w.ground_height(0.0, 0.0), Some(100.0));
+    }
+
+    /// A disabled craft let go at `v`, `height` m over the ground: how often it was heard to hit,
+    /// and what is left of it after `seconds`.
+    fn wreck(v: Vec3, height: f32, seconds: f32) -> (usize, World, crate::sim::ShipId) {
+        let mut w = world();
+        let r = Arc::make_mut(&mut w.rules);
+        r.flight.disabled = Some(Default::default());
+        r.flight.collision.crash = 0.25;
+        w.env = atmosphere(0.0);
+        let f = w.rules.ship_id("fighter").unwrap();
+        let id = w.spawn(f, FactionId(0), "w", Vec3::new(0.0, 900.0, 0.0), Quat::from_rotation_z(3.0), Pilot::External);
+        let s = w.get_mut(id).unwrap();
+        s.position.y = height;
+        (s.velocity, s.yielded, s.shield_fore, s.shield_aft) = (v, true, 0.0, 0.0);
+        let mut hits = 0;
+        for _ in 0..(seconds / TICK) as usize {
+            w.step();
+            hits += w.events.iter().filter(|e| matches!(e, SimEvent::Collision { .. })).count();
+        }
+        (hits, w, id)
+    }
+
+    #[test]
+    fn a_wreck_that_comes_down_slowly_is_hurt_and_lies_still() {
+        // (Two metres down: some 6 m/s, upside down.)
+        let (hits, w, id) = wreck(Vec3::new(3.0, 0.0, 0.0), 5.0, 20.0);
+        let s = w.get(id).expect("it survives");
+        assert!((1..=4).contains(&hits), "no hammering: {hits} impacts");
+        assert!(
+            s.velocity.length() < 1.0 && s.angular_velocity.length() < 0.1,
+            "{} {}",
+            s.velocity,
+            s.angular_velocity
+        );
+    }
+
+    #[test]
+    fn a_wreck_that_comes_down_fast_is_destroyed() {
+        for v in [Vec3::new(0.0, -90.0, 0.0), Vec3::new(0.0, -10.0, -250.0)] {
+            let (_, w, id) = wreck(v, 60.0, 20.0);
+            assert!(w.get(id).is_none(), "{v}");
+        }
     }
 }
