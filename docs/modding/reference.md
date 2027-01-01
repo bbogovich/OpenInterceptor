@@ -1249,6 +1249,7 @@ Schema: `schemas/text.schema.json`. Guide: [Text and translation](text.md).
 | `player_position` | 3 numbers | 0, 0, 0 | Metres. |
 | `player_rotation` | 3 numbers | 0, 0, 0 | Yaw, pitch, roll in degrees (positive yaw turns left). |
 | `player_hull` | Share | 100% | The hull the player's craft has left at the start. *App 0.22.157.* |
+| `player_faults` | Instrument: `failing` or `broken` | none | Instruments out of order at the start ([Cockpits](cockpits.md#cockpit-faults)). |
 | `sun` | 3 numbers | −0.4, 0.5, −0.8 | Direction *towards* the sun. |
 | `starfield_seed` | number | 1 | Background stars; the same seed gives the same sky. |
 | `music` | asset | none | Read but not played yet (Stage 5). |

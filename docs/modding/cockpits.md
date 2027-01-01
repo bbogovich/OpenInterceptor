@@ -376,4 +376,45 @@ next battle and goes when the craft is repaired. An instrument that is not named
 messages should always show). Without pictures the engine draws the cracks; `art.broken.<instrument>` gives one picture per
 step, and `art.static` the interference on the radar scopes.
 
-To see it, start the scenario `cockpit-damage`, or give any scenario [`player_hull`](scenarios.md).
+### Instruments that fail when a system is struck {#cockpit-faults}
+
+*X-COM: Interceptor* does it another way (app 0.22.159): an instrument suffers when a **system** of the craft is struck. The first
+time it *fails*: needles run wild, scopes show noise, the centre screen can only be read now and then. The second time it is
+*broken* for the rest of the battle. A pack may use this, `breaks`, or both.
+
+```yaml
+flight:
+  cockpit_faults:
+    rules:
+      - {on: engines, chance: 25%, one_of: {speed: 1}}
+      - {on: engines, destroyed: yes, one_of: {speed: 1}, smash: yes}
+      - {on: any, chance: 50%, one_of: {mfd: 1, gauge1: 1, none: 6}}
+    mends: {speed: engines}
+```
+
+| Key of a rule | Default | Meaning |
+|---|---|---|
+| `on` | `any` | A kind of [system](reference.md#systems), `special` (any but the five every craft has), or `any`: every blow that reaches the systems, whatever it finds. |
+| `destroyed` | `no` | `no`: strikes that leave the system standing; `yes`: the one that destroys it; `both`. |
+| `above` | none | Only while more than this share of the system is left. |
+| `crosses` | none | Only the strike that takes it down past this share. |
+| `chance` | 100% | How likely the rule is to do something. |
+| `one_of` | required | Instruments with weights; one is drawn. `none` spares them all. |
+| `smash` | `no` | Broken at once. |
+
+`mends` names the system whose **full** repair ends an instrument's interference. What is broken stays broken.
+
+| Key of `art` | Meaning |
+|---|---|
+| `failing.<instrument>` | Its noise, for the scopes and the `mfd` (there the picture is laid side by side inside the outline of `screen.image`). |
+| `smashed.<instrument>` | How it looks broken: the frames once through at `rate`, then the last one; with `random: yes` one of them for good. |
+| `shields.struck.<part>` | Two pictures with which `shields_fore`, `shields_aft`, `armor_fore`, `armor_aft` or `hull` flashes when it is hit. |
+
+`at: [x, y]` puts a picture's top left corner somewhere on the cockpit picture; without it, it is centred on its instrument.
+Instruments without pictures get drawn interference and cracks. `lamp1` to `lamp4` are rectangles for lamps that are painted on
+the dashboard: nothing is drawn there until one breaks. The X-COM scenario `cockpit-damage` shows it, with
+[`player_faults`](scenarios.md).
+
+### Try it
+
+For the wear by the hull, start the `default` scenario `cockpit-damage`, or give any scenario [`player_hull`](scenarios.md).

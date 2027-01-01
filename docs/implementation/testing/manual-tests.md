@@ -4908,7 +4908,7 @@ Replaced by MT-6-167: since app 0.22.115 fuel, not a number of systems, decides.
 | **Scenario** | `--mission strange_ring`, Cadet and Ranger |
 | **Preconditions** | A Meteor or Comet with two wingmen. |
 | **Steps** | Fly to a research ship. Hurt it without destroying it. Do the same to the second and the third, then stop all three. |
-| **Expected** | Robots come from beside the ship, and mines close to it fire. Saucers come when the first ship is below 90 % of its hull, two frigates after the second, the carrier after the third, in that order. The mission is won only once all three ships are out of action. |
+| **Expected** | Robots come from beside the ship, and mines close to it fire. Saucers come when the first ship is below 90 % of its hull, two frigates after the second, the carrier after the third, in that order. A fourth research ship comes with the carrier and stays near her, and a wingman says so. The mission is won only once all four ships are out of action. |
 
 ### MT-6-319 — A corporation that refuses to sell
 
@@ -5043,6 +5043,15 @@ Replaced by MT-6-167: since app 0.22.115 fuel, not a number of systems, decides.
 | **Preconditions** | Cockpit view. |
 | **Steps** | 1. Look at the instruments. 2. Lose more hull. 3. In a campaign, fly the same craft again before and after its repair. |
 | **Expected** | Screens are cracked but can be read; one dial is dark. More go dark one after another, the forward radar last. Messages always show. The damage is there again in the next battle and gone after the repair. |
+
+### MT-6-352 — X-COM's own cockpit damage
+
+| | |
+|---|---|
+| **Scenario** | Campaign `interceptor`: `cockpit-damage`, with each of the three craft; then `systems-trial` |
+| **Preconditions** | The original's data; cockpit view. |
+| **Steps** | 1. Look at each cockpit in the first scenario. 2. In the second, let the enemies hit you until systems are damaged. |
+| **Expected** | 1: smashed instruments lie exactly over the painted ones; the speedometer's needle and one dial run wild; the centre screen can be read now and then. 2: the part of the ship display that is hit flashes; instruments fail as systems are struck, and those of the engine, the shields and the sensors recover when that system is repaired. |
 
 ### MT-6-332 — The pirates get better
 

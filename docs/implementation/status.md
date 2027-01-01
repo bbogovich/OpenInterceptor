@@ -1304,7 +1304,8 @@ battles are not yet tried by hand (MT-6-319 to 323).
 
 **Hits you notice** (app 0.22.157): a hit shakes the view, puts static on the instruments and lights the edge it came from; as the
 hull gives way the instruments crack and go dark (`hud/trauma.rs`, `flight.hit_feedback`, `cockpits.<id>.breaks`, scenario
-`cockpit-damage`). Not yet: the original's own damage pictures in the X-COM cockpits.
+`cockpit-damage`). In the X-COM cockpits instruments fail when a system is struck, by the original's own rules and with its
+own pictures (app 0.22.159; `hud/faults.rs`, `flight.cockpit_faults`, scenario `cockpit-damage` of that campaign).
 
 **Workshops that do not stand still** (app 0.22.156): with `trade.supply_from_earth` a job's missing parts come from Earth when no
 company has them in stock; before, one factory wound all ray emitters, three in six days. An emitter's recipe takes one day

@@ -15,6 +15,7 @@ type and default: [Mod file reference › scenario files](reference.md#scenario-
 | `player` | A ship class id, or `choose` (default) to let the launcher pick among playable classes. |
 | `player_position`, `player_rotation` | Metres; yaw, pitch, roll in degrees (positive yaw turns left). |
 | `player_hull` | The hull the player's craft has left at the start, e.g. `42%` (default all of it). |
+| `player_faults` | Instruments out of order at the start, e.g. `{speed: failing, mfd: broken}` (app 0.22.159): to see a cockpit's [failing and broken instruments](cockpits.md#cockpit-faults). |
 | `sun` | Direction *towards* the sun. |
 | `starfield_seed` | The same seed always gives the same sky. |
 | `music` | Read but not played yet (Stage 5). |
