@@ -724,6 +724,17 @@ message and a page in the Archive (*Powers of the void*).
 | Marshal saucer | Rockets from far off, two death rays, a heavy screen. | Keep something back to dodge with. One draws it, the others go behind: it is unarmed there. |
 | Screened sentinel | The robot, with a screen. Stays on your tail. | It never dodges. Make it overshoot. |
 
+*App 0.22.162.* The pirates' old craft never go away altogether: about three in ten of them still come in a **Screamer** or a
+**Patchwork**, however good you have become. Their big ones now turn up in ordinary raids as well:
+
+| Craft | What it does | What to do |
+|---|---|---|
+| Charabanc | Comes to a raided site, loads for forty seconds and leaves. Slow, with a thick hull. | You have about a minute. Stopped and not blown up, it is worth more. |
+| Landlady | Sometimes comes for your clippers with the second squadron: alongside, forty seconds, and away. No guns, strong shields. | Start on it as soon as it arrives. |
+| Doorbell | Boards research ships and flies off with them. | Shoot at it before it docks, not after. |
+
+Each of them has a page in the Archive once you have met it.
+
 ### Raiders on their way
 
 *App 0.22.103, default campaign.* An attack on a facility, a construction site, a convoy, a survey ship or a colony

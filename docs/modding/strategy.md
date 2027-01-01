@@ -714,6 +714,7 @@ escalation:
 | `scale` | 1 | Multiplies the sum of all these, for example by difficulty level. |
 | `easy` | see below | How the last battles with it went. Added after `scale`. |
 | `more` | none | Reinforcements: up to rating `from` (0) nobody; then `each` craft for a point, at the `most` so many (1), in the largest band of a battle whose classes have `better:`. A fraction is the chance of one more. |
+| `keeps` | 0 % | App 0.22.162: the share of its pilots who keep their usual craft at any rating. Where the chances in `better:` come to more than the rest, the better craft share that much between them. `default`: 30 % for the pirates. |
 | `most` | 12 | The highest rating. |
 
 `easy`: a victory in which no craft was lost and the squadron kept at least `hull` (80 %) of its hulls on average adds `win` (1). So

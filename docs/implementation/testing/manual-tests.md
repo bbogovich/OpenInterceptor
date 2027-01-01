@@ -5259,3 +5259,12 @@ Replaced by MT-6-167: since app 0.22.115 fuel, not a number of systems, decides.
 | **Preconditions** | A copy of a late save; Ctrl+D, `gateway`, *Fire now*, and fly, lose or decline the battle. |
 | **Steps** | 1. Look at the old Gateway system on the map and in the Archive. 2. Open *Market > Buy*. 3. Order a rocket in a workshop. 4. Race on for two months. 5. Save and load. |
 | **Expected** | 1: *Gateway Wreck*, no gate; a page *The Fall of Gateway* in place of the station's. 2: nothing is offered from Earth; what no company has reads UNAVAILABLE. 3: parts come from the region or the job waits. 4: Meridian and Faraday have factories here, somebody digs dilithium, and everything is on sale again from time to time; no colony ship comes; the Senate pays less. 5: all as before. |
+
+### MT-6-390 — The pirates' craft
+
+| | |
+|---|---|
+| **Scenario** | Campaign `default`; `--mission pirate_siege`, `--mission pirate_ambush`, `--mission voyage_pirates` |
+| **Preconditions** | None |
+| **Steps** | 1. In each battle look at the pirates from close by, with the target view on. 2. In `pirate_siege` let the Charabanc dock and leave. 3. Fly it again and shoot the Charabanc down. 4. In `pirate_ambush` (fly it again if no Landlady comes) stop the Landlady. 5. After a pirate battle in a campaign open the Archive. |
+| **Expected** | 1: the Patchwork is made of plates of several colours with a red fin; the Landlady is a hauler in flames with a chromed drill; the radar names them. 2: the radio tells of both, and the battle ends once all pirates are gone. 3, 4: won, and nothing was taken. 5: a page for each craft met. |

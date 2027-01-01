@@ -1321,6 +1321,10 @@ instead of flying at the hull's top speed. Unit-tested; MT-6-328, 329 by hand. X
 alike, by [their players' accounts](https://www.gog.com/forum/star_wars_tie_fighter_special_edition/protips_for_the_confused_normal_recharge_speed_no_recharge)
 (read 2026-12-31): recharging guns and shields faster lowers the top speed.
 
+**The pirates' own craft** (app 0.22.162): the Patchwork and the Landlady have models of their own (`tools/default_assets/models.py`), all
+the Black Comet's craft go by the names on their hulls, with Archive pages. A Charabanc comes to `pirate_siege`, sometimes a Landlady to
+`pirate_ambush`. `escalation.<faction>.keeps` holds back a share of pilots in the usual craft. `interceptor` is unchanged.
+
 **The Battle of Gateway** (app 0.22.161): chapter 15 of `default`, between the test beam and the finale. A Dominion fleet and the humming
 ring, now a superweapon, fall on Gateway Station; the station cannot be saved, its shuttles and the Guard's honour can. New for every
 pack: a class's `superweapon:` (`content/superweapon.rs`, `sim/superweapon.rs`, `render/superweapon.rs`), a role's `superweapon:` and
