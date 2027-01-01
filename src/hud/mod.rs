@@ -156,6 +156,8 @@ pub struct PowerReadout {
     /// Steps in use and available.
     pub used: u32,
     pub budget: u32,
+    /// The share of the power that drives the engines, where they fly on what is left.
+    pub engines: Option<f32>,
     pub balance: ShieldBalance,
     /// Fore and aft shields as fractions of their (balanced) capacity.
     pub fore: f32,
@@ -196,6 +198,8 @@ pub fn power_readout(rules: &Ruleset, ship: &Ship) -> PowerReadout {
         levels: rules.power.levels(),
         used: systems::power_used(ship, rules),
         budget: rules.power.budget as u32,
+        engines: (rules.power.engines.is_some() || rules.flight.drive.is_some())
+            .then(|| systems::engine_share(ship, rules)),
         balance: ship.power.balance,
         fore: frac(ship.shield_fore, cap_f),
         aft: frac(ship.shield_aft, cap_a),
@@ -352,11 +356,13 @@ pub fn mfd_lines(world: &World, player: ShipId, page: MfdPage, nav: Option<(&str
                 armor_text(rules, me),
                 format!("ENERGY {:.0}/{:.0}", me.energy, c.energy),
                 format!(
-                    "BEAM {} SHLD {} PWR {}/{}",
+                    "BEAM {} SHLD {} {}",
                     PowerRules::letter(p.beam),
                     PowerRules::letter(p.shield),
-                    p.used,
-                    p.budget
+                    match p.engines {
+                        Some(e) => format!("ENG {:.0}%", e * 100.0),
+                        None => format!("PWR {}/{}", p.used, p.budget),
+                    }
                 ),
             ]
         }

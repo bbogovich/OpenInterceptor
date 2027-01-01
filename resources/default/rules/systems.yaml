@@ -28,19 +28,19 @@ systems:
   tractor:
     name: "@system.tractor.name"
     hit_points: 200
-    power: 1                 # the one step a craft has free (power.budget)
+    power: 2                 # steps of the power plant (power.budget), out of the engines' share
     range: 300
     strength: 70
   cloak:
     name: "@system.cloak.name"
     hit_points: 100
-    power: 3
+    power: 6                 # half of all there is: nobody unseen is in a hurry
     range: 350
     strength: 30
   ecm:
     name: "@system.ecm.name"
     hit_points: 80
-    power: 1
+    power: 2
     range: 300
     strength: 12
   damage_control:
@@ -48,13 +48,17 @@ systems:
     hit_points: 120
     repair_rate: 4
 
-# Five charge settings, A (off) to E (full). Rockets start at C/C with one step free, for more
-# rays, more shield or the ECM. Both draw on the same energy: a shield point costs
-# shield_energy of it, and the rays pay per shot.
+# One power plant feeds everything: twelve steps, of which the rays and the shields take up to
+# four each (settings A, none, to E), a switched-on system its own `power`, and the engines all
+# that is left. Rockets start at C/C, eight steps for the engines: then a craft flies as its class
+# says. Each step more or less is worth 7.5 % of the top speed and 12.5 % of the acceleration.
+# Rays and shields also draw on the same energy: a shield point costs shield_energy of it, and
+# the rays pay per shot.
 power:
   beam_recharge: [0, 0.4, 0.6, 0.8, 1]
   shield_recharge: [0, 0.25, 0.5, 0.75, 1]
-  budget: 5
+  budget: 12
+  engines: {rated: 8, speed: 60%, thrust: 100%, least: 25%}
   start_beam: 2
   start_shield: 2
   balance_shift: 0.5

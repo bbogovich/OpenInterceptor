@@ -312,7 +312,7 @@ pub(super) fn next_random(state: &mut u64) -> f32 {
 pub fn top_speed(w: &World, ship: &Ship) -> f32 {
     match &w.rules.flight.drive {
         Some(d) if ship.drive_factor > 0.0 => ship.drive_factor / d.drag.max(1e-3),
-        _ => w.rules.ship(ship.class).max_speed,
+        _ => super::flight::top_speed(ship, w.rules.ship(ship.class)),
     }
 }
 

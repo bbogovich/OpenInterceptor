@@ -27,8 +27,6 @@ pub fn gauge_values(rules: &Ruleset, ship: &Ship, meanings: [GaugeValue; 4]) -> 
 fn gauge_value(rules: &Ruleset, ship: &Ship, meaning: GaugeValue) -> f32 {
     let c = rules.ship(ship.class);
     let top_level = f32::from(rules.power.levels().saturating_sub(1));
-    let budget = f32::from(rules.power.budget);
-    let settings = f32::from(ship.power.beam) + f32::from(ship.power.shield);
     match meaning {
         GaugeValue::Speed => share(ship.forward_speed().abs(), c.max_speed + rules.flight.afterburner_boost),
         GaugeValue::Energy => share(ship.energy, c.energy),
@@ -36,8 +34,12 @@ fn gauge_value(rules: &Ruleset, ship: &Ship, meaning: GaugeValue) -> f32 {
         GaugeValue::Hull => share(ship.hull, c.hull),
         GaugeValue::BeamPower => share(f32::from(ship.power.beam), top_level),
         GaugeValue::ShieldPower => share(f32::from(ship.power.shield), top_level),
-        GaugeValue::SystemPower => share(budget - settings, budget),
-        GaugeValue::EnginePower => share(budget - crate::sim::systems::power_used(ship, rules) as f32, budget),
+        // What the two settings leave for special systems, and what those then leave for the
+        // engines (the original's manual, p. 93), as shares of the whole power plant.
+        GaugeValue::SystemPower => {
+            crate::sim::systems::share_left(u32::from(ship.power.beam) + u32::from(ship.power.shield), rules)
+        }
+        GaugeValue::EnginePower => crate::sim::systems::engine_share(ship, rules),
     }
 }
 
@@ -261,6 +263,30 @@ mod tests {
         let me = w.spawn(f, FactionId(0), "me", Vec3::ZERO, Quat::IDENTITY, Pilot::External);
         let foe = w.spawn(r, FactionId(1), "foe", Vec3::new(0.0, 0.0, -500.0), Quat::IDENTITY, Pilot::External);
         (w, me, foe)
+    }
+
+    #[test]
+    fn the_power_dials_use_their_whole_scale_under_the_originals_engines() {
+        use GaugeValue::*;
+        let (mut w, me, _) = pair();
+        let mut rules = (*w.rules).clone();
+        // Twelve steps are the whole power, as in the original, however large the budget is.
+        rules.power.budget = 20;
+        rules.flight.drive = Some(crate::content::rules::Drive {
+            drag: 2.0,
+            thrust_scale: 1.0,
+            power_cost: 1.0 / 12.0,
+            reverse: 0.5,
+            afterburner: 0.5,
+            shield_mass: 0.0,
+            ai_speed_range: [100.0, 500.0],
+        });
+        let s = w.get_mut(me).unwrap();
+        for (level, left) in [(0, 1.0), (2, 2.0 / 3.0), (4, 1.0 / 3.0)] {
+            (s.power.beam, s.power.shield) = (level, level);
+            let v = gauge_values(&rules, s, [BeamPower, ShieldPower, SystemPower, EnginePower]);
+            assert!((v[2] - left).abs() < 1e-5 && (v[3] - left).abs() < 1e-5, "{level}: {v:?}");
+        }
     }
 
     #[test]

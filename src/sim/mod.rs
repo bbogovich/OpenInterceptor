@@ -441,6 +441,10 @@ pub struct Ship {
     /// (`flight.drive`; refreshed every tick by [`flight::update_drive`]).
     pub mass: f32,
     pub engine_power: f32,
+    /// Top speed and acceleration as shares of the class's, from the power left for the
+    /// engines (`power.engines`; [`flight::update_engines`]); 1 without that rule.
+    pub speed_factor: f32,
+    pub accel_factor: f32,
     /// The AI drive factor S this ship rolled (`flight.drive` and the class's
     /// `ai_speed`); 0 when it has none.
     pub drive_factor: f32,
@@ -1230,6 +1234,8 @@ impl World {
             drive_factor: 0.0,
             mass: c.mass,
             engine_power: 1.0,
+            speed_factor: 1.0,
+            accel_factor: 1.0,
             energy: c.energy,
             controls: Controls::default(),
             pilot,
@@ -1533,6 +1539,7 @@ impl World {
             let ship = &mut self.ships[id.index as usize];
             env::air(ship, rules.ship(ship.class), &self.env, TICK);
             flight::update_drive(ship, &rules);
+            flight::update_engines(ship, &rules);
             flight::step(ship, rules.ship(ship.class), &rules.flight, TICK);
             // The arena edge: ships are halted against it (an environment may set it).
             let arena = self.env.arena.unwrap_or(rules.flight.arena_radius);

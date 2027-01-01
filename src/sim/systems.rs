@@ -43,6 +43,22 @@ pub fn power_used(ship: &Ship, rules: &Ruleset) -> u32 {
     ship.power.beam as u32 + ship.power.shield as u32 + switched_power(ship, rules)
 }
 
+/// The share of the ship's power that drives its engines, 0..1: what the two settings and
+/// switched-on systems leave. With `flight.drive` (the original's motion) it is that model's
+/// figure, else the free part of the budget.
+pub fn engine_share(ship: &Ship, rules: &Ruleset) -> f32 {
+    share_left(power_used(ship, rules), rules)
+}
+
+/// The share of the power that `used` steps leave.
+pub fn share_left(used: u32, rules: &Ruleset) -> f32 {
+    let each = match &rules.flight.drive {
+        Some(d) => d.power_cost,
+        None => 1.0 / f32::from(rules.power.budget.max(1)),
+    };
+    (1.0 - each * used as f32).clamp(0.0, 1.0)
+}
+
 /// Raises `which` by one level. If that goes over the budget the *other* setting is
 /// lowered as far as needed. Returns false, leaving `power` unchanged, when the setting
 /// is already at the top or the budget cannot be met (`switched` = steps used by
@@ -116,14 +132,16 @@ pub fn shield_caps(shields: f32, balance: ShieldBalance, shift: f32) -> (f32, f3
     (shields * (1.0 + b), shields * (1.0 - b))
 }
 
-/// The power settings as the pilot's message line shows them.
-pub fn power_message(p: &Power, rules: &PowerRules) -> String {
+/// The power settings as the pilot's message line shows them; `engines` is the share of the
+/// power left for them, where they live on it.
+pub fn power_message(p: &Power, rules: &PowerRules, engines: Option<f32>) -> String {
     let pct = |table: &[f32], level: u8| {
         let max = table.iter().cloned().fold(0.0f32, f32::max).max(1e-6);
         (table.get(level as usize).copied().unwrap_or(0.0) / max * 100.0).round()
     };
+    let engines = engines.map(|e| format!("  ENGINES {:.0}%", e * 100.0)).unwrap_or_default();
     format!(
-        "BEAMS {} {:.0}%  SHIELDS {} {:.0}%",
+        "BEAMS {} {:.0}%  SHIELDS {} {:.0}%{engines}",
         PowerRules::letter(p.beam),
         pct(&rules.beam_recharge, p.beam),
         PowerRules::letter(p.shield),
@@ -188,7 +206,9 @@ pub fn handle_requests(w: &mut World) {
             }
         }
         if changed {
-            messages.push(power_message(&s.power, p));
+            // The engines' share matters to the pilot only where they fly on it.
+            let engines = p.engines.is_some() || rules.flight.drive.is_some();
+            messages.push(power_message(&s.power, p, engines.then(|| engine_share(s, &rules))));
         }
         if let Some(b) = r.set_balance.filter(|b| *b != s.power.balance) {
             s.power.balance = b;

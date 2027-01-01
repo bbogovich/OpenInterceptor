@@ -79,7 +79,8 @@ fn balance_caps_and_message() {
     assert_eq!(shield_caps(100.0, ShieldBalance::Aft, 0.5), (50.0, 150.0));
     let r = PowerRules { beam_recharge: vec![0.0, 7.0, 10.0, 15.0, 22.0], ..PowerRules::default() };
     let p = Power { beam: 2, shield: 4, balance: ShieldBalance::Equal };
-    assert_eq!(power_message(&p, &r), "BEAMS C 45%  SHIELDS E 100%");
+    assert_eq!(power_message(&p, &r, None), "BEAMS C 45%  SHIELDS E 100%");
+    assert_eq!(power_message(&p, &r, Some(0.5)), "BEAMS C 45%  SHIELDS E 100%  ENGINES 50%");
 }
 
 fn fighter(w: &mut World) -> ShipId {

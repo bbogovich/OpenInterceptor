@@ -367,6 +367,36 @@ pub struct PowerRules {
     /// The pool's recharge at the top beam level, per second, for classes without
     /// `energy_recharge`.
     pub energy_recharge: f32,
+    /// What the steps nobody uses do for the engines (`engines:`); `None`: nothing.
+    pub engines: Option<EnginePower>,
+}
+
+/// The engines' share of the power (`power.engines`): they get every step of the budget that
+/// the beams, the shields and switched-on systems leave. A class's own `max_speed` and
+/// `acceleration` hold when that is `rated` steps; more make it faster, fewer slower.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct EnginePower {
+    /// Steps left over at which a craft flies as its class says.
+    pub rated: f32,
+    /// How much of the change in power the top speed follows (0 = not at all, 1 = all of it).
+    pub speed: f32,
+    /// The same for the acceleration.
+    pub thrust: f32,
+    /// The least either ever falls to, as a share of the class's figure.
+    pub least: f32,
+    /// Whether it holds for computer pilots too. The original's flew at their own pace
+    /// whatever they switched on, and that is the default.
+    pub ai: bool,
+}
+
+impl EnginePower {
+    /// (top speed, acceleration) as shares of the class's, with `left` steps for the engines.
+    pub fn factors(&self, left: f32) -> (f32, f32) {
+        // 1 at the rated power, 1.5 with half as much again, 0 with nothing left.
+        let power = left / self.rated;
+        let follow = |by: f32| (1.0 + (power - 1.0) * by).max(self.least);
+        (follow(self.speed), follow(self.thrust))
+    }
 }
 
 /// What the shield balance setting does (`power.balance`).
@@ -395,6 +425,7 @@ impl Default for PowerRules {
             energy_recharge: 40.0,
             recharge_while_burning: false,
             shield_energy: 0.0,
+            engines: None,
         }
     }
 }
@@ -428,6 +459,25 @@ impl PowerRules {
         }
         let top = beam_recharge.len() as f32 - 1.0;
         let step = |key: &str, default: u8| g.num(key).map(|v| v.clamp(0.0, top) as u8).unwrap_or(default);
+        let engines = match g.node("engines").map(Get) {
+            None => None,
+            Some(e) => {
+                let rated = e
+                    .num("rated")
+                    .ok_or("engines: needs rated, the steps left at which craft fly as their class says")?;
+                if rated <= 0.0 {
+                    return Err("engines.rated: must be more than 0".into());
+                }
+                let part = |key: &str, default: f32| e.qty(key, Unit::Fraction).unwrap_or(default).clamp(0.0, 1.0);
+                Some(EnginePower {
+                    rated,
+                    speed: part("speed", 1.0),
+                    thrust: part("thrust", 1.0),
+                    least: part("least", 0.25),
+                    ai: e.bool("ai").unwrap_or(false),
+                })
+            }
+        };
         Ok(PowerRules {
             budget: g.num("budget").map(|v| v.clamp(0.0, 255.0) as u8).unwrap_or(d.budget),
             start_beam: step("start_beam", d.start_beam.min(top as u8)),
@@ -442,6 +492,7 @@ impl PowerRules {
             energy_recharge: g.num("energy_recharge").unwrap_or(d.energy_recharge).max(0.0),
             recharge_while_burning: g.bool("recharge_while_burning").unwrap_or(false),
             shield_energy: g.num("shield_energy").unwrap_or(d.shield_energy).max(0.0),
+            engines,
             beam_recharge,
             shield_recharge,
         })

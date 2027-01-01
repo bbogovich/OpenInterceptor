@@ -1649,6 +1649,17 @@ fn power() -> Ty {
         f("beam_recharge", Ty::List(Box::new(Ty::Num)), "per level A, B, …: fraction of the ship's energy_recharge"),
         f("shield_recharge", Ty::List(Box::new(Ty::Num)), "per level: fraction of the ship's shield_recharge"),
         f("budget", Ty::Num, "power steps shared by both settings and switched-on systems"),
+        f(
+            "engines",
+            Ty::Def(vec![
+                f("rated", Ty::Num, "steps left for the engines at which craft fly as their class says"),
+                f("speed", Ty::Qty(Unit::Fraction), "how much of a change in engine power the top speed follows"),
+                f("thrust", Ty::Qty(Unit::Fraction), "how much of it the acceleration follows"),
+                f("least", Ty::Qty(Unit::Fraction), "the least either falls to, as a share of the class's"),
+                f("ai", Ty::Bool, "whether it holds for computer pilots too (default no)"),
+            ]),
+            "what the beams, shields and systems leave drives the engines",
+        ),
         f("start_beam", Ty::Num, "starting beam level (0 = A)"),
         f("start_shield", Ty::Num, "starting shield level"),
         f("balance_shift", Ty::Qty(Unit::Fraction), "with balance: shift, how much shield balance shifts capacity"),

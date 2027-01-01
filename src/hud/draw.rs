@@ -855,15 +855,17 @@ fn draw_target_screen(f: &HudFrame, me: &crate::sim::Ship, r: [f32; 4]) {
     text(&distance, right - distance_w, y, size, HUD_GREEN);
 }
 
-/// The `power` instrument: two level columns (beams, shields) with the budget, and the
-/// fore/aft shield bars with the balance marker.
+/// The `power` instrument: two level columns (beams, shields), a bar with what is left for the
+/// engines where they fly on it (else the budget), and the fore/aft shield bars with the
+/// balance marker.
 fn draw_power(f: &HudFrame, me: &crate::sim::Ship, r: [f32; 4]) {
     let p = power_readout(&f.world.rules, me);
     if is_strip(r) {
         let line = format!(
-            "B-{} S-{}  F{:.0} A{:.0}",
+            "B-{} S-{}{}  F{:.0} A{:.0}",
             PowerRules::letter(p.beam),
             PowerRules::letter(p.shield),
+            p.engines.map(|e| format!(" E{:.0}%", e * 100.0)).unwrap_or_default(),
             p.fore * 100.0,
             p.aft * 100.0
         );
@@ -871,7 +873,9 @@ fn draw_power(f: &HudFrame, me: &crate::sim::Ship, r: [f32; 4]) {
         strip_text(f, r, &line, if low { RED } else { HUD_GREEN });
         return;
     }
-    let col_w = r[2] / 4.0;
+    // The engines' bar takes a column of its own, between the settings and the shields.
+    let shields_at = if p.engines.is_some() { 3 } else { 2 };
+    let col_w = r[2] / (shields_at + 2) as f32;
     let size = legible(fit_size(&["B-E"], 1, col_w * 0.95, r[3] * 0.2, 16.0 * f.text_scale), f);
     let label_h = size * 1.1;
     let bar_top = r[1] + label_h;
@@ -897,15 +901,22 @@ fn draw_power(f: &HudFrame, me: &crate::sim::Ship, r: [f32; 4]) {
             .into_iter()
             .enumerate()
     {
-        let x = r[0] + col_w * (2 + k) as f32 + col_w * 0.25;
+        let x = r[0] + col_w * (shields_at + k) as f32 + col_w * 0.25;
         let w = col_w * 0.5;
         draw_rectangle_lines(x, bar_top, w, bar_h, f.text_scale, HUD_DIM);
         let c = if v < 0.25 { RED } else { SKYBLUE };
         draw_rectangle(x + 1.0, bar_top + bar_h * (1.0 - v), w - 2.0, bar_h * v, c);
         text(label, x, r[1], size, if favoured { WHITE } else { HUD_GREEN });
     }
-    // Over budget (it never should be) or fully used: show the count.
-    if p.used >= p.budget {
+    if let Some(e) = p.engines {
+        let x = r[0] + col_w * 2.0 + col_w * 0.15;
+        let w = col_w * 0.7;
+        draw_rectangle_lines(x, bar_top, w, bar_h, f.text_scale, HUD_DIM);
+        draw_rectangle(x + 1.0, bar_top + bar_h * (1.0 - e), w - 2.0, bar_h * e, ORANGE);
+        text(&format!("E{:.0}", e * 100.0), x, r[1], size, HUD_GREEN);
+    }
+    // Fully used: show the count.
+    if p.engines.is_none() && p.used >= p.budget {
         text(&format!("{}/{}", p.used, p.budget), r[0], r[1] + r[3] - size, size * 0.8, YELLOW);
     }
 }

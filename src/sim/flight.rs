@@ -126,6 +126,7 @@ pub fn step(ship: &mut Ship, class: &ShipClass, rules: &FlightRules, dt: f32) {
         let wanted = wanted.clamp_length_max(class.max_speed) * ship.thrust_factor();
         ship.velocity = approach_vec(ship.velocity, wanted, class.acceleration * ship.thrust_factor() * dt);
     } else if ship.simple_physics {
+        // Without drift, but with the engines the campaign's rules give it.
         simple(ship, class, rules, &c, dt);
     } else if let Some(d) = &rules.drive {
         driven(ship, class, d, &c, dt);
@@ -210,10 +211,11 @@ fn newtonian(ship: &mut Ship, class: &ShipClass, rules: &FlightRules, c: &Contro
     // Damaged engines give half thrust; knocked-out engines none (the ship coasts). The
     // speed limit's bleed-off still uses the full figure: it stands for drag-free
     // trimming by the flight computer, not for engine thrust.
-    let accel = class.acceleration * ship.thrust_factor();
+    let accel = class.acceleration * ship.accel_factor * ship.thrust_factor();
     let bleed = class.acceleration;
+    let top = top_speed(ship, class);
     let fwd = ship.forward();
-    let cap = class.max_speed + if ship.afterburning { rules.afterburner_boost } else { 0.0 };
+    let cap = top + if ship.afterburning { rules.afterburner_boost } else { 0.0 };
     let hold = c.hold_speed.or(ship.speed_hold);
     let mut thrust = Vec3::ZERO;
     if c.brake {
@@ -222,7 +224,7 @@ fn newtonian(ship: &mut Ship, class: &ShipClass, rules: &FlightRules, c: &Contro
     } else if let Some(target) = hold.filter(|_| !ship.afterburning) {
         // Flight computer: hold a forward speed and cancel sideways drift, using no more
         // than the hull's own acceleration.
-        let target = target.clamp(-class.max_speed * 0.5, class.max_speed);
+        let target = target.clamp(-top * 0.5, top);
         ship.velocity = approach_vec(ship.velocity, fwd * target, accel * dt);
     } else {
         let power = if ship.afterburning { 2.0 } else { ship.throttle };
@@ -254,8 +256,23 @@ pub fn update_drive(ship: &mut Ship, rules: &Ruleset) {
     let missiles: f32 = ship.missiles.iter().map(|(m, n)| rules.missile(*m).mass * *n as f32).sum();
     let systems: f32 = ship.systems.iter().map(|s| rules.system(s.id).mass).sum();
     ship.mass = (class.mass + shield + missiles + systems).max(1.0);
-    let steps = super::systems::power_used(ship, rules) as f32;
-    ship.engine_power = (1.0 - d.power_cost * steps).max(0.0);
+    ship.engine_power = super::systems::engine_share(ship, rules);
+}
+
+/// Refreshes how fast the power left for the engines lets a ship fly (`power.engines`). Without
+/// that rule both factors stay 1 and every craft flies as its class says.
+pub fn update_engines(ship: &mut Ship, rules: &Ruleset) {
+    let Some(e) = &rules.power.engines else { return };
+    if !e.ai && matches!(ship.pilot, Pilot::Ai(_)) {
+        return;
+    }
+    let left = f32::from(rules.power.budget) - super::systems::power_used(ship, rules) as f32;
+    (ship.speed_factor, ship.accel_factor) = e.factors(left);
+}
+
+/// The top speed of `ship` as its engines are powered now, m/s (without the afterburner).
+pub fn top_speed(ship: &Ship, class: &ShipClass) -> f32 {
+    class.max_speed * ship.speed_factor
 }
 
 /// The original's motion model (see [`Drive`]): thrust along the nose and drag, stepped
@@ -307,19 +324,20 @@ fn driven(ship: &mut Ship, class: &ShipClass, d: &Drive, c: &Controls, dt: f32) 
 
 /// The assisted (arcade) model: throttle is a target speed, drift is damped.
 fn assisted(ship: &mut Ship, class: &ShipClass, rules: &FlightRules, c: &Controls, dt: f32) {
+    let top = top_speed(ship, class);
     let mut target_forward = match c.hold_speed.or(ship.speed_hold) {
-        Some(s) => s.clamp(-class.max_speed * 0.5, class.max_speed),
-        None => ship.throttle * class.max_speed * if ship.reverse { -0.5 } else { 1.0 },
+        Some(s) => s.clamp(-top * 0.5, top),
+        None => ship.throttle * top * if ship.reverse { -0.5 } else { 1.0 },
     };
     if ship.afterburning {
-        target_forward = class.max_speed + rules.afterburner_boost;
+        target_forward = top + rules.afterburner_boost;
     }
     if c.brake {
         target_forward = 0.0;
     }
     let inv = ship.rotation.inverse();
     let mut local = inv * ship.velocity; // x right, y up, -z forward
-    let accel = class.acceleration * ship.thrust_factor() * dt;
+    let accel = class.acceleration * ship.accel_factor * ship.thrust_factor() * dt;
     local.z = approach(local.z, -target_forward, accel * if ship.afterburning { 2.0 } else { 1.0 });
     let slide = if class.vct {
         c.slide.clamp_length_max(1.0) * class.max_speed * rules.physics.vct_speed * ship.efficiency(SystemKind::Vct)
@@ -339,7 +357,11 @@ fn assisted(ship: &mut Ship, class: &ShipClass, rules: &FlightRules, c: &Control
 fn simple(ship: &mut Ship, class: &ShipClass, rules: &FlightRules, c: &Controls, dt: f32) {
     // Last tick's fall is not something the engines should fight (see `env::air`).
     ship.velocity.y += ship.fall_applied;
-    assisted(ship, class, rules, c, dt);
+    match &rules.drive {
+        // The original's engines: the power left for them decides the speed here too.
+        Some(d) => driven(ship, class, d, c, dt),
+        None => assisted(ship, class, rules, c, dt),
+    }
     let slide = if class.vct {
         c.slide.clamp_length_max(1.0) * class.max_speed * rules.physics.vct_speed * ship.efficiency(SystemKind::Vct)
     } else {
@@ -392,6 +414,7 @@ mod tests {
         let mut c = controls;
         for _ in 0..(seconds / TICK).round() as usize {
             s.controls = c;
+            update_engines(s, &rules);
             step(s, rules.ship(s.class), &rules.flight, TICK);
             c.throttle_set = None;
             c.throttle_delta = 0.0;
@@ -581,6 +604,38 @@ mod tests {
         run(&mut w, id, 3.0, Controls { throttle_set: Some(1.0), ..Default::default() });
         run(&mut w, id, 1.0, Controls { yaw: 1.0, ..Default::default() });
         assert!(w.get(id).unwrap().body_velocity().x.abs() > 1.0, "realistic: drift");
+    }
+
+    #[test]
+    fn the_power_nobody_uses_drives_the_engines() {
+        use crate::content::equipment::EnginePower;
+        let speed_at = |beam: u8, shield: u8, simple: bool| {
+            let (mut w, id) = assisted_world();
+            let mut rules = (*w.rules).clone();
+            rules.power.budget = 12;
+            rules.power.engines = Some(EnginePower { rated: 8.0, speed: 0.6, thrust: 1.0, least: 0.25, ai: false });
+            w.rules = std::sync::Arc::new(rules);
+            let s = w.get_mut(id).unwrap();
+            (s.power.beam, s.power.shield, s.simple_physics) = (beam, shield, simple);
+            run(&mut w, id, 0.5, Controls { throttle_set: Some(1.0), ..Default::default() });
+            let early = w.get(id).unwrap().forward_speed();
+            run(&mut w, id, 8.0, Controls::default());
+            (early, w.get(id).unwrap().forward_speed())
+        };
+        for simple in [false, true] {
+            // Four steps in use, eight left: as the class says (600 m/s, 300 m/s²).
+            let (early, top) = speed_at(2, 2, simple);
+            assert!((early - 150.0).abs() < 1.0 && (top - 600.0).abs() < 0.1, "{early} {top}");
+            // Nothing for guns and shields: half as much power again.
+            let (early, top) = speed_at(0, 0, simple);
+            assert!((early - 225.0).abs() < 1.0 && (top - 780.0).abs() < 0.1, "{early} {top}");
+            // Everything on: half the power.
+            let (early, top) = speed_at(4, 4, simple);
+            assert!((early - 75.0).abs() < 1.0 && (top - 420.0).abs() < 0.1, "{early} {top}");
+        }
+        // It never falls below the floor, not even with nothing left.
+        let e = EnginePower { rated: 8.0, speed: 1.0, thrust: 1.0, least: 0.25, ai: false };
+        assert_eq!(e.factors(0.0), (0.25, 0.25));
     }
 
     #[test]

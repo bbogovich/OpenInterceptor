@@ -100,7 +100,8 @@ pub fn air(ship: &mut Ship, class: &ShipClass, env: &Env, dt: f32) {
     }
     if ship.simple_physics {
         // What carries it: the wings, and the engines as far as they push upwards.
-        let push = class.acceleration * ship.thrust_factor() * ship.throttle * ship.forward().y.max(0.0);
+        let push =
+            class.acceleration * ship.accel_factor * ship.thrust_factor() * ship.throttle * ship.forward().y.max(0.0);
         let carried = if hovers { 2.0 * env.gravity } else { (lift * ship.up().y).max(0.0) + push };
         let drag = k * ship.fall * ship.fall;
         ship.fall = (ship.fall + (env.gravity - carried - drag) * dt).max(0.0);
