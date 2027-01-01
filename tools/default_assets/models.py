@@ -2521,6 +2521,71 @@ def screened_sentinel():
     return m
 
 
+PATCHES = dict(RAIDER, grey_green=((0.36, 0.54, 0.53), None), buff=((0.73, 0.64, 0.42), None), slate=((0.44, 0.50, 0.53), None),
+               rust=((0.60, 0.29, 0.17), None), red=((0.82, 0.16, 0.08), None), brass=((0.85, 0.63, 0.12), None),
+               bell=((0.54, 0.44, 0.31), None), tin=((0.79, 0.76, 0.69), None), glass=((0.62, 0.84, 0.81), None))
+
+
+def patched_rod():
+    """The Patchwork, ~10 m: a hot-rod made out of other rockets. The same lines as the Screamer, in
+    plates of six previous owners, with a Guard Comet's fin and a stripe that nobody finished."""
+    m = hotrod()
+    far = reach_of(m)
+    m.name, m.materials = "patched_rod", dict(PATCHES)
+    paint = {"canopy": "glass", "fin125": "brass", "fin235": "rust", "fin_ring": "tin", "pipe": "slate", "pipe_tip": "rust"}
+    parts = []
+    for part in m.parts:
+        if part.name == "fin_top":
+            part = curved_fin("fin_top", 0, (0.88, 0.2, 2.9), (2.7, 3.85, 4.7), "red", 0.34, 0.12)
+        elif part.name == "hull":
+            # The same hull in more and shorter plates.
+            prof = ogive(-5.0, -2.8, 0.9, 5, "chrome", power=0.8) + [
+                (-2.8, 0.95, "tin"), (-1.9, 1.015, "tin"), (-1.0, 1.08, "tin"), (-0.2, 1.13, "tin"), (0.6, 1.18, "tin"),
+                (1.8, 1.2, "tin"), (2.8, 1.08, "chrome"), (3.2, 0.96, "chrome")]
+            part = lathe("hull", prof, "tin", 18)
+            for f in part.faces:
+                x, y, z = (sum(p[i] for p in f.pts) / len(f.pts) for i in range(3))
+                if f.mat == "chrome":
+                    continue
+                a = math.atan2(y, abs(x))
+                k = (int((z + 3) * 1.1) * 7 + int((a + 1.6) * 1.9) * 5 + (x > 0) * 3) % 6
+                f.mat = ("grey_green", "grey_green", "buff", "slate", "grey_green", "rust")[k]
+                if abs(a) < 0.2 and z < 0.6:  # the stripe stops there because the paint did
+                    f.mat = "red"
+        elif part.name in paint:
+            part = part.recolor(paint[part.name]) if part.name != "pipe_tip" else part
+        elif part.name == "bell":
+            part = Part("bell", [Face("bell" if f.mat == "chrome" else f.mat, f.pts, f.uvs, f.nrm) for f in part.faces])
+        parts.append(part)
+    m.parts = parts
+    check_reach(m, far)
+    return m
+
+
+LANDLADY = dict(RAIDER, rust=((0.48, 0.16, 0.10), None), yellow=((1.0, 0.79, 0.12), None), grey=((0.35, 0.37, 0.38), None))
+
+
+def landlady():
+    """The Landlady, ~29 m: a mining hauler that the Black Comet took with the rocks still in it, in
+    flames from the cab to the tail, with a chromed drill."""
+    m = prospector_hauler()
+    m.name, m.materials = "landlady", dict(LANDLADY)
+    paint = {"hopper": "rust", "rail": "yellow", "drill": "chrome", "drill_mount": "grey", "pod": "grey", "lamp": "glass"}
+    for i, part in enumerate(m.parts):
+        if part.name in paint:
+            m.parts[i] = part.recolor(paint[part.name])
+        elif part.name in ("hull", "cab"):
+            # The raiders' flames, once from nose to tail: u along the ship, v across each side.
+            for f in part.faces:
+                across = 1 if max(p[0] for p in f.pts) - min(p[0] for p in f.pts) < 0.01 else 0
+                half = 3.5 if part.name == "hull" else 3.4
+                mid = 4.75 if part.name == "cab" and across == 1 else 0.0
+                f.uvs = [(0.15 + 0.72 * (p[2] + 7) / 18, 0.25 + 0.22 * (p[across] - mid) / (half if across else 5.0)) for p in f.pts]
+        else:
+            part.faces = [Face("chrome" if f.mat == "steel" else f.mat, f.pts, f.uvs, f.nrm) for f in part.faces]
+    return m
+
+
 SHIPS = [
     (comet, 4), (meteor, 4), (thunderbolt, 4), (victory, 5),
     (scout_saucer, 4), (raider_saucer, 4), (dreadnought, 5), (robot_sentinel, 3), (grappler, 4), (cargo_orb, 4),
@@ -2561,12 +2626,19 @@ SHIPS = [
     (flak_battery, 3), (crashed_saucer, 4), (power_house, 3),
     # What pirates and saucers turn up in later (appended, like all of these, for the seeds' sake).
     (tuned_rod, 3), (magpie, 4), (bad_debt, 4), (monocle_saucer, 4), (marshal_saucer, 5), (screened_sentinel, 3),
+    # The pirates' old and big ones, as their own catalogue shows them.
+    (patched_rod, 3), (landlady, 4),
 ]
+
+
+def reach_of(model):
+    """How far a model's outermost point is from its origin: the size of its hit sphere."""
+    return max(math.sqrt(x * x + y * y + z * z) for part in model.parts for f in part.faces for x, y, z in f.pts)
 
 
 def check_reach(model, reach):
     """Stops the build if a fighter's outermost point moved: that would change how easily it is hit."""
-    far = max(math.sqrt(x * x + y * y + z * z) for part in model.parts for f in part.faces for x, y, z in f.pts)
+    far = reach_of(model)
     if abs(far - reach) > 0.005:
         raise ValueError(f"{model.name}: reaches {far:.3f} m, not {reach} m; this changes its hit sphere")
 

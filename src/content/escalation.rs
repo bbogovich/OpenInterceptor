@@ -171,6 +171,8 @@ pub struct Climb {
     pub easy: Easy,
     /// More craft than the mission asks for.
     pub more: More,
+    /// The share of its pilots who stay in their usual craft, however high the rating (0 to 1).
+    pub keeps: f32,
     /// The highest rating there is.
     pub most: f32,
 }
@@ -240,6 +242,7 @@ impl Escalation {
                     each: num(m, "each", 0.0).max(0.0),
                     most: num(m, "most", 1.0).max(0.0),
                 }),
+                keeps: g.qty("keeps", Unit::Fraction).unwrap_or(0.0).clamp(0.0, 1.0),
                 most: num(g, "most", 12.0).max(0.0),
             }
         });
@@ -298,8 +301,14 @@ fn promoted(
         return None;
     }
     // Each has its chance as written; what is left over keeps the usual craft. Where they come to
-    // more than 100 %, they share the whole between them.
-    let mut left = lot(cx.lot, name) * sum.max(1.0);
+    // more than the faction allows (`keeps:`; else 100 %), they share that much between them.
+    let faction = &rules.faction(rules.ship(class).faction).id;
+    let keeps = rules.strategy.as_ref().and_then(|s| s.escalation.of(faction)).map_or(0.0, |c| c.keeps);
+    let allowed = 1.0 - keeps;
+    if allowed <= 0.0 {
+        return None;
+    }
+    let mut left = lot(cx.lot, name) * (sum / allowed).max(1.0);
     list.into_iter().find_map(|(c, o)| {
         left -= o;
         (left < 0.0).then_some(c)
@@ -469,6 +478,7 @@ pub fn section() -> Field {
                 ]),
                 "more craft in the largest band of a battle than its mission asks for",
             ),
+            f("keeps", share(), "the share of its pilots who keep their usual craft at any rating (0%)"),
             f("most", Ty::Num, "the highest rating (12)"),
         ]))),
         "faction: how hard it tries, a rating that better: and fits: of its classes ask for",

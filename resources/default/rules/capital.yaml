@@ -245,7 +245,7 @@ ships:
   comet_boarder:
     name: "@ship.comet_boarder.name"
     description: "@ship.comet_boarder.desc"
-    model_set: prospector_hauler
+    model_set: landlady
     faction: raiders
     kind: freighter
     mass: 15000

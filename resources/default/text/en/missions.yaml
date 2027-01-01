@@ -173,6 +173,8 @@ text:
   msg.defector_taken: "{name} has the defector aboard"
   msg.shuttle_stopped: "{name} is adrift: hold your fire!"
   chat.shuttle_here: "Shuttle to escort: I'm going in to dock. Fifteen seconds alongside, and don't let anybody jog my elbow."
+  chat.charabanc_here: "All change! Here comes the Charabanc. Mind the doors, please."
+  chat.charabanc_loaded: "Everybody back on the Charabanc? Count the silver. Off we go!"
   chat.raider_shuttle_here: "A Black Comet shuttle, and it knows where it is going! Stop it, but don't blow it up once it has the passenger."
   chat.defector_saucers: "Saucers! The Regent would rather have everybody dead than one man talking."
   chat.shuttle_loaded: "Shuttle to escort: passenger aboard. I'm running for the jump point, stay with me!"

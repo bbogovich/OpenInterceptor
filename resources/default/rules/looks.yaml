@@ -516,6 +516,20 @@ debris:
     spin: [40, 160]
     life: 18s
     chunks: {models: [models/chunk2.obj, models/chunk3.obj], count: 4, speed: [40, 120]}
+  patched_rod:
+    pieces: [models/patched_rod_debris1.obj, models/patched_rod_debris2.obj, models/patched_rod_debris3.obj]
+    pick: [2, 3]
+    speed: [20, 70]
+    spin: [40, 160]
+    life: 18s
+    chunks: {models: [models/chunk2.obj, models/chunk3.obj], count: 4, speed: [40, 120]}
+  landlady:
+    pieces: [models/landlady_debris1.obj, models/landlady_debris2.obj, models/landlady_debris3.obj, models/landlady_debris4.obj]
+    pick: [3, 4]
+    speed: [8, 35]
+    spin: [5, 40]
+    life: 30s
+    chunks: {models: [models/chunk2.obj, models/chunk3.obj], count: 10, speed: [30, 100]}
   bad_debt:
     pieces: [models/bad_debt_debris1.obj, models/bad_debt_debris2.obj, models/bad_debt_debris3.obj, models/bad_debt_debris4.obj]
     pick: [3, 4]
@@ -560,6 +574,17 @@ modelsets:
       - {below: 33%, textures: {raider_hull: textures/raider_hull_burnt.png}}
     debris: magpie
     destroyed_effect: explosion_small
+  patched_rod:
+    intact: models/patched_rod.obj
+    debris: patched_rod
+    destroyed_effect: explosion_small
+  landlady:
+    intact: models/landlady.obj
+    damage:
+      - {below: 66%, textures: {raider_hull: textures/raider_hull_scorched.png}}
+      - {below: 33%, textures: {raider_hull: textures/raider_hull_burnt.png}}
+    debris: landlady
+    destroyed_effect: explosion_large
   bad_debt:
     intact: models/bad_debt.obj
     debris: bad_debt

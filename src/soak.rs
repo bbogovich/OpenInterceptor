@@ -688,6 +688,60 @@ mod tests {
         assert_eq!(largest, 2, "reinforcements");
     }
 
+    /// However good the player has become, the pirates' old craft are still about (`keeps:`).
+    #[test]
+    fn the_old_hot_rods_never_die_out() {
+        let c = content("cadet");
+        let rules = &c.rules;
+        let me = rules.ship_id("comet").unwrap();
+        let band = rules.missions.iter().find(|m| m.id == "comet_band").unwrap();
+        let (mut old, mut all) = (0, 0);
+        for lot in 0..200 {
+            let s = Situation { rating: Some(12.0), ..Default::default() };
+            let m = crate::content::escalation::escalate(rules, &band.settled(lot), &s.context(&c, me, lot));
+            all += m.roles[0].classes.len();
+            old += m.roles[0].classes.iter().filter(|c| *c == "hotrod" || *c == "patched_rod").count();
+        }
+        let share = old as f32 / all as f32;
+        assert!((0.25..0.5).contains(&share), "{share}");
+    }
+
+    /// Left alone, the pirates' big craft come alongside, take what they came for and leave.
+    #[test]
+    fn the_charabanc_and_the_landlady_call_and_go() {
+        let c = content("captain");
+        let rules = Arc::new(c.rules.clone());
+        for (mission, role) in [("pirate_siege", "charabanc"), ("pirate_ambush", "landlady")] {
+            let def = rules.missions.iter().find(|m| m.id == mission).unwrap();
+            let shapes = Arc::new(collision_shapes(&c));
+            let (mut w, mut run) = crate::mission::MissionRun::start(def, rules.clone(), shapes, None).unwrap();
+            w.reseed(Some(3));
+            let r = def.roles.iter().position(|r| r.name == role).unwrap();
+            let mut left = false;
+            for _ in 0..(400.0 / TICK) as usize {
+                passive_controls(&mut w, run.player);
+                // The hot-rods are shot down at once, and nothing else comes to any harm.
+                let rods: Vec<_> = (0..def.roles.len())
+                    .filter(|k| def.roles[*k].name.contains("hotrods"))
+                    .flat_map(|k| run.roles[k].members.clone())
+                    .collect();
+                for id in rods {
+                    if let Some(s) = w.get_mut(id) {
+                        s.hull = 0.0;
+                    }
+                }
+                w.step();
+                run.update(&mut w);
+                let there = run.roles[r].members.iter().any(|m| w.get(*m).is_some());
+                if !run.roles[r].docked.is_empty() && !there {
+                    left = true;
+                    break;
+                }
+            }
+            assert!(left, "{mission}: docked {}", run.roles[r].docked.len());
+        }
+    }
+
     /// Equipment for a soak comes from the campaign's items, and an unknown one is an error.
     #[test]
     fn a_situation_fits_the_squadron() {

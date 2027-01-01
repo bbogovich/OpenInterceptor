@@ -33,13 +33,26 @@ missions:
         arrive: gone(hotrods)
         delay: 15s
         at: {jump_point: other, from: clippers}
+      # Sometimes the Landlady comes with them: alongside, forty seconds of looting, and away.
+      landlady:
+        class: comet_boarder
+        ai: enemy
+        priority: true
+        goal: {attack: clippers}
+        count: {per_level: [[0, 1], [0, 1], 1, [1, 2]]}
+        arrive: gone(hotrods)
+        delay: 25s
+        at: {jump_point: other, from: clippers}
     objectives:
       lose: destroyed_all(clippers)
-      win: gone(more_hotrods)
+      win: gone(more_hotrods) and count(landlady) == 0
+    optional: {nothing_taken: docked(landlady) == 0}
     outcomes:
       win: [score(raiders_destroyed), salvage]
     chatter:
       - {when: "time > 2s", line: "@chat.pirate_ambush", speaker: raider_pilot}
+      - {when: "count(landlady) > 0 and arrived(landlady)", line: "@chat.landlady_here", speaker: raider_pilot}
+      - {when: docked(landlady) > 0, line: "@chat.landlady_loaded", speaker: raider_pilot}
     debrief: {win: "@debrief.pirate_ambush.win", lose: "@debrief.pirate_ambush.lose", killed: "@debrief.killed", retreat: "@debrief.retreat"}
 
   # Three pairs of boarding shuttles, and saucers to keep the guns busy. They came without a

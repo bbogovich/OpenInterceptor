@@ -9,8 +9,8 @@ text:
   beam.carrier_lance.name: "Umbral lance"
   object.carrier_gun.name: "Siege gun"
   object.carrier_battery.name: "Carrier battery"
-  ship.patched_rod.name: "Patched-up hot-rod"
-  ship.patched_rod.desc: "An old hot-rod held together with other old hot-rods. Quick enough to be a nuisance."
+  ship.patched_rod.name: "Patchwork"
+  ship.patched_rod.desc: "An old hot-rod held together with other old hot-rods. The top fin is off one of our Comets. Quick enough to be a nuisance."
   ship.science_ship.name: "Consortium research ship"
   ship.science_ship.desc: "White hull, glass nose, instruments on long booms. It goes wherever somebody has asked a question."
   ship.consortium_clipper.name: "Consortium clipper"
@@ -21,7 +21,7 @@ text:
   ship.dominion_carrier.desc: "A disc the size of a town square on a black keel, with a hangar mouth under the bow and guns on every side. It brings a raid with it."
   ship.dominion_boarder.name: "Dominion boarding shuttle"
   ship.dominion_boarder.desc: "Twenty seats, with straps. It goes out empty."
-  ship.hijack_shuttle.name: "Black Comet boarding shuttle"
+  ship.hijack_shuttle.name: "Doorbell"
   ship.hijack_shuttle.desc: "The seats are gone, the engine is somebody else's, and there is an axe for everybody. It takes half a minute at an airlock to change whose ship it is."
 
   mission.shadow_falls.name: "The Shadow Falls"
@@ -58,6 +58,8 @@ text:
 
   mission.pirate_ambush.name: "Easy pickings"
   mission.pirate_ambush.brief: "Black Comet hot-rods have caught up with a ship at {system}, and it cannot outrun them. Get there and send them home on foot."
+  chat.landlady_here: "Good afternoon, clippers. The Landlady has come about the rent."
+  chat.landlady_loaded: "Paid in full. The Landlady thanks you, and is keeping the piano."
   chat.pirate_ambush: "Stop your engines and open your holds, and nobody gets hurt!"
   debrief.pirate_ambush.win: "The hot-rods are scrap, and the haulers have asked for our song requests."
   debrief.pirate_ambush.lose: "The Black Comet has what it came for. There was nobody left to rob twice."

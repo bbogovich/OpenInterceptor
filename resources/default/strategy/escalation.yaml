@@ -20,6 +20,8 @@ escalation:
     scale: {per_level: [0.8, 1, 1.15, 1.3]}
     easy: {hull: 80%, odds: 85%, win: 1, lose: 1.5, least: -2, most: 3, fades: 1}
     more: {from: 3, each: 0.25, most: 1}
+    # Somebody always turns up in the old Screamer, or the older Patchwork, out of love.
+    keeps: 30%
     most: 12
   # The Dominion has laboratories of its own (strategist.economy).
   dominion:

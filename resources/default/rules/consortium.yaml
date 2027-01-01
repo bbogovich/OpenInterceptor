@@ -172,6 +172,7 @@ ships:
     inherit: hotrod
     name: "@ship.patched_rod.name"
     description: "@ship.patched_rod.desc"
+    model_set: patched_rod
     hit_points: 240
     shields: 60
     armor: 60

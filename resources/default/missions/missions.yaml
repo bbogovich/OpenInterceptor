@@ -172,14 +172,26 @@ missions:
         flight: true
         goal: {attack: site, at_least: 1, leash: 3km}
         at: {distance: 5km, from: site, bearing: random}
+      # The Charabanc comes for whatever is not screwed down, and whoever is carrying it.
+      charabanc:
+        class: raider_shuttle
+        behaviour: boarder
+        ai: enemy
+        priority: true
+        goal: {attack: site}
+        arrive: "time > 35s"
+        at: {distance: 5km, from: site, bearing: random}
     objectives:
       lose: destroyed(site) or not player_alive
-      win: arrived(hotrods) and count(hotrods) == 0
+      win: arrived(hotrods) and count(hotrods) == 0 and arrived(charabanc) and count(charabanc) == 0
+    optional: {nothing_taken: docked(charabanc) == 0}
     outcomes:
       win: [score(raiders_destroyed), salvage]
       lose: [score(construction_lost)]
     chatter:
       - {when: "time > 2s", line: "@chat.hired_raiders", speaker: raider_pilot}
+      - {when: arrived(charabanc), line: "@chat.charabanc_here", speaker: raider_pilot}
+      - {when: docked(charabanc) > 0, line: "@chat.charabanc_loaded", speaker: raider_pilot}
     debrief: {win: "@debrief.pirate_siege.win", lose: "@debrief.construction.lose", retreat: "@debrief.retreat"}
 
   pirate_strike:
