@@ -384,6 +384,13 @@ and flickers where `strike` jumps.
 with the additive glow material: nothing is written to the depth buffer and no face is culled, so the disc is seen through and from both
 sides. The pictures and their movement are those of the arcs above. The beam's texture is painted once for its two colours.
 
+## A hyperspace portal (`render::portal`, app 0.22.163)
+
+`portal::cone` makes a funnel from mouth to tail whose picture is twisted and drawn inwards by `portal::lay`; `Renderer::draw_portals` draws two of
+them, one inside the other, each over a faint veil of the same colour, with the glow material. A portal with rings missing wears the
+pictures of the disabled or broken craft, moved by the same `arcs::strike` and `arcs::burn`. At the collapse `portal::left` sucks the
+funnel in within half a second and `portal::flash` drives a `jump::flare_of` whose size is a share of the view, not of the distance.
+
 ## Inside a jump point (`render::jump`, app 0.22.120)
 
 `Renderer::draw_jump_point` draws three spheres round the jump point's middle while the eye is inside, after the glows and with the same

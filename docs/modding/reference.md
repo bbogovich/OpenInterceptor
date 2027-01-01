@@ -236,6 +236,9 @@ The same keys; `objects` defaults to `kind: station`.
 | `fits` | list | none | App 0.22.68: what each ship of the class really carries, by the rival's technology, the difficulty and the month: see [Fits](#fits). |
 | `better` | list | none | App 0.22.158: what its pilots turn up in instead once their side tries harder: see [Better craft](#better-craft). |
 | `superweapon` | mapping | none | App 0.22.161: a gun that charges for a long time and fires once: see [Superweapons](#superweapons). |
+| `portal` | mapping | none | App 0.22.163: a hyperspace portal in a station's mouth, held open by modules of its own: see [Portals](#portals). |
+| `aim_ring` | distance | 0 | App 0.22.163: it is hollow. Gunners, missiles and the lead marker aim at the nearest point of a circle this large round its long axis (the model's Z), in the model's metres, instead of at its empty middle. |
+| `steady` | bool | no | App 0.22.163: too massive for shots and warheads to shove or spin while it works. Once it is disabled or broken they do, by its `mass`; a large `angular_damp` lets the spin last. The humming ring. |
 | `pilot_grade` | number | none | The grade of the pilot AI ships of this class carry (app 0.22.8; [`flight.pilot_grades`](#pilot-records-and-grades)); a scenario's `pilot: {grade}` overrides it. `interceptor`: X-COM 0, pirates 1, Wraith and Spectre 1, Phantasm 3, Shade 4 (**verified**), corporate 0 (*derived*). |
 | `grade_rise` | `{from_month, chance, per_month, grade}` | none | App 0.22.50: in a campaign battle from campaign month `from_month` (0 = the first) on, an AI pilot of the class without its own grade flies at `grade` with a chance of `chance + per_month × month`. `interceptor`: Wraith and Spectre grade 2 from month 2 with 50 + 2m % (**verified**; m counted from the campaign's start, *derived*; the higher grades from month 8 − d/2 are not traced). |
 | `auto_resolve` | `{attack, defence}` | none | App 0.22.50: the class's base attack C and defence D in the campaign's [off-screen battles](strategy.md#auto_resolve-and-craft_damage). `interceptor`: the original's table — Lightning 25/10, Firestar 50/35, Super Avenger 60/45, Wraith 50/35, Spectre 60/45, Phantasm 95/50, Shade 150/100, the pirates as their X-COM hulls, freighters 10/5, Harbinger and container 10/10 (**verified**; corporate hulls and the Patton are uninitialised in the original, 0 here). |
@@ -358,6 +361,40 @@ objects:
 
 A disabled ship does not charge: magnet rays win time, unless the mission says [`holds_out`](missions.md#roles). A ship that is destroyed
 before the shot never fires it.
+
+### Portals
+
+*App 0.22.163.* A station can hold a hyperspace portal open: a funnel of swirling light, kept in shape by rings that are
+[modules](stations.md) of the station. Each ring that is lost makes it look worse; with the last one, or with the station, it collapses in
+a flash. It is light only: shots and craft pass through it.
+
+```yaml
+objects:
+  gateway_station:
+    modules:
+      - {slot: coil1, class: gateway_coil_outer}
+      - {slot: coil2, class: gateway_coil_middle}
+      - {slot: coil3, class: gateway_coil_inner}
+    portal:
+      rings: [gateway_coil_outer, gateway_coil_middle, gateway_coil_inner]
+      mouth: {at: [0, 0, 0], radius: 306m}
+      tail: {at: [0, 0, 300], radius: 16m}
+      failing: [sparking, burning]
+      collapse: {time: 5s, flare: 90%, sound: portal_collapse}
+```
+
+| Key | Default | Meaning |
+|---|---|---|
+| `rings` | required | Classes of the station's modules that hold it open. A station placed without any of them has no portal |
+| `mouth`, `tail` | required | The wide and the narrow end: `{at: [x, y, z], radius}` in the model's own space (`model_scale` counts) |
+| `color`, `texture` | violet, the picture of `flight.jump_points` | How it looks while it is whole |
+| `failing` | none | What it shows with one ring lost, with two, and so on: `sparking` (the arcs of a disabled craft), `burning` (the fire of a broken one) or `none`. The last counts for all further rings |
+| `collapse.time` | 3 s | How long the flash of its end lasts |
+| `collapse.flare` | 50 % | How much of the view its lens flare fills at the brightest |
+| `collapse.sound` | none | A name of [`sounds`](#sounds), heard all over the battle |
+
+Give a hollow module `aim_ring:`, or everybody shoots through its middle. In a mission, [`part_of:`](missions.md#roles) makes the rings a role
+of their own, which goals and conditions can name.
 
 ### `systems`
 

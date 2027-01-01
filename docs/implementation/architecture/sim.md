@@ -886,6 +886,15 @@ does nothing here. The strike is `combat::blow_up` or an ordinary `apply_hit` in
 `Ship::burnt_out`, which `systems::is_disabled` honours for ever. `Ship::hull_floor` and `shield_floor` are the mission's `holds_out`, applied
 where a hit reaches the hull or a bank; at 0 the arithmetic is the old one to the last bit. `SimEvent::SuperweaponFired` plays the sound.
 
+## Portals and hollow targets (`sim::portal`, app 0.22.163)
+
+`World::portals` has one entry for each station placed with a `portal:` and at least one of its rings. `portal::step` counts the rings that
+stand, after the modules of destroyed stations are gone, and writes down when the last fell (`closed`, `SimEvent::PortalClosed`). Nothing
+touches a portal and it does nothing to anybody; the list is empty in other battles, and no random number is drawn.
+
+`World::mark(id, from)` is where somebody at `from` aims at a ship: its position, or for a class with `aim_ring:` the nearest point of that
+circle. The AI's picture of its target, the missiles' guidance and the lead marker use it.
+
 ## Jump points (`sim::jump`, app 0.22.120)
 
 `World::jump_points` holds the ways out of a battle in space. `World::may_jump` is the one question everybody asks: the hyperdrive

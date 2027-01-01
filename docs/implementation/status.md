@@ -1321,6 +1321,12 @@ instead of flying at the hull's top speed. Unit-tested; MT-6-328, 329 by hand. X
 alike, by [their players' accounts](https://www.gog.com/forum/star_wars_tie_fighter_special_edition/protips_for_the_confused_normal_recharge_speed_no_recharge)
 (read 2026-12-31): recharging guns and shields faster lowers the top speed.
 
+**Gateway Station** (app 0.22.163) is the structure of the technical manual: a hoop 800 m across with twelve coil houses, three gate rings in its
+mouth, and a manned station below with fins and rings in the Senate's colours; the rings and the station are modules. New for every pack:
+a class's `portal:` (`content/portal.rs`, `sim/portal.rs`, `render/portal.rs`) and `aim_ring:`, a role's `part_of:` and `falls:`, and
+`superweapon.fires:`. In the Battle of Gateway the fleet goes for the rings first; the portal sparks with one lost, burns with two and
+collapses with the third, and only then does the big ring fire. Tested with the real data (`soak/gateway.rs`); by hand: MT-6-391.
+
 **The pirates' own craft** (app 0.22.162): the Patchwork and the Landlady have models of their own (`tools/default_assets/models.py`), all
 the Black Comet's craft go by the names on their hulls, with Archive pages. A Charabanc comes to `pirate_siege`, sometimes a Landlady to
 `pirate_ambush`. `escalation.<faction>.keeps` holds back a share of pilots in the usual craft. `interceptor` is unchanged.

@@ -131,6 +131,10 @@ range counts, whatever the target. `MissionRun::inspection_hint` words what is l
 
 ### Superweapons and guarantees (app 0.22.161)
 
+Parts as roles (app 0.22.163): `spawn_role` of a role with `part_of:` spawns nothing; `find_parts` looks through the `mounts` of the other
+role for modules of its classes and makes them its members and its group. `fall` destroys the members of a role once its `falls:` holds.
+`superweapon.fires:` keeps `Charge::held` set until it is true.
+
 `mission::superweapon` arms the guns of roles with `superweapon:` and writes each `holds_out:` to its members, at the start of an update and
 again after the arrivals, so that nobody is unprotected for a tick. `MissionRun::closing_words` picks the `debrief_if:` that fits. The
 pairs of `hostile:` and `friendly:` are put into the battle's own copy of the rules (`MissionDef::take_sides`) and win over the campaign's stances.

@@ -693,10 +693,13 @@ Not every operation is an attack. You may find **harvesters** at a cosmium field
 *App 0.22.161, default campaign.* Late in the story the Dominion comes for Gateway Station. The briefing says what is asked of you; this is
 how to read what you see:
 
+- **The gate** (app 0.22.163) is held open by three rings in the mouth of the station, and the fleet goes for them first. Each can be targeted.
+  With one lost the violet funnel throws sparks, with two it burns, and with the third it closes. Keeping the saucers off them wins time.
 - **Escape shuttles** leave the station two at a time, for the nearest jump point. Saucers stop them and **grapplers** drag them off: shoot
   the grappler and the shuttle can go on once its crew has mended it. Every shuttle that gets away is paid for.
 - **The ring** can be targeted like any other craft, and the display shows its shields and hull. When its mouth begins to burn it is charging.
-- A craft shown as **BROKEN** has neither shields nor engines, and will never have them again.
+- A craft shown as **BROKEN** has neither shields nor engines, and will never have them again. The ring, too heavy for a rocket to turn
+  before, can then be sent spinning by one.
 - Your wingmen leave the ring to you until it is worth their while. Then target it and tell them to attack your target.
 - The Senate and the Black Comet may turn up. In this battle neither is your enemy.
 - You can leave by any jump point, at any time.

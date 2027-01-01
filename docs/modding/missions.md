@@ -131,7 +131,9 @@ missions:
 | `home` | role name | none | App 0.22.126: the role whose ship has the hangar its members go back to (`do: hangar`). |
 | `turns` | `{when, faction}` | none | App 0.22.127: once `when` holds, its members and their modules count for `faction`. The turned station: `{when: docked(rescuers) > 0, faction: guard}`. |
 | `spare` | condition | none | App 0.22.127: while it holds, the player's wingmen do not shoot at its members or their modules unless ordered to. `armed(station) == 0` keeps a silenced station standing. |
-| `superweapon` | `{target, when}` | none | App 0.22.161: its members charge the [superweapon](#superweapons-and-lost-causes) of their class and fire it at the nearest member of the role `target`; from `when` on, or as soon as they are there. |
+| `part_of` | role name | none | App 0.22.163: its members are not new craft but modules of that role's members: those whose class is in `class:`. Goals, conditions, `holds_out:`, `falls:` and `protect:` can then speak of a station's parts. The role it names must stand before it; `count:`, `at:` and `arrive:` have no meaning here. Two roles may share a part. |
+| `falls` | condition | none | App 0.22.163: once it holds, every member is destroyed, whatever it has left. It is nobody's kill. |
+| `superweapon` | `{target, when, fires}` | none | App 0.22.161: its members charge the [superweapon](#superweapons-and-lost-causes) of their class and fire it at the nearest member of the role `target`; from `when` on, or as soon as they are there. App 0.22.163: with `fires: <condition>` a charged gun holds its shot until that is true. |
 | `holds_out` | `{hull, shields, while}` | none | App 0.22.161: while the condition `while` holds (without it: to the end) no shot takes the hull below the share `hull`, or a shield bank below the share `shields`. With `hull` shots do not disable it either. Everything it does lose shows. A superweapon is not bound by it. |
 | `heading` | `[yaw, pitch]` degrees | towards the player's start | App 0.22.127: which way its members face and move when they enter, as in `bearing`. Give a ship that travels the player's own heading, or the two fly at each other. |
 | `aim` | fraction | the behaviour's `skill.aim` | App 0.22.126: how well its members and their gun modules shoot, all of them alike. Without it each gun has the skill of its own behaviour: the carrier's siege guns never miss a station, its batteries do miss fighters. |
@@ -628,6 +630,9 @@ A story sometimes needs a battle that is lost whatever the player does. What kee
 - **Leave out `win`.** The result is then `lose`, and no screen says *victory*. Put what the player did achieve into `secondary`
   objectives with rewards of their own, and tell of it with `debrief_if`.
 - **`holds_out` instead of enormous hit points.** The target shows every hit it takes, and still falls at its time and not before.
+- **Lose it piece by piece** (app 0.22.163). `part_of:` makes a station's modules roles, each with its own `holds_out:` and a `falls:` a little
+  later: a good defence wins time, and the piece goes all the same. `superweapon: {fires: gone(coils)}` ties the shot to the last of them.
+  The Battle of Gateway does this with the three rings of its [portal](reference.md#portals).
 - **Do not give it away.** Neither the briefing nor the radio should say that the station is lost before it is. Roles with
   `surprise: yes` stay out of the briefing's picture of the forces.
 - **Give a new order after the shot**, with a radio line at `fired(role)`.
@@ -753,7 +758,7 @@ misspelled role is an error with file and line. Difficulty level names are const
 | `active(role)` | number | App 0.22.127: how many are in the battle and at work: not disabled, broken down or beaten. |
 | `hurt(role, share)` | number | App 0.22.151: how many of the role have less than that share of their hull left, or are out of the fight altogether (disabled, destroyed or away), so a ship destroyed after it was hurt still counts once. Help that comes ship by ship: `arrive: "hurt(scholars, 90%) >= 2"`. |
 | `fired(role)` | true/false | App 0.22.161: a member has fired its [superweapon](#superweapons-and-lost-causes), and the beam has ended. |
-| `time_to_fire(role)` | number | App 0.22.161: seconds until the next member fires; 0 once one has, and very large while nobody charges. |
+| `time_to_fire(role)` | number | App 0.22.161: seconds until the next member is charged; 0 from then on (also while it holds its shot, `fires:`), and very large while nobody charges. |
 | `stolen(role)`, `stranded(role)`, `retaken(role)` | number | App 0.22.127, with [`boarding:`](#ships-that-can-be-boarded): how many have been taken over so far and not won back; how many of those are stopped and still there; how many have been won back. |
 | `boardable(role)` | number | App 0.22.127: how many boarders can still take over: in the battle and never taken yet. |
 | `escaped(role)` | number | App 0.22.127: how many have left the battle safely in their own hands. |
@@ -876,7 +881,7 @@ Four default-campaign missions whose reward is what the Guard *learns*
 | `survey_flight` | stops a survey ship and takes its charts | `yields:`, `inspect: {disabled: yes}` |
 | `runaway` | sees a stolen shuttle to its jump point while tugs try to drag it back to a frigate | `goal: {take: passenger, to:, destroy_when:}`, `change:`, `passenger: {known:, stopped:}` |
 | `regents_message` | stops a messenger without destroying it, then holds close to take the message off | `yields:`, `inspect: {disabled: yes}`, `inherit:` |
-| `battle_of_gateway` | defends a station that cannot be saved, sees its shuttles away, and destroys the ring that burns it (app 0.22.161) | [`superweapon:`, `holds_out:`](#superweapons-and-lost-causes), `friendly:`, `debrief_if:`, `each:`, no `win:` |
+| `battle_of_gateway` | defends a station that cannot be saved, sees its shuttles away, and destroys the ring that burns it (app 0.22.161) | [`superweapon:`, `holds_out:`](#superweapons-and-lost-causes), `part_of:`, `falls:`, `friendly:`, `debrief_if:`, `each:`, no `win:` |
 | `supply_raid` | destroys two guarded supply ships beyond radar range | reached through `track(raid)` |
 
 ### Examples: environments, hazards and ground installations (app 0.6.4)

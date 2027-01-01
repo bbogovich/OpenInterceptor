@@ -5186,7 +5186,7 @@ Replaced by MT-6-167: since app 0.22.115 fuel, not a number of systems, decides.
 | **Scenario** | `--mission battle_of_gateway` |
 | **Preconditions** | As MT-6-380. |
 | **Steps** | 1. Fly to the ring at 2:00 and look at its mouth from in front, behind and the side. 2. Fly through it. 3. Shoot at it. |
-| **Expected** | 2:30 to 3:30 it burns, 3:30 to 5:30 blue arcs jump about, in the last seconds a green light gathers. Flat, see-through, the same from both sides; nothing stops you but the star and its needles. Shields fall as you shoot; the hull stays above 80 %. |
+| **Expected** | 2:30 to 3:30 it burns, 3:30 to 5:30 blue arcs jump about, in the last seconds a green light gathers and stays until the shot. Flat, see-through, the same from both sides; nothing stops you but the star and its needles. Shields fall as you shoot; the hull stays above 80 %. |
 
 ### MT-6-382 — The shot
 
@@ -5194,8 +5194,8 @@ Replaced by MT-6-167: since app 0.22.115 fuel, not a number of systems, decides.
 |---|---|
 | **Scenario** | `--mission battle_of_gateway` |
 | **Preconditions** | As MT-6-380; sound on. |
-| **Steps** | 1. Watch from a distance at 5:30. 2. Watch once from close to the station. |
-| **Expected** | Senate rockets and pirates come at 5:00 and go for the big ships. A thick green beam from the middle of the ring, a sound to match, the station blows up a second later. The ring is dark, arcs run over it, the target display says BROKEN. One radio line gives the new order. |
+| **Steps** | 1. Watch from a distance from 5:30 on. 2. Watch once from close to the station. |
+| **Expected** | Senate rockets and pirates come at 5:00 and go for the big ships. The shot comes at the moment the gate closes, 5:30 to 5:50: a thick green beam from the middle of the ring, a sound to match, the station blows up a second and a half later. The ring is dark, arcs run over it, the target display says BROKEN. One radio line gives the new order. |
 
 ### MT-6-383 — The ring destroyed
 
@@ -5203,8 +5203,8 @@ Replaced by MT-6-167: since app 0.22.115 fuel, not a number of systems, decides.
 |---|---|
 | **Scenario** | `--mission battle_of_gateway` |
 | **Preconditions** | After the shot. |
-| **Steps** | 1. Target the ring, tell the wing to attack your target, and shoot. 2. Watch the fleet at half its hull. 3. Wait for the end. |
-| **Expected** | A Comet with two wingmen needs one to two minutes. At 50 % every Dominion craft makes for a jump point. When the ring and the fleet are gone the battle ends: MISSION FAILED, never a victory, and the debriefing tells of the ring's end, with its reward. |
+| **Steps** | 0. Before the shot, hit the ring with a rocket; again after it. 1. Target the ring, tell the wing to attack your target, and shoot. 2. Watch the fleet at half its hull. 3. Wait for the end. |
+| **Expected** | Before the shot a rocket does not move the ring; after it each one sends it spinning, and it goes on. A Comet with two wingmen needs one to two minutes. At 50 % every Dominion craft makes for a jump point. When the ring and the fleet are gone the battle ends: MISSION FAILED, never a victory, and the debriefing tells of the ring's end, with its reward. |
 
 ### MT-6-384 — The shuttles
 
@@ -5268,3 +5268,12 @@ Replaced by MT-6-167: since app 0.22.115 fuel, not a number of systems, decides.
 | **Preconditions** | None |
 | **Steps** | 1. In each battle look at the pirates from close by, with the target view on. 2. In `pirate_siege` let the Charabanc dock and leave. 3. Fly it again and shoot the Charabanc down. 4. In `pirate_ambush` (fly it again if no Landlady comes) stop the Landlady. 5. After a pirate battle in a campaign open the Archive. |
 | **Expected** | 1: the Patchwork is made of plates of several colours with a red fin; the Landlady is a hauler in flames with a chromed drill; the radar names them. 2: the radio tells of both, and the battle ends once all pirates are gone. 3, 4: won, and nothing was taken. 5: a page for each craft met. |
+
+### MT-6-391 — The gate of Gateway
+
+| | |
+|---|---|
+| **Scenario** | `--mission battle_of_gateway`; Archive, *Gateway Station* |
+| **Preconditions** | Sound on; once defending the gate rings well, once leaving them alone. |
+| **Steps** | 1. Fly round the station and through its gate; shoot through the funnel at something behind it. 2. Target each of the three rings. 3. Watch what the fleet shoots at. 4. Stay until the gate closes. 5. Open the Archive page. |
+| **Expected** | 1: a hoop with twelve coil houses, three rings, a violet swirling funnel through them, the station with fins and rings in white, navy and gold below; nothing stops you or your shots but steel. 2, 3: the saucers, robots and big ships go for the rings; their shots hit steel and do not vanish through the middle. 4: with the outer ring gone (2:30 to 3:20) the funnel throws blue sparks, with the middle one (3:45 to 4:35) it burns, with the last (5:30 to 5:50) it is sucked in under a huge flare with a deep blow, and the big ring fires at once. The radio hopes to the end. 5: the whole station, not the bare hoop. |
