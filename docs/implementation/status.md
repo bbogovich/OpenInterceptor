@@ -1327,6 +1327,11 @@ a class's `portal:` (`content/portal.rs`, `sim/portal.rs`, `render/portal.rs`) a
 `superweapon.fires:`. In the Battle of Gateway the fleet goes for the rings first; the portal sparks with one lost, burns with two and
 collapses with the third, and only then does the big ring fire. Tested with the real data (`soak/gateway.rs`); by hand: MT-6-391.
 
+**Ships adrift** (app 0.22.170): a capital ship left helpless stays on the map for four days, and a battle decides who gets her: twelve
+missions with the new `claim:` (`mission/claim.rs`), the campaign's side in `hulks:` (`campaign/hulks.rs`), escape pods and a Dominion
+tender. A Dominion ship that is won joins the fleet. Tested with the real data (`soak/hulks.rs`) and flown by the computer pilot; by hand:
+MT-6-420 to 424. `interceptor` is unchanged.
+
 **Recovery at the base** (app 0.22.169): after a won battle at one of the player's bases every disabled enemy is recovered (`recovers_all`). Hand test
 MT-6-404 is open.
 

@@ -567,6 +567,9 @@ App 0.22.77: a base type with a `capital:` block is a ship, `colony_ships:` send
 `prisoners:` says what becomes of people the enemy takes. A hull with `transport: yes` carries
 them home. See [Capital ships, colony ships and prisoners](capital-ships.md).
 
+`hulks:` (app 0.22.170) keeps a capital ship that was shot helpless on the map, to be fetched: see
+[Ships adrift](capital-ships.md#ships-adrift).
+
 #### Grapplers { #grapplers }
 
 App 0.22.166: a hull with `grappler: yes` is a tug. It takes a hangar bay, has its own crew, and is never the player's craft. In the launch dialog it is

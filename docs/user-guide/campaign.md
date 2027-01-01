@@ -989,6 +989,34 @@ A carrier holds the system it lies in, as a base does. Escorts join the battles 
 their reach. When a ship is attacked, the raiders shoot its guns, radar and stores off
 first and go for the hull after that.
 
+### Ships adrift
+
+*App 0.22.170.* A capital ship whose engines are shot out does not vanish when the battle ends. She drifts where she is, with a marker on the
+map, and both sides want her:
+
+- **An enemy ship** lies there for four days after a battle you won or that ended undecided. Click her marker and send a squadron. If you
+  do nothing, the Dominion fetches her.
+- **One of your own** lies there for four days too. She cannot sail. If nobody brings her home, the Dominion tows her away and she is lost.
+
+**In the battle** each side tries to get a crew aboard:
+
+| Who | What it takes |
+|---|---|
+| Rescue ship | One visit: she is taken over and repaired. Yours comes along if a rescue transport is ready and in reach |
+| Shuttles | Two visits: the first takes her over, the second repairs the engines. They come if there is no rescue ship, or if it is lost |
+| Grapplers | The last resort. Two together tow a frigate or a destroyer, three a carrier or a dreadnought |
+
+- **Your job** is to shoot a way in for your crews and keep everybody else's off her. Nobody fires at the ship unless you do.
+- **Whoever repairs her** flies her to a jump point. She can be stopped again on the way.
+- **A Dominion ship** has mines around her, and the shuttle that laid them is just leaving. Robot sentinels guard any ship, yours too.
+- **Given up:** when her owners have nobody left to send, her crew launch the escape pods and she blows up 100 seconds later,
+  unless you get aboard in time. Covering your own pods is a bonus. Leave the enemy's alone: shooting them earns nothing but a remark. Each
+  grappler you brought can pick one of them up.
+- **The Black Comet** may want her as well. If your reputation with the pirates is 80% or better, it sends craft to help you.
+
+A Dominion ship you bring home joins your fleet with her own guns and the hull she has left. She can escort and be sent about like your
+other ships, but nothing can be built aboard her.
+
 ## Colony ships and prisoners
 
 *App 0.22.77, default campaign.* Every three to six months a **colony ship** comes from Earth, once

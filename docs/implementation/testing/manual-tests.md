@@ -5394,3 +5394,48 @@ Replaced by MT-6-167: since app 0.22.115 fuel, not a number of systems, decides.
 | **Preconditions** | App 0.22.169 or later, default campaign, no grapplers, magnet rays |
 | **Steps** | 1. Disable two or more saucers. 2. Win the battle. |
 | **Expected** | The debriefing lists the parts and pilots of every saucer that was adrift. |
+
+### MT-6-420 — A Dominion frigate adrift
+
+| | |
+|---|---|
+| **Scenario** | `--mission hulk_frigate` |
+| **Preconditions** | App 0.22.170 or later, default campaign |
+| **Steps** | 1. Clear mines on the way to the frigate. 2. Cover the rescue transport until it has docked. 3. Follow the frigate to the jump point. |
+| **Expected** | Mines, robots and a leaving shuttle at the start. The radio tells who has her. Once repaired she flies off under Guard colours, and the mission is won. |
+
+### MT-6-421 — Three sides and a friend
+
+| | |
+|---|---|
+| **Scenario** | `--mission hulk_carrier_pirates`, then `--mission hulk_carrier_helped` |
+| **Preconditions** | App 0.22.170 or later, default campaign |
+| **Steps** | 1. Look at the colours of the pirates on the radar in both. 2. Let the pirates dock in the first. |
+| **Expected** | Hostile in the first, and the radio says when they have her. Friends in the second, and they attack the Dominion's craft. |
+
+### MT-6-422 — Escape pods
+
+| | |
+|---|---|
+| **Scenario** | `--mission hulk_own` |
+| **Preconditions** | App 0.22.170 or later, default campaign |
+| **Steps** | 1. Shoot nobody and let the Guard's crews be lost. 2. Cover the pods. |
+| **Expected** | The ship's captain gives her up, pods fly to the jump point, and she blows up after 100 s. The debriefing counts the pods that got away. |
+
+### MT-6-423 — A ship left adrift in the campaign
+
+| | |
+|---|---|
+| **Scenario** | A campaign battle with a Dominion frigate |
+| **Preconditions** | App 0.22.170 or later, default campaign |
+| **Steps** | 1. Shoot out her engines with disabling weapons and win. 2. Look at the map. 3. Send a squadron, once with a rescue transport ready at the base and once without. 4. Win her. |
+| **Expected** | A marker where the battle was, with her hull and the days left. The transport flies along if there is one, else shuttles come. She is then listed under FLEET with her hull, and can be sent about. |
+
+### MT-6-424 — An own ship adrift
+
+| | |
+|---|---|
+| **Scenario** | A campaign with a Guard frigate on escort duty |
+| **Preconditions** | App 0.22.170 or later, default campaign |
+| **Steps** | 1. Have her engines shot out in a battle. 2. Try to send her to another system. 3. Wait four days. |
+| **Expected** | She is refused with the reason. After four days she has been towed away, and a notice says so. |

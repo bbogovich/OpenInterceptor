@@ -669,6 +669,64 @@ without being towed out. While anybody can still fight for them, disabled craft 
   `disabled`, `captured_any`, `inspected` or `active`. Grapplers leave it alone, and it never blows up in tow.
 - **With `recovers_all: yes`** (app 0.22.169) all of them come home after a win, and none blows up. Grapplers work as usual during the battle.
 
+## A disabled ship that several sides want
+
+*App 0.22.170.* `claim:` makes a battle a race for one big ship that drifts without engines. Each side sends recovery craft, one kind after
+another, and whoever gets her going flies her home.
+
+```yaml
+roles:
+  hulk: {class: dominion_frigate, ai: enemy, hull: 45%, at: {distance: 3.5km}}
+  their_shuttles: {class: dominion_shuttle, behaviour: hulk_shuttle, ai: enemy, count: 2, arrive: "false", at: {jump_point: 1, from: hulk}}
+  our_rescue: {class: rescue_transport, behaviour: hulk_rescue, ai: enemy, protect: true, arrive: "false", at: {jump_point: 2, from: hulk}}
+  pods: {class: dominion_escape_pod, ai: enemy, count: 3, arrive: "false", at: {distance: 150m, from: hulk}}
+claim:
+  ship: hulk
+  sides:
+    dominion: {shuttles: their_shuttles}     # her owner first
+    guard: {rescue: our_rescue, grapplers: yes}
+  tugs: 2
+  tugs_for: {dominion_carrier: 3}
+  flees: heads_home
+  leaves: heads_home
+  pods: pods
+objectives:
+  win: salvaged(hulk) or destroyed(hulk)
+  lose: carried_off(hulk)
+```
+
+| Key | Type | Default | Meaning |
+|---|---|---|---|
+| `ship` | role | needed | The ship, one craft. She is helpless from the start: no engines and no guns, and she does not recover by herself |
+| `sides` | by faction | needed | Who wants her, **the side she belongs to first** |
+| `sides.<faction>.rescue` | role | none | One visit takes her over and repairs her |
+| `sides.<faction>.shuttles` | role | none | The first to dock takes her over, the second repairs her |
+| `sides.<faction>.tugs` | role | none | Tugs (`do: tow`) that drag her out together |
+| `sides.<faction>.grapplers` | bool | no | The player's [grapplers](strategy.md#grapplers) are this side's tugs |
+| `sides.<faction>.first` | time | `first` | When this side's first craft come |
+| `sides.<faction>.taken`, `repaired` | text | none | The messages when she changes hands and when she is under way. `{name}` is the ship |
+| `tugs`, `tugs_for` | number, by class | 2 | How many tugs it takes to move her |
+| `first`, `next` | time | 30s, 15s | The first craft come after `first`; when all of one kind are lost, the next kind comes after `next` |
+| `repair` | fraction | 60% | The share of their hit points her engines get back |
+| `flees` | behaviour | needed | Flies her out once she is repaired |
+| `leaves` | behaviour | needed | Takes the recovery craft home when there is nothing left to do |
+| `fuse` | time | 60s | When her owners have nobody left to send, she blows up after this long, unless somebody gets aboard |
+| `pods` | role | none | Her escape pods, launched at that moment. They are nobody's kill |
+| `abandoned` | text | none | The message then |
+
+Every role a side names needs `arrive: "false"`: the race calls it in. A kind with `count: 0` is passed over. A repaired ship can be stopped
+again, and then the race goes on with the craft that are left. Once repaired she belongs to the faction that did it, guns and all.
+One of the player's grapplers may take an enemy's escape pod in tow instead; each fetches one.
+
+| Condition | Meaning |
+|---|---|
+| `salvaged(role)` | The ship has left in the hands of the player's side |
+| `carried_off(role)` | She has left in somebody else's |
+| `abandoned(role)` | Her owners have given her up |
+
+The campaign starts such battles by itself: see [Ships adrift](capital-ships.md#ships-adrift). The twelve of the default campaign are in
+`resources/default/missions/hulks.yaml`.
+
 ## Hazards
 
 `hazards:` (app 0.5.1) puts a battle in an asteroid belt, a minefield, next to a black hole or in

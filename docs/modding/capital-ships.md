@@ -47,6 +47,8 @@ base_types:
 | `safe` | bool | no | Raids never go for it (app 0.22.78). |
 | `restock` | time | 60 d | After a purchase, the time until the next is on offer. |
 | `claims` | bool | no | It holds the system it lies in, as a base does. |
+| `faction` | faction | its class's | Whose colours it flies in battle, for a ship taken from the enemy (app 0.22.170). |
+| `as_built` | bool | no | It fights with the guns of its ship class, not with modules built at a base (app 0.22.170). |
 | `escort` | bool | no | It can be put on escort duty, and then joins the battles near it. |
 | `escort_range` | number | 0 | Map units within which it reaches a convoy under attack. |
 | `guard` | fraction | 0 | The share of an unflown convoy's losses that each escort prevents. |
@@ -165,6 +167,43 @@ transport:
   protect: true
   arrive: "time > 90s or modules_lost(prison) > 0 or destroyed_any(guards)"
 ```
+
+## Ships adrift
+
+*App 0.22.170.* With `hulks:` a capital ship that is helpless when a battle ends stays where she is, as a contact on the map, and the battle with
+that contact is the race for her ([`claim:`](missions.md#a-disabled-ship-that-several-sides-want)). Without the block nothing stays.
+
+```yaml
+hulks:
+  rival: raiders
+  friend: 60
+  chance: 40%
+  classes:
+    dominion_frigate: {raid: hulk_frigate, rivals: hulk_frigate_pirates, helped: hulk_frigate_helped, joins: taken_frigate}
+  own: {raid: hulk_own, rivals: hulk_own_pirates, helped: hulk_own_helped}
+```
+
+| Key | Type | Default | Meaning |
+|---|---|---|---|
+| `classes` | by ship class | none | The enemy's ships that can be won. They stay after a battle that was won or drawn |
+| `own` | entry | none | The player's own capital ships, after any battle they come out of helpless |
+| `rival` | faction | none | A third side that may turn up |
+| `friend` | number | 60 | The standing with it (-100 to 100) from which it comes to help; 60 is a reputation of 80% |
+| `chance` | fraction | 0% | The chance that it comes for the ship itself when it is no friend |
+| `text`, `own_text` | text | a short one | What the map says of her. `{ship}`, `{hull}` and `{days}` are filled in |
+
+An entry has:
+
+| Key | Meaning |
+|---|---|
+| `raid` | The [raid](strategy.md#raids) whose contact she is: its `mission` is the race with two sides, its `stays` how long she lies there. Give it `chance: 0%`, so that it never comes by itself, and `must_fly: yes` |
+| `rivals`, `helped` | The mission when the rival wants her too, and when it helps. Without one, the raid's mission |
+| `joins` | The base type she becomes once she is won, with `capital:`, `stock: 0`, and for a ship of the enemy's `faction:` and `as_built: yes`. Without it she is only out of the way |
+
+- **The hull** she has left goes with her from battle to battle and into the fleet.
+- **A transport** (`transport: yes`) goes along if one is ready and in reach. Without one the campaign takes the protected `rescue:` role out of
+  the mission, and that side begins with its shuttles.
+- **An own ship adrift** cannot sail, escort or be raided. When her time is over, or the other side has won her, she is lost.
 
 ## Campaign queries
 
