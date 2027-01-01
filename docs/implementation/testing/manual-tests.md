@@ -5007,3 +5007,21 @@ Replaced by MT-6-167: since app 0.22.115 fuel, not a number of systems, decides.
 | **Preconditions** | Original data. |
 | **Steps** | 1. F9 and F10 through all settings, watching the four dials and the speed. 2. The same with Simple physics. |
 | **Expected** | Dials 1 and 2 go from the left stop (A) to the right (E). Dials 3 and 4 go the other way, from full to a third. With more on guns and shields the craft gets slower in both kinds of physics. |
+
+### MT-6-330 — The workshops get their parts
+
+| | |
+|---|---|
+| **Scenario** | Default campaign with a workshop |
+| **Preconditions** | The companies have no ray emitters left (Companies page). |
+| **Steps** | 1. Order six blasters. 2. Let an hour pass. 3. Read the job on the Works screen. |
+| **Expected** | The log says how many emitters come from Earth and what they cost. The job says they are on the way and for how long. After five days the workshop works without a break. |
+
+### MT-6-331 — Raw materials on the market
+
+| | |
+|---|---|
+| **Scenario** | Default campaign |
+| **Preconditions** | None. |
+| **Steps** | 1. Market, Buy, *Supplies*: order iron and gold. 2. Sell: sell some of the iron the base started with. 3. With two bases: Send some. |
+| **Expected** | Each has a price, a picture in the Archive and a seller. The iron from the start is in the Sell list. Its price falls when much is sold. |

@@ -1302,6 +1302,12 @@ reputation, and below 10 % they refuse to sell: their goods are unavailable (`tr
 of them. `campaign/relations.rs`, `content/relations.rs`. Unit-tested; the missions flown by the computer; the prompt, the market and the
 battles are not yet tried by hand (MT-6-319 to 323).
 
+**Workshops that do not stand still** (app 0.22.156): with `trade.supply_from_earth` a job's missing parts come from Earth when no
+company has them in stock; before, one factory wound all ray emitters, three in six days. An emitter's recipe takes one day
+instead of two. Iron, gold, cosmium and dilithium are wares to buy, sell and send (`strategy/wares.yaml`), and so is
+what supply convoys brought. Unit-tested; MT-6-330, 331 by hand. The rest of the idea is an
+analysis: [Transfers](../specification/design/transfers.md).
+
 **Guns, shields or speed** (app 0.22.155): the original's manual (p. 93) and program agree that the engines get whatever power the guns,
 the shields and special systems leave. The default campaign now does the same through `power.engines` (twelve steps; at the start settings
 every craft flies as before; computer pilots are not bound by it, as in the original). In X-COM the third and fourth dial show the real

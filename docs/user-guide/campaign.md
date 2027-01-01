@@ -525,7 +525,12 @@ from a company that has it, else from the company that makes it (Vulcan Armament
 plating), else from Earth, which is dearer and slower. The Works screen shows what the parts to come will cost, and a waiting job says whom
 they come from and the price. Both parts have an entry in the Archive.
 
-You can still buy equipment ready made on the Market.
+Since app 0.22.156 the workshops no longer wait for a company to make what it has none of: the base orders the missing parts
+from Earth, for as many pieces as it can make until they arrive. They cost a quarter more and take five days.
+
+You can still buy equipment ready made on the Market. Parts and raw materials are there as well, under *Supplies*: ray emitters, rocket
+motors, hull plating, iron, gold, cosmium and dilithium. What your own mines and manufacturing centers sent to a base can be
+sold on the Sell tab, or sent to another base; much of one thing at once lowers its price.
 
 **Making things to sell** (app 0.22.119). Equipment normally sells for more than its labour and parts cost, so a workshop can
 earn its keep. Select a product on the Works screen to see what one sells for now.

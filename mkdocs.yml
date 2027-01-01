@@ -78,6 +78,7 @@ nav:
           - "Format: campaign and game flow": specification/design/format-campaign.md
           - "Format: strategy layer": specification/design/format-strategy.md
           - "Logistics: facilities and supply lines": specification/design/logistics.md
+          - "Transfers and selling (analysis)": specification/design/transfers.md
           - "Format: objects and models": specification/design/format-objects.md
           - "Format: missions, environments, events": specification/design/format-missions.md
           - "Format: behaviours and scripting": specification/design/format-behaviour.md

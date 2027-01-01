@@ -1914,6 +1914,7 @@ a corporation's mine by convoy, or from Earth when nobody here digs them. The it
 | `freight` | none | App 0.22.120: `{stock: 40, load: 10}`: a works keeps so many units of each material it uses, and sends for a `load` when that much is gone. Without it, only what the next item needs is carried |
 | `earth.gate` | none | App 0.22.120: `{system, carrier, color, text}`: ships from Earth appear at this system and fly the lanes from there; `sales` go out through it. Its lanes are known from the start |
 | `transports` | `{speed: 200, unload: 1h, ambush_chance: 5%}` | Purchases from stock, and the convoys with their materials |
+| `supply_from_earth` | no | App 0.22.156: what no company has in stock for a job comes from Earth, instead of waiting for a maker |
 | `supply_jobs` | no | App 0.22.116: the companies supply the player's workshops, see [Parts for the workshops](#parts-for-the-workshops) |
 | `standing` | `{defended: 10, lost: -10, battle_won: 1, battle_lost: -2}` | Changes of standing. The first two are for the owner of the site or convoy, the others for every corporation |
 | `pirates` | none | `raid`, `base_raid` (raid ids), `fee`, `below` (the standing under which they are hired against the player), `against_player` and `against_rivals` (chances a day), `buys` (chance a day that pirates buy) and `share` (of the stock) |
@@ -1975,6 +1976,7 @@ page for the Archive, then `finish_research` ([`station_thanks`](story.md#intell
 |---|---|---|
 | `glut` | 20% | How far selling a full stock (the number in the makers' `makes`) fills the market |
 | `stock` | 10 | A full stock of what no corporation makes, salvage for instance |
+| `materials` | 100 | App 0.22.156: a full stock of a raw resource, in units |
 | `below_purchase` | 95% | The most one fetches, as a share of what one costs to buy now, so that nobody gains by buying to sell |
 
 An item's `sell_floor` comes last. Keep `labour` plus parts well below `sell_price`, and `sell_price` below 80 % of `cost`.
@@ -1995,6 +1997,15 @@ the first of these that has it:
 2. a corporation with the part in stock;
 3. a corporation that makes it: the order goes before everything the factory makes for its own shelves;
 4. Earth, at the dearer price and time of `trade.earth`.
+
+With `trade.supply_from_earth: yes` (app 0.22.156) a job does not wait for step 3. What is on a maker's bench already is counted, and the
+rest comes from Earth at once: parts for as many units as the workshop makes while they travel, and one more, as far as money and
+room in the store allow.
+
+**Raw materials as wares** (app 0.22.156). An item with the id of a resource and a `cost` is on the market: it comes from the
+stores of the mines, else from Earth. What supply convoys brought to a base, resources and components alike, can be sold and sent
+when an item has its id. Give it the price it has in `trade.materials`. **Add new items after all others**
+(`default` has them in `strategy/wares.yaml`, read last): saved games know items by their place in the list.
 
 A part is an item with the id of a component, a `cost`, and a place in some corporation's `makes`:
 
