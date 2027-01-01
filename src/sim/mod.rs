@@ -420,6 +420,10 @@ pub struct Ship {
     /// Seconds left of a collision tumble: while above zero the pilot's turn authority
     /// is reduced and the impact's spin dies away slowly (see `flight::turn`).
     pub tumble: f32,
+    /// How clumsy its own guns have made the pilot: the share of the turn rate that is gone
+    /// (`beams.<id>.numbs`), and how much of it comes back each second.
+    pub numb: f32,
+    pub numb_fades: f32,
     /// 0..=1 fraction of max speed (negative when reversing).
     pub throttle: f32,
     pub reverse: bool,
@@ -1239,6 +1243,8 @@ impl World {
             velocity: Vec3::ZERO,
             angular_velocity: Vec3::ZERO,
             tumble: 0.0,
+            numb: 0.0,
+            numb_fades: 0.0,
             simple_physics: false,
             fall: 0.0,
             fall_applied: 0.0,

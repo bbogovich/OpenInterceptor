@@ -74,6 +74,8 @@ impl StrategyDef {
                     Some(("items", x)) => self.item(x).is_some(),
                     Some(("hulls", x)) => self.hull(x).is_some(),
                     Some(("modules", x)) => self.module(x).is_some(),
+                    // (The battle's own things: `rules::campaign` knows whether there are any.)
+                    Some(("ships" | "beams" | "missiles", _)) => true,
                     _ => false,
                 };
                 if !ok {

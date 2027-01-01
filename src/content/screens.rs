@@ -687,6 +687,9 @@ pub struct ListStyle {
     /// The slot kinds the sockets and a `fit` list are about (`kinds: [beam, missile]`;
     /// empty: every hard point), so a screen can part weapons from equipment.
     pub kinds: Vec<String>,
+    /// The detail box begins with the figures of what the row is about, worked out from the
+    /// rules (`statistics: yes`).
+    pub statistics: bool,
     /// A list drawn as a grid of icons instead of rows (`grid`: the cells' centres, as
     /// Equip Ships' three by three): each row's item by `slot_icons`;
     /// a click runs the row's first action, and the row under the cursor fills
@@ -1106,6 +1109,7 @@ impl WidgetDef {
                 slot_selected: g.str("slot_selected").map(str::to_string),
                 slot_feather: g.num("slot_feather").unwrap_or(0.0).clamp(0.0, 32.0) as u8,
                 kinds: g.list("kinds"),
+                statistics: g.bool("statistics").unwrap_or(false),
                 steppers: g.list("steppers"),
                 groups: g
                     .node("groups")
@@ -1452,6 +1456,7 @@ pub fn schema() -> Ty {
                     f("slot_selected", Ty::Asset, "the selected socket's overlay, at (+1, +1)"),
                     f("slot_feather", Ty::Num, "px over which slot_selected's edge fades out (0)"),
                     f("kinds", Ty::List(Box::new(Ty::Name)), "the slot kinds the sockets and a fit list are about (default: all)"),
+                    f("statistics", Ty::Bool, "databank and fit lists: the detail box begins with the figures of what the row is about (no)"),
                     f("facts", Ty::Struct(boxes::facts_schema()), "a facts widget's headings and values"),
                     f("stats", Ty::Struct(boxes::stats_schema()), "a stats widget's rows"),
                     f("stations", Ty::Struct(lab::stations_schema()), "a stations widget's rows: the bases and what each researches"),

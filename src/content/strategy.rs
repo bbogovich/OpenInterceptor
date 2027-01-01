@@ -319,6 +319,9 @@ pub struct Topic {
     /// What a screen's 3D view shows for it (`shows:`): a ship or object class.
     /// Without it: the class of the first hull it unlocks.
     pub shows: Option<String>,
+    /// The databank heading it is listed under once it is known, when no entry is about it
+    /// (`category:`; none: "General").
+    pub category: Option<String>,
     /// It can be studied again and again (`repeat:`): finishing it never makes it known.
     pub repeat: bool,
     /// Finishing it uses up one of its `requires_item` (`uses_item:`).
@@ -1020,6 +1023,9 @@ pub struct BaseView {
     /// The colour of the ring round the module chosen in a list (`None`: no ring, as in the
     /// original).
     pub chosen: Option<[f32; 3]>,
+    /// The colour of the wire frame in which a module, or the base itself, stands while it is being
+    /// built; what is ready of it is solid. `None`: it is shown whole, in amber.
+    pub wire: Option<[f32; 3]>,
 }
 
 impl BaseView {
@@ -1040,6 +1046,7 @@ impl BaseView {
             fights: v.bool("fights").unwrap_or(false),
             defences: v.list("defences"),
             chosen: v.nums("chosen").and_then(|c| c.try_into().ok()),
+            wire: v.nums("wire").and_then(|c| c.try_into().ok()),
             defence_marks: v
                 .node("defence_marks")
                 .map_or(vec![], |t| v.map("defence_marks").iter().map(|(k, _)| (k.clone(), Get(t).nums(k))).collect())

@@ -96,6 +96,9 @@ beams:
     hit_points: 70
     energy_cost: 7
     rate_of_fire: 4
+    # It gets into the hands of whoever fires it: the craft answers the stick more slowly, and is
+    # itself again two seconds after the last shot. The Dominion issues gloves.
+    numbs: {per_shot: 8%, most: 50%, recovers: 2s, spares: [dominion]}
     speed: 2300
     range: 2.2km
     color: [0.75, 0.3, 1.0]

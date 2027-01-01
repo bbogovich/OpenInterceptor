@@ -58,6 +58,7 @@ mod relations;
 mod report;
 mod saving;
 mod shipping;
+mod specs;
 mod starmap;
 mod system;
 mod tabs;
@@ -392,6 +393,9 @@ struct Row {
     swatch: Option<[f32; 3]>,
     /// A heading over a group of rows: not chosen, not acted on.
     heading: bool,
+    /// The things it is about, as the rules name them (`items.blaster`, `ships.hotrod`): with
+    /// `statistics: yes` the detail box begins with their figures ([`specs`]).
+    things: Vec<String>,
 }
 
 impl Row {
@@ -3014,6 +3018,7 @@ impl StrategyScreen {
                     Some(Act::Dismantle(m) | Act::Repair(m)) => Some(m),
                     _ => None,
                 },
+                base.ready_at,
             );
         }
         let hull = |h: usize| def.hulls[h].id.as_str();
@@ -3299,8 +3304,12 @@ impl StrategyScreen {
         let style = &wd.list;
         let sheet = wd.font.as_deref().and_then(|f| ui.sheet(f))?;
         let face = sheet.face();
-        let rows = self.rows(def);
+        let mut rows = self.rows(def);
         self.follow_craft(&rows);
+        // Only the chosen row's text is read, so only that one gets its figures.
+        if let Some(row) = rows.get_mut(self.list.selected).filter(|_| style.statistics) {
+            specs::add(row, &ctx.content.rules, def);
+        }
         // The bar steps over headings.
         if rows.get(self.list.selected).is_some_and(|r| r.heading) {
             self.list.selected += 1;

@@ -8,7 +8,7 @@ text:
   beam.disintegrator.name: "Disintegrator"
   beam.ion_ray.name: "Ion ray"
   beam.magnet_ray.name: "Magnet ray"
-  beam.paralyzer_ray.name: "Paralyzer ray"
+  beam.paralyzer_ray.name: "Nerve ray"
   beam.death_ray.name: "Death ray"
   beam.lens_ray.name: "Lens ray"
   beam.hypno_ray.name: "Hypno ray"

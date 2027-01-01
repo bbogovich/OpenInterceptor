@@ -248,7 +248,12 @@ impl StrategyScreen {
                 }
             }
             WidgetKind::Text if wd.live => {
-                let v = self.value(def, wd.source.as_deref().unwrap_or(""));
+                let source = wd.source.as_deref().unwrap_or("");
+                let v = match source {
+                    // (The only value that needs the battle's rules.)
+                    "craft_power" => self.power_report(&ctx.content.rules, def),
+                    _ => self.value(def, source),
+                };
                 self.draw_live_text(ctx, screen.pack, wd, &v, &layout, &input);
             }
             WidgetKind::Text => self.text_widget(on, wd, r),

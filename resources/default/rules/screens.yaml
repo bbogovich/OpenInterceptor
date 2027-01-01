@@ -188,10 +188,13 @@ screens:
       nav_hangar: {selected: true}
       view: {kind: model, source: craft, rect: [68, 74, 192, 136], spin: 24, pitch: 18, zoom: 1.2}
       ships: {kind: list, source: ships, rect: [20, 256, 272, 64], font: body, style: compact, bar: [0.62, 0.20, 0.12], up: {rect: [296, 258, 14, 14], images: [textures/ui_arrow_up.png, textures/ui_arrow_up_on.png]}, down: {rect: [296, 302, 14, 14], images: [textures/ui_arrow_down.png, textures/ui_arrow_down_on.png]}}
-      fit: {kind: list, source: fit, rect: [336, 56, 268, 172], font: body, style: compact, bar: [0.62, 0.20, 0.12], header: 14, title_font: body, columns: "FITS THE SOCKET               ~IN STORE", kinds: [beam, missile],
-            detail: [336, 250, 284, 52], buttons: [336, 304, 284, 16], up: {rect: [608, 74, 14, 14], images: [textures/ui_arrow_up.png, textures/ui_arrow_up_on.png]}, down: {rect: [608, 212, 14, 14], images: [textures/ui_arrow_down.png, textures/ui_arrow_down_on.png]},
+      fit: {kind: list, source: fit, statistics: yes, rect: [336, 56, 268, 84], font: body, style: compact, bar: [0.62, 0.20, 0.12], header: 14, title_font: body, columns: "FITS THE SOCKET               ~IN STORE", kinds: [beam, missile],
+            detail: [336, 250, 284, 52], buttons: [336, 304, 284, 16], up: {rect: [608, 74, 14, 14], images: [textures/ui_arrow_up.png, textures/ui_arrow_up_on.png]}, down: {rect: [608, 124, 14, 14], images: [textures/ui_arrow_down.png, textures/ui_arrow_down_on.png]},
             slots: [[47, 52], [81, 52], [115, 52], [149, 52], [183, 52], [217, 52], [251, 52], [285, 52]], slot_size: [30, 30], slot_unusable: textures/ui_socket_none.png, slot_selected: textures/ui_socket_chosen.png, slot_empty: textures/ui_socket_empty.png,
             slot_icons: {beam: textures/ui_socket_beam.png, missile: textures/ui_socket_missile.png, armor: textures/ui_socket_armor.png, shield: textures/ui_socket_shield.png, engine: textures/ui_socket_engine.png}}
+      # What the plant makes and what each fitted thing takes of it, below the list: it changes
+      # with every gun that is fitted.
+      power: {kind: text, value: craft_power, rect: [336, 146, 268, 82], font: body, up: {rect: [608, 146, 14, 14], images: [textures/ui_arrow_up.png, textures/ui_arrow_up_on.png]}, down: {rect: [608, 212, 14, 14], images: [textures/ui_arrow_down.png, textures/ui_arrow_down_on.png]}}
       best: {kind: button, rect: [46, 226, 56, 18], images: {up: textures/ui_plate_up.png, hover: textures/ui_plate_hover.png, down: textures/ui_plate_on.png}, label: BEST, font: body, action: craft(best), tip: "Fit the best in store"}
       remove: {kind: button, rect: [105, 226, 56, 18], images: {up: textures/ui_plate_up.png, hover: textures/ui_plate_hover.png, down: textures/ui_plate_on.png}, label: REMOVE, font: body, action: craft(remove), tip: "Empty the chosen socket"}
       clear: {kind: button, rect: [164, 226, 56, 18], images: {up: textures/ui_plate_up.png, hover: textures/ui_plate_hover.png, down: textures/ui_plate_on.png}, label: STRIP, font: body, action: craft(clear), tip: "Empty every socket"}
@@ -215,6 +218,7 @@ screens:
       hangar: {selected: false}
       fits: {selected: true}
       fit:
+      power:
       ship: {kind: value, value: craft, rect: [20, 48, 288, 12], font: title, at: [164, 52], align: centre}
       best:
       remove: {rect: [76, 226, 56, 18], label: SAVE, action: craft(save), tip: "Save the rocket's fit under a name"}
@@ -229,6 +233,7 @@ screens:
       hangar: {selected: false}
       crew: {selected: true}
       fit:
+      power:
       best:
       remove:
       clear:
@@ -469,7 +474,7 @@ screens:
       previous: {kind: button, rect: [330, 32, 16, 16], images: {up: textures/ui_arrow_left.png, down: textures/ui_arrow_left_on.png}, action: category(prev)}
       next: {kind: button, rect: [610, 32, 16, 16], images: {up: textures/ui_arrow_right.png, down: textures/ui_arrow_right_on.png}, action: category(next)}
       category: {kind: value, value: category, rect: [350, 32, 256, 16], font: title, at: [478, 40], align: centre}
-      entries: {kind: list, source: databank, rect: [336, 60, 268, 150], font: body, style: compact, bar: [0.62, 0.20, 0.12], detail: [20, 232, 584, 88], up: {rect: [608, 60, 14, 14], images: [textures/ui_arrow_up.png, textures/ui_arrow_up_on.png]}, down: {rect: [608, 196, 14, 14], images: [textures/ui_arrow_down.png, textures/ui_arrow_down_on.png]}}
+      entries: {kind: list, source: databank, statistics: yes, rect: [336, 60, 268, 150], font: body, style: compact, bar: [0.62, 0.20, 0.12], detail: [20, 232, 584, 88], up: {rect: [608, 60, 14, 14], images: [textures/ui_arrow_up.png, textures/ui_arrow_up_on.png]}, down: {rect: [608, 196, 14, 14], images: [textures/ui_arrow_down.png, textures/ui_arrow_down_on.png]}}
       text_up: {kind: button, rect: [608, 232, 14, 14], images: {up: textures/ui_arrow_up.png, down: textures/ui_arrow_up_on.png}, action: list(text_up), repeat: [20, 5]}
       text_down: {kind: button, rect: [608, 306, 14, 14], images: {up: textures/ui_arrow_down.png, down: textures/ui_arrow_down_on.png}, action: list(text_down), repeat: [20, 5]}
 

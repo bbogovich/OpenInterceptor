@@ -16,6 +16,8 @@ pub(super) struct Battle<'a> {
     pub(super) screens: &'a [ScreenLayout],
     pub(super) model_sets: &'a [ModelSet],
     pub(super) voices: &'a [VoiceSet],
+    pub(super) beams: &'a [BeamClass],
+    pub(super) missiles: &'a [MissileClass],
 }
 
 impl Battle<'_> {
@@ -191,6 +193,18 @@ fn check_campaign(s: &StrategyDef, battle: &Battle, errors: &mut Vec<String>) {
     for e in &s.story.encyclopaedia {
         if let Some(c) = e.shows.as_ref().filter(|c| !battle.has_model(c)) {
             errors.push(format!("encyclopaedia.{}.shows: no ship or object class or model set '{c}'", e.id));
+        }
+        // (What is the campaign's own, `strategy::check` has looked at.)
+        for thing in &e.about {
+            let known = match thing.split_once('.') {
+                Some(("ships", x)) => battle.has_class(x),
+                Some(("beams", x)) => battle.beams.iter().any(|b| b.id == x),
+                Some(("missiles", x)) => battle.missiles.iter().any(|m| m.id == x),
+                _ => true,
+            };
+            if !known {
+                errors.push(format!("encyclopaedia.{}.about: nothing is called '{thing}'", e.id));
+            }
         }
     }
     for bt in &s.base_types {

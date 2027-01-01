@@ -14,7 +14,7 @@ import math
 import os
 
 from common import (Face, Model, PACK, Part, add, box, cylinder_between, frame_from_z, lathe, mul, norm, prism, rot_x, rot_y, scale_m,
-                    sphere, torus, validate_model, write_model, IDENTITY)
+                    signed_volume, sphere, torus, validate_model, write_model, IDENTITY)
 from models import (DOMINION, GUARD, STATION, VISITOR, bell, dome, ellipsoid, fin, guard_turret, horizontal, ogive,
                     upright)
 
@@ -341,6 +341,94 @@ def item_dominion_cape():
     m.add(cylinder_between("pole", (0, -3.0, 0), (0, -2.4, 0), 0.1, "chrome", 8))
     m.add(cylinder_between("base", (0, -3.2, 0), (0, -2.95, 0), 2.5, "chrome", 32, radius_b=2.35))
     # Turned so that the open front faces the reader when the page opens.
+    m.parts = [p.transformed(rot_y(160)) for p in m.parts]
+    return m
+
+
+def chart_regent():
+    """Regent Vexor, as the Dominion's own manual shows him: a hat, a coat, a cape, gloves and
+    boots, and nobody in them. The monocle hangs where the face would be."""
+    m = Model("chart_regent", dict(DOMINION, gold=((0.86, 0.68, 0.25), None), glass=((0.75, 1.0, 0.70), None),
+                                   satin=((0.50, 0.12, 0.62), None), cloth=((0.10, 0.09, 0.14), None)), 5600)
+
+    def flat(part, k=0.72):
+        """A person is not as deep as he is wide."""
+        return part.transformed(scale_m(1, 1, k))
+
+    # Boots, a little apart, with the toes forward (-Z).
+    for s in (-1, 1):
+        m.add(upright(lathe("boot", [(-9.0, 0.62, "chrome"), (-8.85, 0.62, "black"), (-7.6, 0.5, "black"), (-5.0, 0.62, "gold"),
+                                     (-4.9, 0.62, "black")], "black", 14)).transformed(IDENTITY, (s * 0.8, 0, 0)))
+        m.add(ellipsoid("toe", (s * 0.8, -8.72, -0.62), (0.52, 0.3, 0.95), "black", 12, 6))
+    # The coat: a full skirt with a gold hem, a sash, a broad chest.
+    coat = [(-6.4, 2.5, "gold"), (-6.15, 2.48, "cloth"), (-3.0, 1.75, "cloth"), (-0.6, 1.22, "satin"), (0.1, 1.2, "cloth"), (2.0, 1.66, "cloth"),
+            (3.6, 1.95, "cloth"), (4.3, 1.6, "cloth"), (4.6, 0.95, "cloth")]
+    m.add(flat(upright(lathe("coat", coat, "cloth", 32))))
+    # Two rows of four buttons: an admiral has nine.
+    for y, r in ((3.3, 1.9), (2.4, 1.74), (1.5, 1.53), (0.6, 1.33)):
+        for s in (-1, 1):
+            x = s * 0.5
+            m.add(sphere("button", 0.13, "gold", 8, 5).transformed(IDENTITY, (x, y, -0.72 * math.sqrt(r * r - x * x) - 0.03)))
+    # Shoulder plates, each large enough to dine from.
+    for s in (-1, 1):
+        plate = [(0.0, 0.0, "gold"), (0.0, 1.05, "gold"), (0.16, 1.0, "violet"), (0.34, 0.0, "violet")]
+        m.add(upright(lathe("plate", plate, "gold", 20)).transformed(rot_x(0), (s * 2.05, 4.1, 0)))
+    # One hand on the hip, one raised: the glove is about to say something.
+    def sleeve(points, hand):
+        for a, b, r0, r1 in points:
+            m.add(cylinder_between("sleeve", a, b, r0, "cloth", 12, radius_b=r1))
+            m.add(sphere("elbow", r1, "cloth", 12, 6).transformed(IDENTITY, b))
+        a, b, _, r1 = points[-1]
+        d = norm((b[0] - a[0], b[1] - a[1], b[2] - a[2]))
+        m.add(cylinder_between("cuff", b, add(b, mul(d, 0.55)), r1 + 0.14, "gold", 14, radius_b=r1 + 0.24))
+        m.add(ellipsoid("glove", add(b, mul(d, 0.95)), (0.36, 0.42, 0.3), "chrome", 12, 6))
+        for f in hand:
+            root = add(b, mul(d, 1.1))
+            m.add(cylinder_between("finger", root, add(root, f), 0.11, "chrome", 6, radius_b=0.08))
+    sleeve([((-2.0, 3.8, 0), (-3.9, 1.6, 0.3), 0.66, 0.5), ((-3.9, 1.6, 0.3), (-2.1, 0.35, -0.5), 0.5, 0.4)], [])
+    sleeve([((2.0, 3.8, 0), (3.5, 1.9, -0.5), 0.66, 0.5), ((3.5, 1.9, -0.5), (4.3, 4.2, -1.3), 0.5, 0.4)],
+           [(0.0, 1.05, -0.12), (-0.28, 0.35, -0.3), (0.24, 0.4, -0.25), (-0.42, 0.12, -0.05)])
+    # The collar, the highest in use: an open cup, lined, with nothing in it.
+    collar = [(4.4, 0.0, "cloth"), (4.4, 0.98, "cloth"), (6.2, 1.55, "gold"), (6.26, 1.44, "satin"), (4.7, 0.8, "dark"), (4.7, 0.0, "dark")]
+    m.add(flat(upright(lathe("collar", collar, "cloth", 28)), 0.9))
+
+    # The cape: a sheet round the back from arm to arm, in folds that deepen towards the floor.
+    levels, steps = [(4.45, 1.5), (3.9, 2.5), (1.5, 3.0), (-2.0, 3.6), (-5.5, 4.2), (-8.9, 4.9)], 44
+
+    def at(i, k, inner):
+        y, r = levels[i]
+        a = math.radians(62 + 236 * k / steps)
+        low = (levels[0][0] - y) / (levels[0][0] - levels[-1][0])
+        r = r * (1 + 0.07 * low * math.cos(11 * (a - math.pi))) - (0.12 if inner else 0.0)
+        return (r * math.sin(a), y, -0.8 * r * math.cos(a) + 0.35)
+    faces, last = [], len(levels) - 1
+    for i in range(last):
+        for k in range(steps):
+            hem = "gold" if k in (0, steps - 1) else "cloth"
+            faces.append(Face(hem, [at(i, k, False), at(i + 1, k, False), at(i + 1, k + 1, False), at(i, k + 1, False)]))
+            faces.append(Face("satin", [at(i, k + 1, True), at(i + 1, k + 1, True), at(i + 1, k, True), at(i, k, True)]))
+        faces.append(Face("gold", [at(i, 0, True), at(i + 1, 0, True), at(i + 1, 0, False), at(i, 0, False)]))
+        faces.append(Face("gold", [at(i, steps, False), at(i + 1, steps, False), at(i + 1, steps, True), at(i, steps, True)]))
+    for k in range(steps):
+        faces.append(Face("cloth", [at(0, k, False), at(0, k + 1, False), at(0, k + 1, True), at(0, k, True)]))
+        faces.append(Face("gold", [at(last, k, True), at(last, k + 1, True), at(last, k + 1, False), at(last, k, False)]))
+    cape = Part("cape", faces)
+    if signed_volume(cape) < 0:
+        cape = Part("cape", [f.reversed() for f in faces])
+    m.add(cape)
+
+    # The monocle, and the cord that it does not seem to need.
+    eye = (0.55, 7.15, -1.25)
+    m.add(torus("rim", 0.52, 0.09, "gold", 28, 8).transformed(IDENTITY, eye))
+    m.add(lathe("lens", [(-0.08, 0.0), (-0.03, 0.46), (0.03, 0.46), (0.08, 0.0)], "glass", 24).transformed(IDENTITY, eye))
+    cord = [add(eye, (0.5, -0.15, 0)), (1.5, 6.2, -1.45), (1.75, 4.9, -1.5), (1.4, 3.6, -1.45), (0.75, 2.9, -1.35)]
+    for a, b in zip(cord, cord[1:]):
+        m.add(cylinder_between("cord", a, b, 0.05, "gold", 6))
+    # The hat keeps its place above it.
+    hat = [(8.1, 1.28, "gold"), (8.35, 1.3, "cloth"), (10.3, 1.5, "gold"), (10.45, 1.5, "cloth"), (10.6, 1.2, "cloth")]
+    m.add(flat(upright(lathe("hat", hat, "cloth", 28)), 0.9))
+    m.add(lathe("badge", [(-0.06, 0.0), (-0.06, 0.45), (0.06, 0.45), (0.06, 0.0)], "glow", 20).transformed(IDENTITY, (0, 9.3, -1.3)))
+    m.add(torus("badge_rim", 0.48, 0.07, "gold", 20, 6).transformed(IDENTITY, (0, 9.3, -1.3)))
     m.parts = [p.transformed(rot_y(160)) for p in m.parts]
     return m
 
@@ -931,7 +1019,7 @@ ALL = [item_paralyzer_ray, item_death_ray, item_saucer_screen, module_mind_scann
        item_power_cell, item_saucer_wreck, item_hum_engine, item_robot_brain, item_rocket_motor, chart_hyperspace_lanes, item_plasma_lance, item_still_field, item_visitor_skin,
        item_energy_focuser, chart_ruins, chart_gateway, module_hangar, module_quarters, module_radar, module_deep_radar, module_laboratory, module_workshop,
        module_shipyard, module_cosmium_refinery, module_ray_battery, module_supply_depot, item_iron, item_gold, item_dilithium, item_void_drive, item_ray_emitter, item_hull_plating,
-       item_cosmium_motor, item_hum_drive, item_dominion_cape]
+       item_cosmium_motor, item_hum_drive, item_dominion_cape, chart_regent]
 
 
 def build_all():

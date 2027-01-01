@@ -26,7 +26,7 @@ use super::{Bolt, LinkMode, Missile, Ship, ShipId, SimEvent, World};
 use crate::content::equipment::ArmorMode;
 use crate::content::equipment::SystemKind;
 use crate::content::rules::MissileId;
-use crate::content::rules::{DamageMode, DamageModel, DestroyedWhen};
+use crate::content::rules::{DamageMode, DamageModel, DestroyedWhen, Ruleset};
 use glam::Vec3;
 
 /// Fraction of the bounding radius used for fighter-to-fighter collisions.
@@ -201,6 +201,21 @@ fn next_of_type(beams: &[crate::content::rules::BeamId], from: usize) -> Option<
     (1..n).map(|step| (from + step) % n).find(|&k| beams[k] == beams[from])
 }
 
+/// What these guns do to the pilot who has just fired them (`numbs:`): each shot takes a share of
+/// the craft's turn rate, which [`super::flight`] gives back a little every tick.
+fn numb_hands(s: &mut Ship, rules: &Ruleset, guns: impl Iterator<Item = crate::content::rules::BeamId>) {
+    let faction = &rules.factions[s.faction.0 as usize].id;
+    for gun in guns {
+        let Some(n) = &rules.beam(gun).numbs else { continue };
+        if n.spares.iter().any(|f| f.eq_ignore_ascii_case(faction)) {
+            continue;
+        }
+        // (A gun with a lower `most` never makes it better.)
+        s.numb = s.numb.max((s.numb + n.per_shot).min(n.most));
+        s.numb_fades = n.most / n.recovers;
+    }
+}
+
 fn fire_beams(w: &mut World, i: usize, id: ShipId, dt: f32) {
     let rules = w.rules.clone();
     let radius = w.shapes[w.ships[i].class.0 as usize].radius;
@@ -292,6 +307,7 @@ fn fire_beams(w: &mut World, i: usize, id: ShipId, dt: f32) {
         return;
     }
     s.energy -= cost;
+    numb_hands(s, &rules, group.iter().map(|&(k, _)| class.beams[k]));
     // The original keeps the type selected; one gun at a time, its guns take turns half a
     // firing period apart (0x4ff6fd, verified).
     let turn = (original && s.link_mode == LinkMode::Unlinked && !free)

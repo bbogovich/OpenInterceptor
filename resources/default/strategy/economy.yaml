@@ -46,7 +46,7 @@ items:
   hotrod_parts: {name: Hot-rod parts, kind: artefact, sell_price: 5000, size: 0.4}
   # Out of craft taken whole (`captures` below). The guns and the screen can be fitted once the
   # laboratory knows how (`study`); nobody can make them.
-  paralyzer_ray: {name: Paralyzer ray, shows: item_paralyzer_ray, kind: beam, sell_price: 8000, study: yes}
+  paralyzer_ray: {name: Nerve ray, shows: item_paralyzer_ray, kind: beam, sell_price: 8000, study: yes}
   death_ray: {name: Death ray, shows: item_death_ray, kind: beam, sell_price: 20000, study: yes}
   saucer_screen: {name: Saucer screen, shows: item_saucer_screen, kind: shield, protection: 260, sell_price: 15000, study: yes}
   # And who flew them: they wait in the brig until somebody has a question for them. Or a price:
@@ -210,6 +210,7 @@ base_types:
       fixed: {shield1: guard_shield_generator, shield2: guard_shield_generator}
       fights: yes
       chosen: [0.2, 1.0, 1.0]      # a ring round the module chosen on the Modules tab
+      wire: [0.25, 0.75, 1.0]      # what is being built is a wire frame that turns solid from the top down
       defences: [defence]
       modules: {defence: base_battery, hangar: base_hangar, quarters: base_quarters, radar: base_radar, deep_radar: base_deep_radar,
                 laboratory: base_laboratory, workshop: base_workshop, shipyard: base_shipyard, cosmium_refinery: base_refinery,

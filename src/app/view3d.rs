@@ -53,7 +53,15 @@ pub enum Subject {
     /// A base: its hub, and what stands on it.
     /// `spots`: the attachment points to look for, each with the light it is marked in
     /// (`None`: found, so that it can be clicked, but not marked).
-    Base { hub: ShipClassId, modules: Vec<Mounted>, spots: Vec<(usize, String, Option<[f32; 3]>)> },
+    /// `done`: the share of the hub that is built (1: all of it); `wire`: the colour of the frame
+    /// that shows the rest, of the hub and of its modules.
+    Base {
+        hub: ShipClassId,
+        modules: Vec<Mounted>,
+        spots: Vec<(usize, String, Option<[f32; 3]>)>,
+        done: f32,
+        wire: Option<[f32; 3]>,
+    },
 }
 
 impl Subject {
@@ -67,9 +75,10 @@ impl Subject {
             }
             let part = |m: &ModuleSlot| {
                 let slot = m.slot.trim_start_matches("slot_").to_string();
-                Mounted { slot, class: m.class, tint: [0.0; 3], mark: None, ring: None }
+                Mounted { slot, class: m.class, tint: [0.0; 3], mark: None, ring: None, done: 1.0 }
             };
-            Subject::Base { hub, modules: class.modules.iter().map(part).collect(), spots: Vec::new() }
+            let modules = class.modules.iter().map(part).collect();
+            Subject::Base { hub, modules, spots: Vec::new(), done: 1.0, wire: None }
         };
         rules.ship_id(id).map(whole).or_else(|| rules.model_set_id(id).map(Subject::Model))
     }
@@ -87,6 +96,18 @@ pub struct Mounted {
     pub mark: Option<[f32; 3]>,
     /// The colour of the ring round the module chosen in a list, if the view rings it.
     pub ring: Option<[f32; 3]>,
+    /// The share of it that is built, 0..1.
+    pub done: f32,
+}
+
+/// The share of something built by hour `now`, when it takes `time` hours and is ready at
+/// `ready_at`. Waiting for its turn, it is at nothing.
+fn share_built(ready_at: f64, time: f32, now: f64) -> f32 {
+    let left = ready_at - now;
+    if left <= 0.0 {
+        return 1.0;
+    }
+    (1.0 - left / f64::from(time).max(left.min(1.0))).clamp(0.0, 1.0) as f32
 }
 
 /// An attachment point as a view shows it: which (an index into the base type's
@@ -177,7 +198,8 @@ fn mark_of(overlay: Overlay, m: &ModuleInst, now: f64, defence: Option<[f32; 3]>
 /// The base as its view shows it: each module's class on its attachment point
 /// ([`crate::content::strategy::BaseView::places`]). While a module is being `placed`, the points free for
 /// it are marked in yellow and those in use in red. The module `chosen` in a list is ringed, if
-/// the view has a colour for that. `None`: the base type has no `view:`.
+/// the view has a colour for that. The base itself is finished at hour `ready_at`.
+/// `None`: the base type has no `view:`.
 #[allow(clippy::too_many_arguments)] // Each is one thing the picture depends on.
 pub fn base_subject(
     rules: &Ruleset,
@@ -188,10 +210,12 @@ pub fn base_subject(
     overlay: Overlay,
     placed: Option<&ModuleDef>,
     chosen: Option<usize>,
+    ready_at: f64,
 ) -> Option<Subject> {
     let view = base_type.view.as_ref()?;
     let hub = rules.ship_id(&view.class)?;
     let places = view.places(defs, modules);
+    let hub_done = share_built(ready_at, base_type.build_time, now);
     let shown = modules.iter().zip(&places).enumerate().filter_map(|(k, (m, place))| {
         let def = &defs[m.module];
         let class = rules.ship_id(view.class_of(def)?)?;
@@ -199,14 +223,21 @@ pub fn base_subject(
         Some(Mounted {
             slot: view.slots.get((*place)?)?.clone(),
             class,
-            tint: if m.working(now) { [0.0; 3] } else { [0.35, 0.18, 0.0] },
+            // (A frame says by itself that it is not finished.)
+            tint: match m.working(now) || (view.wire.is_some() && !m.wrecked) {
+                true => [0.0; 3],
+                false => [0.35, 0.18, 0.0],
+            },
             mark: mark_of(overlay, m, now, defence),
             ring: view.chosen.filter(|_| chosen == Some(k)),
+            // What comes with a new base is built together with it.
+            done: if m.ready_at <= ready_at { hub_done } else { share_built(m.ready_at, def.build_time, now) },
         })
     });
     // What is part of the hub is there whatever has been built.
     let fixed = view.fixed.iter().filter_map(|(slot, class)| {
-        Some(Mounted { slot: slot.clone(), class: rules.ship_id(class)?, tint: [0.0; 3], mark: None, ring: None })
+        let class = rules.ship_id(class)?;
+        Some(Mounted { slot: slot.clone(), class, tint: [0.0; 3], mark: None, ring: None, done: hub_done })
     });
     let modules = shown.chain(fixed).collect();
     let spots = view.slots.iter().enumerate().filter_map(|(i, name)| {
@@ -219,7 +250,7 @@ pub fn base_subject(
         };
         Some((i, name.clone(), mark))
     });
-    Some(Subject::Base { hub, modules, spots: spots.collect() })
+    Some(Subject::Base { hub, modules, spots: spots.collect(), done: hub_done, wire: view.wire })
 }
 
 /// A turning picture of one class in a texture of its own, for the cockpit's target
@@ -321,7 +352,18 @@ pub fn draw(renderer: &mut Renderer, content: &Content, views: &[View], window_h
         // The light comes from over the viewer's left shoulder and turns with the camera,
         // so the side being looked at is never dark.
         renderer.begin_solid(&cam, rot * Vec3::new(-0.5, 0.6, 0.8));
-        renderer.draw_model_lod(&cam, &model, Vec3::ZERO, Quat::IDENTITY, Vec3::ZERO, Some(0));
+        // What is only partly built, drawn as wire once everything solid stands.
+        let mut frames: Vec<(std::rc::Rc<GpuModel>, Vec3, Quat)> = Vec::new();
+        let (hub_done, wire) = match &v.subject {
+            Subject::Base { done, wire, .. } => (*done, *wire),
+            _ => (1.0, None),
+        };
+        if wire.is_some() && hub_done < 1.0 {
+            renderer.draw_model_built(&cam, &model, Vec3::ZERO, Quat::IDENTITY, Vec3::ZERO, hub_done);
+            frames.push((model.clone(), Vec3::ZERO, Quat::IDENTITY));
+        } else {
+            renderer.draw_model_lod(&cam, &model, Vec3::ZERO, Quat::IDENTITY, Vec3::ZERO, Some(0));
+        }
         // A module is a speck on a big station, or half sunk into it: a box points it out.
         let mut boxes: Vec<(Vec3, Quat, [f32; 3])> = Vec::new();
         if let Subject::Base { modules, spots, .. } = &v.subject {
@@ -357,12 +399,20 @@ pub fn draw(renderer: &mut Renderer, content: &Content, views: &[View], window_h
                     None => {}
                 }
                 let Some(m) = class_model(renderer, content, module.class) else { continue };
-                renderer.draw_model_lod(&cam, &m, point.position, turn, module.tint.into(), Some(0));
+                if wire.is_some() && module.done < 1.0 {
+                    renderer.draw_model_built(&cam, &m, point.position, turn, module.tint.into(), module.done);
+                    frames.push((m, point.position, turn));
+                } else {
+                    renderer.draw_model_lod(&cam, &m, point.position, turn, module.tint.into(), Some(0));
+                }
             }
         }
         gl_use_default_material();
-        if !boxes.is_empty() {
+        if !boxes.is_empty() || !frames.is_empty() {
             set_camera(&cam);
+            for (m, at, turn) in &frames {
+                draw_wire(m, *at - pos, *turn, wire.unwrap_or_default());
+            }
             boxes.iter().for_each(|(at, turn, c)| draw_box(*at - pos, *turn, model.radius * BOX, *c));
         }
     }
@@ -383,6 +433,21 @@ pub fn draw(renderer: &mut Renderer, content: &Content, views: &[View], window_h
         draw_circle_lines(x, y, size, size * thick, Color::new(r, g, b, alpha));
     }
     seen
+}
+
+/// How large the wire frame is beside the thing itself: a little smaller, so that the part that
+/// stands covers it.
+const WIRE_SIZE: f32 = 0.985;
+
+/// The wire frame of a model, `at` counted from the camera as in [`draw_box`].
+fn draw_wire(model: &GpuModel, at: Vec3, turn: Quat, [r, g, b]: [f32; 3]) {
+    // It shrinks towards its own middle, not towards the point it stands on.
+    let middle = (model.model.bounds_min + model.model.bounds_max) * 0.5;
+    let place = |p: Vec3| at + turn * (middle + (p - middle) * WIRE_SIZE);
+    let colour = Color::new(r, g, b, 0.8);
+    for [a, b] in model.edges() {
+        draw_line_3d(place(*a), place(*b), colour);
+    }
 }
 
 /// A solid box of one colour with light edges, `half` a side from its middle to a face. `at` is
@@ -480,7 +545,7 @@ mod tests {
             })
             .collect();
         let subject = |chosen| {
-            base_subject(&content.rules, base, &def.modules, &full, 1.0, Overlay::Normal, None, chosen).unwrap()
+            base_subject(&content.rules, base, &def.modules, &full, 1.0, Overlay::Normal, None, chosen, 0.0).unwrap()
         };
         let Subject::Base { modules, .. } = subject(None) else { panic!("a base") };
         let fixed = base.view.as_ref().unwrap().fixed.len();
@@ -502,6 +567,34 @@ mod tests {
         for slot in &view.slots {
             assert!(model.attachments.iter().any(|a| a.name.as_deref() == Some(slot)), "no point {slot}");
         }
+    }
+
+    #[test]
+    fn what_is_being_built_stands_in_part() {
+        assert_eq!(share_built(10.0, 40.0, 12.0), 1.0);
+        assert_eq!(share_built(30.0, 40.0, 0.0), 0.25);
+        assert_eq!(share_built(90.0, 40.0, 0.0), 0.0, "waiting for the base itself");
+        assert_eq!(share_built(5.0, 0.0, 0.0), 0.0, "no time given");
+        let content = default_campaign();
+        let def = content.rules.strategy.as_ref().unwrap();
+        let base = def.base_types.iter().find(|b| b.id == "guard_base").unwrap();
+        let radar = def.modules.iter().position(|m| m.id == "radar").unwrap();
+        let m = |ready_at| ModuleInst { module: radar, ready_at, wrecked: false, slot: None, upgrade: None };
+        let time = def.modules[radar].build_time as f64;
+        let ready = base.build_time as f64;
+        let at = |modules: &[ModuleInst], now, ready_at| {
+            let s =
+                base_subject(&content.rules, base, &def.modules, modules, now, Overlay::Normal, None, None, ready_at);
+            let Some(Subject::Base { modules, done, wire, .. }) = s else { panic!("a base") };
+            assert!(wire.is_some() && modules.iter().all(|m| m.tint == [0.0; 3]), "a frame, not amber");
+            (done, modules)
+        };
+        // A new base: the hub, what comes with it and its fixed parts grow together.
+        let (done, parts) = at(&[m(ready)], ready * 0.5, ready);
+        assert!((done - 0.5).abs() < 1e-4 && parts.iter().all(|p| p.done == done));
+        // One ordered later, on a base that stands.
+        let (done, parts) = at(&[m(ready), m(ready + time)], ready + time * 0.75, ready);
+        assert!(done == 1.0 && parts[0].done == 1.0 && (parts[1].done - 0.75).abs() < 1e-3);
     }
 
     #[test]

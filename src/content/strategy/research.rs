@@ -29,6 +29,7 @@ pub(super) fn topics(src: &Source, errors: &mut Vec<String>) -> Vec<Topic> {
             unlock_on: g.list("unlock_on"),
             complete_on: g.list("complete_on"),
             shows: g.str("shows").map(str::to_string),
+            category: g.str("category").map(str::to_string),
             repeat: g.bool("repeat").unwrap_or(false),
             uses_item: g.bool("uses_item").unwrap_or(false),
             report: g.str("report").unwrap_or("").to_string(),

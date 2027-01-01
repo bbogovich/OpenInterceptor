@@ -53,3 +53,5 @@ modelsets:
   module_cosmium_refinery: {intact: models/module_cosmium_refinery.obj}
   module_ray_battery: {intact: models/module_ray_battery.obj}
   module_supply_depot: {intact: models/module_supply_depot.obj}
+  # Nobody has seen more of him than this.
+  chart_regent: {intact: models/chart_regent.obj}

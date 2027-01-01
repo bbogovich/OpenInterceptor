@@ -652,6 +652,33 @@ pub struct GradeRise {
     pub grade: u8,
 }
 
+/// What a beam does to whoever fires it (`numbs:`): every shot takes some of the craft's turn
+/// rate away, and it comes back by itself. So the gun trades quick firing against turning.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Numbs {
+    /// The share of the turn rate one shot costs (`per_shot: 8%`).
+    pub per_shot: f32,
+    /// The most that any number of shots can cost (`most: 50%`).
+    pub most: f32,
+    /// Seconds in which `most` of it is over again once the firing stops (`recovers: 2s`).
+    pub recovers: f32,
+    /// Faction ids, in small letters, whose pilots do not feel it (`spares: [dominion]`).
+    pub spares: Vec<String>,
+}
+
+impl Numbs {
+    /// Reads `numbs: {per_shot, most, recovers, spares}`.
+    pub fn parse(g: Get) -> Numbs {
+        Numbs {
+            per_shot: g.qty("per_shot", Unit::Fraction).unwrap_or(0.1).clamp(0.0, 1.0),
+            most: g.qty("most", Unit::Fraction).unwrap_or(0.5).clamp(0.0, 1.0),
+            // (Never zero: it is divided by.)
+            recovers: g.qty("recovers", Unit::Time).unwrap_or(2.0).max(0.1),
+            spares: g.list("spares").iter().map(|f| f.to_ascii_lowercase()).collect(),
+        }
+    }
+}
+
 /// A beam (energy) weapon.
 #[derive(Debug, Clone, PartialEq)]
 pub struct BeamClass {
@@ -691,6 +718,8 @@ pub struct BeamClass {
     pub knock: f32,
     /// Its hits strike the pilot's mind instead of the ship (`psi:`).
     pub psi: Option<PsiRule>,
+    /// Firing it makes the firing craft's own pilot clumsy for a moment (`numbs:`).
+    pub numbs: Option<Numbs>,
     /// How gladly an AI pilot with `skill.choose_guns` picks this beam near its target and
     /// far from it (`ai_near`, `ai_far`; the split is `flight.ai.gun_split`).
     pub ai_use: [GunUse; 2],
@@ -1449,6 +1478,8 @@ pub fn build_with(
         screens: &screens,
         model_sets: &model_sets,
         voices: &voices,
+        beams: &beams,
+        missiles: &missiles,
     };
     let strategy =
         campaign::strategy_layer(&resolved, &strategy_globals, &battle, &difficulty_levels, scripts, &mut errors);

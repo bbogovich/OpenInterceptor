@@ -92,6 +92,9 @@ varying mediump float gone;
 // (the fragment shader's precision) can hold, so the fade is computed here.
 uniform vec4 FogDistance;
 varying mediump float fog;
+// A plane (from the eye): only what lies on its positive side is drawn. All zero: everything.
+uniform vec4 Cut;
+varying mediump float side;
 // Declared `mediump` in both shaders: GLSL ES requires a uniform shared by the vertex
 // and fragment shaders to have the same precision, or the program fails to link (the
 // vertex shader's default is highp, the fragment shader's is set to mediump below).
@@ -116,6 +119,7 @@ void main() {
     fog = fog * fog;
     uv = texcoord;
     gone = Tint.w;
+    side = dot(Cut, Model * vec4(position, 1.0));
 }"#;
 
 const LIT_FRAGMENT: &str = r#"#version 100
@@ -128,7 +132,9 @@ uniform mediump vec4 Light;
 uniform mediump vec4 FogColor;
 varying mediump float fog;
 varying mediump float gone;
+varying mediump float side;
 void main() {
+    if (side < 0.0) discard;
     // Fading by leaving out dots in a fine pattern: unlike blending it needs no order of
     // drawing, and the far side of the model never shines through. Without fading nothing is
     // left out.
@@ -451,6 +457,19 @@ fn jump_shown(world: &World, s: &crate::sim::Ship) -> f32 {
     left.and_then(|l| jump_out::clock(l, e.time)).map_or(1.0, |t| jump_out::shown(t, e.time, e.blinks))
 }
 
+/// The plane above which a model of these points stands when the share `done` of its height is
+/// built, from the top down: `dot(plane, (point, 1))` is positive for what is there.
+fn built_plane(points: impl Iterator<Item = Vec3>, done: f32) -> Vec4 {
+    let (low, high) = points.fold((f32::MAX, f32::MIN), |(l, h), p| (l.min(p.y), h.max(p.y)));
+    if low > high {
+        return Vec4::ZERO; // no points: nothing to cut
+    }
+    // A hair beyond both ends, so that "nothing" and "all" do not depend on rounding.
+    let margin = (high - low) * 0.001 + 1e-4;
+    let level = (high + margin) + ((low - margin) - (high + margin)) * done.clamp(0.0, 1.0);
+    Vec4::new(0.0, 1.0, 0.0, -level)
+}
+
 /// Adds a lens flare ([`jump::flare`]) at `at` (from the eye) to a mesh; `axes` = the camera's
 /// right, up and forward.
 fn push_flare(
@@ -506,6 +525,7 @@ impl Renderer {
                 uniforms: vec![
                     UniformDesc::new("SunDirection", UniformType::Float4),
                     UniformDesc::new("Tint", UniformType::Float4),
+                    UniformDesc::new("Cut", UniformType::Float4),
                     UniformDesc::new("Light", UniformType::Float4),
                     UniformDesc::new("FogDistance", UniformType::Float4),
                     UniformDesc::new("FogColor", UniformType::Float4),
@@ -642,6 +662,27 @@ impl Renderer {
             }
         }
         gl.pop_model_matrix();
+    }
+
+    /// Draws a model that is still being built ([`built_plane`]): the share `done` (0..1) of it
+    /// that stands, from the top down. Call after `begin_solid`.
+    #[allow(clippy::too_many_arguments)] // As `draw_model_faded`.
+    pub fn draw_model_built(
+        &self,
+        cam: &SpaceCamera,
+        model: &GpuModel,
+        position: Vec3,
+        rotation: Quat,
+        tint: Vec3,
+        done: f32,
+    ) {
+        let plane = built_plane(model.model.lods[0].vertices.iter().map(|v| rotation * v.position), done);
+        // The shader has places from the eye, so the plane moves with it.
+        let from_eye = plane.w + plane.y * (cam.position - position).y;
+        self.lit.set_uniform("Cut", Vec4::new(plane.x, plane.y, plane.z, from_eye));
+        self.draw_model_lod(cam, model, position, rotation, tint, Some(0));
+        // A uniform keeps its value: without this everything drawn later would be cut too.
+        self.lit.set_uniform("Cut", Vec4::ZERO);
     }
 
     /// Starts the solid pass: sets the camera and the lit material.
@@ -1563,6 +1604,16 @@ mod tests {
     /// GLSL ES links a program only if every uniform declared in both shaders has the
     /// same type *and precision*. A mismatch shows up only at start-up on a real GPU
     /// ("shader error"), so the declarations are compared here.
+    #[test]
+    fn what_is_built_stands_from_the_top_down() {
+        let points = [Vec3::new(3.0, -2.0, 1.0), Vec3::new(0.0, 8.0, 0.0)];
+        let there = |done: f32, y: f32| built_plane(points.into_iter(), done).dot(Vec4::new(5.0, y, 5.0, 1.0)) > 0.0;
+        assert!(!there(0.0, 8.0) && !there(0.0, -2.0), "nothing yet");
+        assert!(there(0.25, 6.0) && !there(0.25, 5.0), "the topmost quarter");
+        assert!(there(1.0, 8.0) && there(1.0, -2.0), "all of it");
+        assert_eq!(built_plane(std::iter::empty(), 0.5), Vec4::ZERO);
+    }
+
     #[test]
     fn uniforms_shared_by_both_lit_shaders_match_exactly() {
         let uniforms = |src: &str| -> Vec<(String, String)> {

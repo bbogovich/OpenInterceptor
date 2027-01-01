@@ -908,11 +908,13 @@ impl StrategyScreen {
                             text
                         });
                     row.icon = Some(i);
+                    row.things = vec![format!("items.{}", it.id)];
                     rows.push(row);
                 }
                 if let Some(i) = now {
                     let mut row = Row::new(format!("Remove {}", def.items[i].name), Act::Unfit);
                     row.icon = Some(i);
+                    row.things = vec![format!("items.{}", def.items[i].id)];
                     rows.push(row);
                 }
                 if rows.is_empty() {

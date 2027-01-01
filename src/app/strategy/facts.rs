@@ -25,6 +25,14 @@ fn has_entry(def: &StrategyDef, t: usize) -> bool {
     def.story.encyclopaedia.iter().any(|e| e.topic.as_deref() == Some(def.research[t].id.as_str()))
 }
 
+/// The topic that a page is about, when it is a topic's.
+fn page_topic(page: Option<Page>) -> Option<usize> {
+    match page {
+        Some(Page::Topic(t)) => Some(t),
+        _ => None,
+    }
+}
+
 /// The base's working defence modules, a line for each kind: "2 x Laser turret".
 fn defences(c: &Campaign, def: &StrategyDef, b: &crate::campaign::Base, groups: &[String]) -> Vec<String> {
     let mut kinds: Vec<(usize, u32)> = Vec::new();
@@ -73,24 +81,23 @@ pub(super) fn craft_state(def: &StrategyDef, cr: &crate::campaign::Craft, sound:
 }
 
 impl StrategyScreen {
-    /// The databank's headings with something under them, in the order the entries give.
+    /// The databank's headings with something under them, in the order in which all its entries
+    /// give them (so one does not move when an earlier entry is opened), then the topics'.
     pub(super) fn categories(&mut self, def: &StrategyDef) -> Vec<String> {
         let entries = &def.story.encyclopaedia;
+        let of_entry = |k: usize| entries[k].category.as_deref().unwrap_or(GENERAL);
+        let of_topic = |t: usize| def.research[t].category.as_deref().unwrap_or(GENERAL);
+        let topics = (0..def.research.len()).filter(|&t| self.campaign.known[t] && !has_entry(def, t));
+        let mut used: Vec<&str> = topics.map(of_topic).collect();
+        used.extend(self.campaign.open_entries(def).into_iter().map(of_entry));
+        // A button's heading is there even while nothing under it is known.
+        used.extend(self.heading.as_deref());
+        let all = (0..entries.len()).map(of_entry).chain((0..def.research.len()).map(of_topic));
         let mut out: Vec<String> = Vec::new();
-        let mut add = |c: &str| {
-            if !out.iter().any(|x| x == c) {
+        for c in all.chain(self.heading.as_deref()) {
+            if used.contains(&c) && !out.iter().any(|x| x == c) {
                 out.push(c.to_string());
             }
-        };
-        for k in self.campaign.open_entries(def) {
-            add(entries[k].category.as_deref().unwrap_or(GENERAL));
-        }
-        // A button's heading is there even while nothing under it is known.
-        if let Some(h) = &self.heading {
-            add(h);
-        }
-        if (0..def.research.len()).any(|t| self.campaign.known[t] && !has_entry(def, t)) {
-            add(GENERAL);
         }
         out
     }
@@ -166,7 +173,11 @@ impl StrategyScreen {
         });
         if about.is_some() {
             let e = entry.map(|k| &def.story.encyclopaedia[k]);
-            let heading = e.and_then(|e| e.category.as_deref()).unwrap_or(GENERAL);
+            let heading = match (e, page_topic(about)) {
+                (None, Some(t)) => def.research[t].category.as_deref(),
+                (e, _) => e.and_then(|e| e.category.as_deref()),
+            };
+            let heading = heading.unwrap_or(GENERAL);
             self.category = headings.iter().position(|h| h == heading).unwrap_or(self.category);
         }
         self.category = self.category.min(headings.len().saturating_sub(1));
@@ -178,14 +189,18 @@ impl StrategyScreen {
                 let mut row = Row::new(e.title.clone(), Act::None).detail(e.text.clone());
                 row.picture = e.picture.clone();
                 row.shows = e.shows.clone();
+                row.things = e.about.clone();
                 rows.push(row);
             }
         }
-        if self.category_name == GENERAL {
-            for t in (0..def.research.len()).filter(|&t| self.campaign.known[t] && !has_entry(def, t)) {
-                let r = &def.research[t];
+        for t in (0..def.research.len()).filter(|&t| self.campaign.known[t] && !has_entry(def, t)) {
+            let r = &def.research[t];
+            if r.category.as_deref().unwrap_or(GENERAL) == self.category_name {
                 let mut row = Row::new(r.name.clone(), Act::None).detail(r.findings().to_string());
                 row.about = Some(Act::Research(t));
+                // (What it unlocked may have a page of its own, with its figures.)
+                let told = |u: &String| def.story.encyclopaedia.iter().any(|e| e.about.contains(u));
+                row.things = r.unlocks.iter().filter(|u| !told(u)).cloned().collect();
                 rows.push(row);
             }
         }

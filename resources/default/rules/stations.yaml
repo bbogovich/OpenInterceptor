@@ -30,6 +30,7 @@ beams:
   # A mine's battery is small: one mine stings, and a field of them wears a rocket down.
   mine_laser:
     inherit: paralyzer_ray
+    numbs:               # nobody sits in it
     name: "@beam.mine_laser.name"
     damage: {per_level: [15, 19, 24, 30]}
     rate_of_fire: 2

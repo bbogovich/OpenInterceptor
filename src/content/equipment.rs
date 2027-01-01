@@ -362,6 +362,9 @@ pub struct PowerRules {
     pub recharge_while_burning: bool,
     /// Energy each point of recharged shield takes from the pool (0: shields are fed apart).
     pub shield_energy: f32,
+    /// Seconds of fire with every gun, from a full battery at the starting setting, from which the
+    /// hangar calls a craft's guns well supplied, and below which overtaxed (`steady_fire`).
+    pub steady_fire: [f32; 2],
     /// The energy pool of every class that gives no `energy` of its own.
     pub energy: f32,
     /// The pool's recharge at the top beam level, per second, for classes without
@@ -425,6 +428,7 @@ impl Default for PowerRules {
             energy_recharge: 40.0,
             recharge_while_burning: false,
             shield_energy: 0.0,
+            steady_fire: [6.0, 3.0],
             engines: None,
         }
     }
@@ -492,6 +496,10 @@ impl PowerRules {
             energy_recharge: g.num("energy_recharge").unwrap_or(d.energy_recharge).max(0.0),
             recharge_while_burning: g.bool("recharge_while_burning").unwrap_or(false),
             shield_energy: g.num("shield_energy").unwrap_or(d.shield_energy).max(0.0),
+            steady_fire: match g.nums("steady_fire").as_deref() {
+                Some([good, bad]) => [*good, *bad],
+                _ => d.steady_fire,
+            },
             engines,
             beam_recharge,
             shield_recharge,

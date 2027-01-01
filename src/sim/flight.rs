@@ -193,8 +193,12 @@ pub fn original_turn(ship: &Ship, class: &ShipClass, t: &Turning, c: &Controls) 
 
 /// Rotation from stick input, shared by both models.
 fn turn(ship: &mut Ship, class: &ShipClass, rules: &FlightRules, c: &Controls, dt: f32) {
+    // What the pilot's hands can still do after firing a gun that numbs them (`numbs:`).
+    let hands = 1.0 - ship.numb;
+    ship.numb = (ship.numb - ship.numb_fades * dt).max(0.0);
     if let Some(t) = &rules.turning {
         let (desired, tau) = original_turn(ship, class, t, c);
+        let desired = desired * hands;
         // The same exact first-order step as below (ω ← ω·e^(−t/τ) + target·(1 − e^(−t/τ))),
         // which is what the original computes; τ = 0 jumps straight to the target.
         let (desired, tau) = if ship.tumble > 0.0 {
@@ -215,7 +219,7 @@ fn turn(ship: &mut Ship, class: &ShipClass, rules: &FlightRules, c: &Controls, d
         c.pitch.clamp(-1.0, 1.0) * class.pitch_rate.to_radians() * factor,
         -c.yaw.clamp(-1.0, 1.0) * class.yaw_rate.to_radians() * factor,
         -c.roll.clamp(-1.0, 1.0) * class.roll_rate.to_radians(),
-    );
+    ) * hands;
     // A collision tumble (see `combat::ship_collisions`): the stick has a quarter of its
     // authority and the impact's spin dies away six times more slowly, so the craft
     // spins out of control for a moment, then recovers.
@@ -453,6 +457,28 @@ mod tests {
         rules.flight.model = FlightModel::Assisted;
         w.rules = std::sync::Arc::new(rules);
         (w, id)
+    }
+
+    #[test]
+    fn numb_hands_turn_the_craft_slowly_and_recover() {
+        // How far the nose comes round in half a second with the stick held over.
+        let turned = |numb: f32| {
+            let (mut w, id) = assisted_world();
+            let s = w.get_mut(id).unwrap();
+            (s.numb, s.numb_fades) = (numb, 0.25);
+            run(&mut w, id, 0.5, Controls { yaw: 1.0, ..Default::default() });
+            let s = w.get(id).unwrap();
+            (s.rotation.angle_between(Quat::IDENTITY), s.numb)
+        };
+        let (free, _) = turned(0.0);
+        let (slow, left) = turned(0.5);
+        assert!(slow < free * 0.75 && slow > free * 0.3, "{slow} of {free}");
+        assert!((left - 0.375).abs() < 0.01, "it wears off: {left}");
+        let (mut w, id) = assisted_world();
+        w.get_mut(id).unwrap().numb = 0.5;
+        w.get_mut(id).unwrap().numb_fades = 0.25;
+        run(&mut w, id, 2.1, Controls::default());
+        assert_eq!(w.get(id).unwrap().numb, 0.0);
     }
 
     #[test]

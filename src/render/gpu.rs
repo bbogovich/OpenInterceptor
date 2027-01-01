@@ -85,9 +85,39 @@ pub struct GpuModel {
     pub engines: Vec<glam::Vec3>,
     /// The CPU model is kept for collision shapes and the model viewer's statistics.
     pub model: Model,
+    /// The lines of its wire picture ([`GpuModel::edges`]), worked out when first asked for.
+    edges: std::cell::OnceCell<Vec<[glam::Vec3; 2]>>,
+}
+
+/// The edges that make out a shape: each once, and not those between two triangles that lie in
+/// one plane (the diagonal of a square says nothing about the thing).
+fn outline_edges(triangles: impl Iterator<Item = [glam::Vec3; 3]>) -> Vec<[glam::Vec3; 2]> {
+    // Corners are compared by place, to a millimetre: a model repeats a corner for each texture.
+    let key = |p: glam::Vec3| (p * 1000.0).round().as_ivec3().to_array();
+    // Edge → its ends, the normal of the first triangle on it, and whether it shows.
+    let mut edges: std::collections::BTreeMap<[[i32; 3]; 2], ([glam::Vec3; 2], glam::Vec3, bool)> = Default::default();
+    for t in triangles {
+        let normal = (t[1] - t[0]).cross(t[2] - t[0]).normalize_or_zero();
+        for (a, b) in [(t[0], t[1]), (t[1], t[2]), (t[2], t[0])] {
+            let (ka, kb) = (key(a), key(b));
+            if ka == kb {
+                continue;
+            }
+            let k = if ka < kb { [ka, kb] } else { [kb, ka] };
+            // Seen from one triangle only, it is a rim and shows; a second one in the same
+            // plane hides it again.
+            edges.entry(k).and_modify(|e| e.2 = e.1.dot(normal) < 0.995).or_insert(([a, b], normal, true));
+        }
+    }
+    edges.into_values().filter(|e| e.2).map(|e| e.0).collect()
 }
 
 impl GpuModel {
+    /// The lines of its wire picture, in model space.
+    pub fn edges(&self) -> &[[glam::Vec3; 2]] {
+        self.edges.get_or_init(|| self.model.lods.first().map_or(vec![], |l| outline_edges(l.triangles())))
+    }
+
     /// The LOD to draw at `distance` metres.
     pub fn lod(&self, distance: f32) -> &GpuLod {
         &self.lods[self.lod_index(distance)]
@@ -262,7 +292,7 @@ impl ModelCache {
                 .collect();
             lods.push(GpuLod { switch_distance: lod.switch_distance, meshes, overlay });
         }
-        GpuModel { radius: model.radius, lods, engines: engine_points(&model), model }
+        GpuModel { radius: model.radius, lods, engines: engine_points(&model), model, edges: Default::default() }
     }
 }
 
@@ -274,6 +304,16 @@ mod tests {
 
     fn vertex(i: u32) -> ModelVertex {
         ModelVertex { position: Vec3::splat(i as f32), normal: Vec3::Y, uv: Vec2::ZERO, color: [255; 4], layer: 0 }
+    }
+
+    #[test]
+    fn a_wire_picture_has_each_edge_once_and_no_diagonals() {
+        let p = |x: f32, y: f32, z: f32| Vec3::new(x, y, z);
+        // A square of two triangles, and a third one standing up from its right side.
+        let [a, b, c, d, e] = [p(0., 0., 0.), p(1., 0., 0.), p(1., 1., 0.), p(0., 1., 0.), p(1., 0., 1.)];
+        let edges = outline_edges([[a, b, c], [a, c, d], [b, e, c]].into_iter());
+        assert_eq!(edges.len(), 6, "four sides and two more, without the diagonal: {edges:?}");
+        assert!(!edges.contains(&[a, c]) && !edges.contains(&[c, a]));
     }
 
     #[test]

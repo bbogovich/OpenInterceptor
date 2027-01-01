@@ -87,6 +87,20 @@ fn beam() -> Ty {
             ]),
             "hits do no damage and strike the pilot's mind (never the player's own)",
         ),
+        f(
+            "numbs",
+            Ty::Struct(vec![
+                f(
+                    "per_shot",
+                    Ty::Qty(Unit::Fraction),
+                    "the share of its turn rate that each shot costs the craft that fires (10%)",
+                ),
+                f("most", Ty::Qty(Unit::Fraction), "the most that any number of shots costs (50%)"),
+                f("recovers", time(), "how long it takes to get that much back (2s)"),
+                f("spares", Ty::List(Box::new(Ty::Name)), "factions whose pilots do not feel it"),
+            ]),
+            "firing it makes the firing craft turn more slowly for a moment",
+        ),
         f("color", rgb(), "bolt colour (a far-off bolt is a thin line of it; look: takes its defaults from it)"),
         f("look", beam_look(), "how its bolts are drawn; changes nothing in the fight"),
         f("sound", Ty::Asset, "firing sound"),
@@ -1767,6 +1781,7 @@ fn power() -> Ty {
             "pool recharge at the top beam level, per second, for classes without their own (40)",
         ),
         f("shield_energy", Ty::Num, "energy from the pool that each point of recharged shield costs (0)"),
+        f("steady_fire", Ty::List(Box::new(Ty::Num)), "the hangar's power report: seconds of fire with every gun from which a craft is well supplied, and below which overtaxed ([6, 3])"),
         f("recharge_while_burning", Ty::Bool, "the energy pool keeps recharging while the afterburner burns (false)"),
     ])
 }
