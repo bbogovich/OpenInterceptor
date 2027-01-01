@@ -724,8 +724,9 @@ missions:
         holds_out: {hull: 80%, while: not fired(ring)}
         # The wingmen leave it alone until there is something to be done about it.
         spare: "not fired(ring)"
-      # The Black Comet was after the fleet already: as soon as it was clear where that was going,
-      # they went after it, through the same hole in space. One of everything they fly.
+      # The Black Comet went after the fleet as soon as it was clear where that was going, through
+      # the same hole in space. They get here 20 s after the ring (a craft appears 15 s after its
+      # `arrive`), when the fight is well under way. One of everything they fly.
       rods:
         class: [hotrod, magpie, patched_rod, tuned_rod, bad_debt]
         in_turn: yes
@@ -735,7 +736,7 @@ missions:
         flight: true
         goal: {attack: [frigates, dreadnought, carrier], respond: 1km}
         count: 5
-        arrive: "time >= 10s"
+        arrive: "time >= 65s"
         at: {jump_point: 1, from: station, spread: 300m}
       # Their big ones have come for the people on the quays (and for the spoons).
       boats:
@@ -746,7 +747,7 @@ missions:
         surprise: true
         goal: {guard: base}
         count: 3
-        arrive: "time >= 18s"
+        arrive: "time >= 73s"
         at: {jump_point: 4, from: station, spread: 200m}
       # Half a minute before the shot the Senate turns up, with whatever was fuelled. They are
       # after the big ships.

@@ -88,9 +88,9 @@ fn everything_happens_at_its_time() {
     near("shuttles", 20.0);
     near("ring", 60.0);
     near("patrols", 180.0);
-    // The pirates are ten seconds behind the fleet.
-    near("rods", 25.0);
-    near("boats", 33.0);
+    // The pirates come 20 s after the ring, into a fight that is well under way.
+    near("rods", 80.0);
+    near("boats", 88.0);
     // Nobody has shot at the gate's rings: the hum brings them down, each at its latest.
     near("outer ring gone", 130.0);
     near("middle ring gone", 180.0);
