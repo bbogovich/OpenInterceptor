@@ -528,9 +528,9 @@ def chart_gateway():
     m.add(ellipsoid("house", (0, -3.5, 0), (0.85, 0.5, 0.85), "cream", 18, 10))
     m.add(cylinder_between("deck", (0, -3.42, 0), (0, -3.58, 0), 1.2, "chrome", 28))
     m.add(cylinder_between("mast", (0, -3.9, 0), (0, -4.7, 0), 0.06, "chrome", 8, radius_b=0.02))
-    # A freighter on its way out through it.
+    # A freighter that has come out through it, well clear of the ring from wherever one looks.
     body = [(-0.95, 0.0, "red"), (-0.5, 0.17, "red"), (0.2, 0.21, "cream"), (0.62, 0.13, "chrome"), (0.68, 0.0, "heat")]
-    m.add(lathe("freighter", body, "cream", 14).transformed(IDENTITY, (0, 0, -1.3)))
+    m.add(lathe("freighter", body, "cream", 14).transformed(IDENTITY, (0, 0, -5.2)))
     return m
 
 

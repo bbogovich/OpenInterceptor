@@ -29,6 +29,18 @@ impl Craft {
         self.wear.retain(|(_, left)| *left < 1.0);
         self.adrift &= self.wear.iter().any(|(_, left)| *left < FIT_TO_FLY);
     }
+
+    /// How many days its repair takes once it is at home; `None`: there is nothing to repair, or
+    /// this campaign never repairs anything.
+    pub fn repair_days(&self, def: &StrategyDef) -> Option<f32> {
+        let rules = def.craft_damage.filter(|r| r.repair_per_day > 0.0)?;
+        // (`[hull, shields, armour]`: where landing makes the shields and armour good, only the
+        // hull takes time.)
+        let kept = if rules.banks_on_landing { 1 } else { 5 };
+        let banks = self.condition.iter().flat_map(|v| v[..kept].iter().copied());
+        let least = banks.chain(self.wear.iter().map(|(_, left)| *left)).fold(1.0, f32::min);
+        (least < 0.999).then(|| (1.0 - least) / rules.repair_per_day)
+    }
 }
 
 impl Campaign {

@@ -631,6 +631,26 @@ mod tests {
         .unwrap()
     }
 
+    /// With the default campaign's own pace: what the hangar promises is what it takes, and a
+    /// wreck takes a few days.
+    #[test]
+    fn a_damaged_rocket_is_repaired_in_a_few_days() {
+        let c = content("cadet");
+        let def = c.rules.strategy.as_ref().expect("the default campaign");
+        let mut game = crate::campaign::Campaign::new(def, 0, 5);
+        assert_eq!(game.craft[0].repair_days(def), None);
+        game.set_condition(def, 0, [0.2, 1.0, 1.0, 0.6, 0.6]);
+        let days = game.craft[0].repair_days(def).unwrap();
+        assert!((3.0..4.0).contains(&days), "{days}");
+        let began = game.hours;
+        while game.craft[0].condition.is_some() {
+            game.advance(def, 1.0);
+            assert!(game.hours < began + 240.0, "it is never repaired");
+        }
+        let took = (game.hours - began) as f32 / 24.0;
+        assert!((took - days).abs() < 0.1, "{took} days, not {days}");
+    }
+
     /// The balance promise of the default campaign: at cadet, an undefended rocket is not
     /// shot down in the first minute of the Dominion raid (whose enemies are after the
     /// station), and enemies that are after the rocket itself hit it far more at space_ace

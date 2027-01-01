@@ -993,6 +993,7 @@ impl MissionRun {
             let any = ((next(&mut self.rng) * role.classes.len() as f32) as usize).min(role.classes.len() - 1);
             let class = match role.classes.get(k as usize).filter(|_| role.settled && count.is_none()) {
                 Some(own) => own.clone(),
+                None if role.in_turn => role.classes[k as usize % role.classes.len()].clone(),
                 None => role.classes[any].clone(),
             };
             // Outward from the middle of the row, so that members do not cross each other.

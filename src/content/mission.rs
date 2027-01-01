@@ -221,6 +221,9 @@ pub struct RoleDef {
     /// Its members come in these very classes: the story names the craft, or they are what is
     /// left of a band that has fought before (`as_written: yes`; [`super::escalation`]).
     pub as_written: bool,
+    /// Its members take the classes of its list one after the other, from the first again when
+    /// there are more members than classes, instead of by lot (`in_turn: yes`).
+    pub in_turn: bool,
     /// When it arrives: `None` = at the start.
     pub arrive: Option<Expr>,
     /// The least and the most seconds after that it really does (`delay:`).
@@ -274,6 +277,7 @@ impl RoleDef {
             personalities: Vec::new(),
             settled: false,
             as_written: false,
+            in_turn: false,
             arrive: None,
             delay: (0.0, 0.0),
         }
@@ -987,6 +991,7 @@ impl MissionDef {
                 personalities: personalities(r),
                 settled: false,
                 as_written: r.bool("as_written").unwrap_or(false),
+                in_turn: r.bool("in_turn").unwrap_or(false),
                 arrive: match r.str("arrive") {
                     Some(t) => Some(cond(t, &at("arrive".into()))?),
                     None => None,
@@ -1538,7 +1543,13 @@ impl MissionDef {
             r.count = (n, n);
             // (An empty role keeps its classes: what it *could* be is still asked of it.)
             if n > 0 {
-                r.classes = (0..n).map(|_| r.classes[below(r.classes.len() as u32) as usize].clone()).collect();
+                // (The die is thrown for a role that takes them in turn too: whether one role does
+                // must not change what the next one gets.)
+                let pick = |k: u32| {
+                    let any = below(r.classes.len() as u32) as usize;
+                    r.classes[if r.in_turn { k as usize % r.classes.len() } else { any }].clone()
+                };
+                r.classes = (0..n).map(pick).collect();
                 r.settled = true;
             }
         }
@@ -1758,6 +1769,17 @@ mod tests {
             numbers.push(r.count.0);
         }
         assert!((2..=5).all(|n| numbers.contains(&n)), "every number comes up: {numbers:?}");
+    }
+
+    #[test]
+    fn classes_in_turn_bring_one_of_each() {
+        let text = |turn: &str| {
+            format!("roles:\n  raiders: {{class: [saucer, comet], count: 3{turn}}}\nobjectives: {{win: destroyed_all(raiders)}}\n")
+        };
+        let (m, by_lot) = (parse(&text(", in_turn: yes")).unwrap(), parse(&text("")).unwrap());
+        let all = |m: &MissionDef| (0..20).map(|s| m.settled(s).roles[0].classes.clone()).collect::<Vec<_>>();
+        assert!(all(&m).iter().all(|c| *c == ["saucer", "comet", "saucer"]), "{:?}", all(&m));
+        assert!(all(&by_lot).iter().any(|c| *c != ["saucer", "comet", "saucer"]));
     }
 
     #[test]

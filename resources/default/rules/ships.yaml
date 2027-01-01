@@ -311,6 +311,24 @@ ships:
     playable: false
     systems+: [ecm]
     behaviour: guard_pilot
+  # The Senate's light and heavy rockets: a Comet's and a Thunderbolt's work, in white gloves.
+  senate_scout:
+    inherit: comet
+    name: "@ship.senate_scout.name"
+    description: "@ship.senate_scout.desc"
+    model_set: senate_scout
+    faction: senate
+    playable: false
+  senate_heavy:
+    inherit: thunderbolt
+    name: "@ship.senate_heavy.name"
+    description: "@ship.senate_heavy.desc"
+    model_set: senate_heavy
+    faction: senate
+    playable: false
+    # Lasers off the Earth yards' own shelf; the disintegrators are for the Guard.
+    beams: [heat_ray, heat_ray, heat_ray, heat_ray]
+    missiles: {seeker: 4, atomic_torpedo: 1}
   cartel_freighter:
     name: "@ship.cartel_freighter.name"
     description: "@ship.cartel_freighter.desc"

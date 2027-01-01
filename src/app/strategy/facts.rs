@@ -53,14 +53,22 @@ fn nearest_outpost(c: &Campaign, base: usize) -> Option<String> {
     Some(format!("{} system", c.systems[o.system].name))
 }
 
-/// A craft's state in a word or two: out, sound, or how much of it is left.
-fn craft_state(cr: &crate::campaign::Craft, sound: &str) -> String {
+/// A craft's state in a word or two: out, sound, or what is damaged most and, at home, how many
+/// days its repair still takes.
+pub(super) fn craft_state(def: &StrategyDef, cr: &crate::campaign::Craft, sound: &str) -> String {
+    if cr.away.is_some() {
+        return "away".into();
+    }
+    if cr.adrift {
+        return "engine out".into();
+    }
+    let days = cr.repair_days(def).map_or(String::new(), |d| format!(", {:.0} d", d.ceil()));
+    // (Fractions: hull, shields, armour. The hull is what matters, so it goes before the armour.)
     match cr.condition {
-        _ if cr.away.is_some() => "away".into(),
-        _ if cr.adrift => "engine out".into(),
+        Some(v) if v[0] >= 0.995 && v[3].min(v[4]) < 0.995 => format!("armour {:.0}%{days}", v[3].min(v[4]) * 100.0),
+        Some(v) => format!("hull {:.0}%{days}", v[0] * 100.0),
+        None if !cr.wear.is_empty() => format!("parts hurt{days}"),
         None => sound.into(),
-        // (Fractions: hull, shields, armour.)
-        Some(v) => format!("hull {:.0}%", v[0] * 100.0),
     }
 }
 
@@ -339,7 +347,7 @@ impl StrategyScreen {
             // The craft that live here: name, pilot, state; the rest of each below the list.
             (Tab::BaseShips, Some(_)) => {
                 for (k, cr) in c.craft.iter().enumerate().filter(|(_, cr)| cr.base == self.base) {
-                    let state = craft_state(cr, &def.words.sound);
+                    let state = craft_state(def, cr, &def.words.sound);
                     let pilot = c.flown_by(def, k, "no pilot");
                     let fit = cr.fit.iter().map(|(_, i)| def.items[*i].name.as_str()).collect::<Vec<_>>().join(", ");
                     let fit = if fit.is_empty() { "Standard fit".to_string() } else { fit };

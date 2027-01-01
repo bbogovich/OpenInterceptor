@@ -916,6 +916,39 @@ def senate_patrol():
     return m
 
 
+def senate_scout():
+    """The Senate's light rocket, ~11 m: a short white needle with one tall navy fin, two gold
+    ones swept low, and a gold ring round the tail. Quick, and mostly seen at parades."""
+    m = Model("senate_scout", SENATE, FIGHTER)
+    prof = [(-5.6, 0.0, "gold"), (-5.0, 0.05, "gold")] + ogive(-4.6, -2.6, 0.52, 4, "white")[1:] + [
+        (-0.6, 0.66, "hull"), (0.2, 0.7, "gold"), (0.5, 0.66, "hull"), (2.9, 0.58, "hull"), (3.8, 0.42, "gold")]
+    m.add(lathe("hull", prof, "hull", 16, uv=(0, 1, 0, 1)))
+    m.add(bell("bell", 3.7, 0.9, 0.33, 0.5, 14, "gold", "dark", "exhaust"))
+    m.add(ellipsoid("canopy", (0, 0.42, -1.7), (0.3, 0.32, 0.9), "glass"))
+    for a in (0, 115, 245):
+        m.add(fin(f"fin{a}", a, [(0.4, 0.6), (0.4, 3.6), (2.3, 5.2), (2.3, 4.5)], "gold" if a else "navy"))
+    m.add(torus("ring", 1.15, 0.07, "gold", 20, 5).transformed(IDENTITY, (0, 0, 3.0)))
+    return m
+
+
+def senate_heavy():
+    """The Senate's heavy rocket, ~19 m: a stout white hull with three gold bands, four broad navy
+    fins in an X that end in gold gun barrels, and a long window for two."""
+    m = Model("senate_heavy", SENATE, FIGHTER)
+    prof = [(-9.4, 0.0, "gold"), (-8.6, 0.1, "gold")] + ogive(-7.8, -4.4, 1.25, 5, "white")[1:] + [
+        (-3.0, 1.45, "hull"), (-2.6, 1.56, "gold"), (-2.2, 1.5, "hull"), (1.0, 1.55, "hull"), (1.4, 1.66, "gold"),
+        (1.8, 1.55, "hull"), (4.6, 1.35, "hull"), (5.8, 1.05, "gold")]
+    m.add(lathe("hull", prof, "hull", 18, uv=(0, 1, 0, 1)))
+    m.add(bell("bell", 5.7, 1.7, 0.75, 1.15, 16, "gold", "dark", "exhaust"))
+    m.add(ellipsoid("canopy", (0, 1.1, -3.9), (0.6, 0.62, 2.0), "glass"))
+    for a in (45, 135, 225, 315):
+        m.add(fin(f"fin{a}", a, [(1.1, 0.4), (1.1, 5.4), (4.2, 7.6), (4.2, 4.6)], "navy", 0.34, 0.14))
+        r = math.radians(a)
+        x, y = 4.2 * math.sin(r), 4.2 * math.cos(r)
+        m.add(cylinder_between("gun", (x, y, 1.6), (x, y, 7.6), 0.24, "gold", 10, radius_b=0.3))
+    return m
+
+
 def cartel_freighter():
     """Nebula Cartel freighter, ~50 m: a bulbous pear-shaped hull, strapped cargo pods,
     stubby fins and one big bell."""
@@ -2703,7 +2736,10 @@ SHIPS = [
     (patched_rod, 3), (landlady, 4),
     # Gateway Station: the hoop, what hangs under it, and the rings in its mouth.
     (gateway_station, 6), (gateway_base, 5),
-] + [(lambda r=r: gateway_coil(*r), 4) for r in GATE_RINGS]
+] + [(lambda r=r: gateway_coil(*r), 4) for r in GATE_RINGS] + [
+    # The Senate's other two rockets.
+    (senate_scout, 3), (senate_heavy, 4),
+]
 
 
 def reach_of(model):

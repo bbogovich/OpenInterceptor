@@ -203,11 +203,10 @@ impl Plan {
         let mut settled = def.clone();
         let mut by_lot = vec![false; def.roles.len()];
         for (i, role) in settled.roles.iter_mut().enumerate() {
-            let classes = assumed
-                .get(i)
-                .cloned()
-                .flatten()
-                .unwrap_or_else(|| vec![role.classes.first().cloned().unwrap_or_default(); role.count.1 as usize]);
+            let classes = assumed.get(i).cloned().flatten().unwrap_or_else(|| {
+                let class = |k: usize| role.classes.get(if role.in_turn { k % role.classes.len().max(1) } else { 0 });
+                (0..role.count.1 as usize).map(|k| class(k).cloned().unwrap_or_default()).collect()
+            });
             let n = classes.len() as u32;
             (role.count, role.settled) = ((n, n), n > 0);
             if n > 0 {

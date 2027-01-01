@@ -241,5 +241,5 @@ evaluations:
 # What a battle does to a craft stays with it until it is home: a squadron that is ambushed on
 # its way meets its target with the hull, the parts and the missiles it has left. The shields
 # recover on the way. A craft that lost its engine is towed home. There everything is repaired
-# at this pace, and the racks are filled.
-craft_damage: {persist: yes, repair_per_day: 50%, shields_recover: yes, parts: yes, rounds_spent: in_flight}
+# at this pace (a wreck takes four days), and the racks are filled.
+craft_damage: {persist: yes, repair_per_day: 25%, shields_recover: yes, parts: yes, rounds_spent: in_flight}

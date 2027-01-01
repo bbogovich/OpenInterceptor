@@ -71,15 +71,16 @@ objects:
     inherit: dominion_resonator
     name: "@object.gateway_ring.name"
     model_scale: 2
-    hit_points: 12000
+    # All its strength is in its shields: the hoop itself is thin.
+    hit_points: 6000
     shields: 60000
     shield_recharge: 500
-    armor: 600
+    armor: 300
     superweapon:
       stages:
-        - {time: 30s}
-        - {time: 60s, look: burning}
-        - {time: 120s, look: sparking}
+        - {time: 10s}
+        - {time: 50s, look: burning}
+        - {time: 90s, look: sparking}
       # The whole mouth of the hoop (its inner edge, in the model's own metres).
       disc: {radius: 62m, facing: [0, 0, -1]}
       beam: {core: [0.95, 1.0, 0.85], edge: [0.35, 1.0, 0.3], width: 70m, time: 4s, hits_after: 1.5s, sound: superlaser}
@@ -110,6 +111,9 @@ ships:
     inherit: robot_sentinel
     systems+: [hyperdrive]
     better: []
+  gateway_screened:
+    inherit: screened_sentinel
+    systems+: [hyperdrive]
 
 voices:
   gateway_control:

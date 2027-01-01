@@ -1146,6 +1146,7 @@
                 "behaviour": {"description": "behaviour id instead of the class's", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
                 "personalities": {"description": "behaviours its pilots are drawn from, with weights: {bold: 3, cautious: 1}", "type": "object", "additionalProperties": {"anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}},
                 "as_written": {"description": "its members come in these very classes, never in anything better: (no)", "type": "boolean"},
+                "in_turn": {"description": "its members take the classes of the list one after the other, not by lot (no)", "type": "boolean"},
                 "goal": {"description": "whom the group attacks or guards (roles)", "type": "object", "additionalProperties": false, "properties": {
                     "attack": {"description": "destroy these; turn on a defender only near them (player: the player's craft)", "anyOf": [{"type": "string", "pattern": "^[a-z0-9_.-]+$"}, {"type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}}]},
                     "guard": {"description": "stay with these and meet what comes near them", "anyOf": [{"type": "string", "pattern": "^[a-z0-9_.-]+$"}, {"type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}}]},
@@ -1515,6 +1516,7 @@
                         "behaviour": {"description": "behaviour id instead of the class's", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
                         "personalities": {"description": "behaviours its pilots are drawn from, with weights: {bold: 3, cautious: 1}", "type": "object", "additionalProperties": {"anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}},
                         "as_written": {"description": "its members come in these very classes, never in anything better: (no)", "type": "boolean"},
+                        "in_turn": {"description": "its members take the classes of the list one after the other, not by lot (no)", "type": "boolean"},
                         "goal": {"description": "whom the group attacks or guards (roles)", "type": "object", "additionalProperties": false, "properties": {
                             "attack": {"description": "destroy these; turn on a defender only near them (player: the player's craft)", "anyOf": [{"type": "string", "pattern": "^[a-z0-9_.-]+$"}, {"type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}}]},
                             "guard": {"description": "stay with these and meet what comes near them", "anyOf": [{"type": "string", "pattern": "^[a-z0-9_.-]+$"}, {"type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}}]},

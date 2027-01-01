@@ -871,6 +871,7 @@ fn mission_fields() -> Vec<Field> {
             "behaviours its pilots are drawn from, with weights: {bold: 3, cautious: 1}",
         ),
         f("as_written", Ty::Bool, "its members come in these very classes, never in anything better: (no)"),
+        f("in_turn", Ty::Bool, "its members take the classes of the list one after the other, not by lot (no)"),
         f("goal", goal(), "whom the group attacks or guards (roles)"),
         f(
             "inspect",

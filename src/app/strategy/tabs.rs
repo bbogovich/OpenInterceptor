@@ -352,6 +352,12 @@ fn hangar_craft(c: &Campaign, def: &StrategyDef) -> Vec<Row> {
             ),
             None => String::new(),
         };
+        let days = cr.repair_days(def).filter(|_| cr.away.is_none()).map(|d| d.ceil());
+        let repair = days.map_or(String::new(), |d| match d <= 1.0 {
+            true => "; repaired within a day".into(),
+            false => format!("; repaired in {d:.0} days"),
+        });
+        let condition = condition + &repair;
         rows.push(
             Row::new(
                 format!("{} at {} - {pilot}{state} [{fit}]{condition}", cr.name, c.bases[cr.base].name),

@@ -328,7 +328,11 @@ impl StrategyScreen {
                 (_, None) => "No pilot".into(),
                 (_, Some(PilotState::Ready)) => match cr.condition {
                     _ if leader == Some(k) => "You fly".into(),
-                    Some(d) if d[0] < 0.995 => format!("Hull {:.0} %", d[0] * 100.0),
+                    // (What is left of the hull, and the days its repair still takes: "33 %, 3 d".)
+                    Some(d) if d[0] < 0.995 => {
+                        let days = cr.repair_days(def).map_or(String::new(), |n| format!(", {:.0} d", n.ceil()));
+                        format!("{:.0} %{days}", d[0] * 100.0)
+                    }
                     _ => "Ready".into(),
                 },
                 (_, Some(_)) => "Pilot unfit".into(),

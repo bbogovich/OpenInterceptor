@@ -868,7 +868,12 @@ impl StrategyScreen {
                 for (k, cr) in c.craft.iter().enumerate().filter(|(_, cr)| cr.base == self.base) {
                     let pilot = c.flown_by(def, k, "Not assigned");
                     let away = if cr.away.is_some() { " (away)" } else { "" };
-                    let mut row = Row::new(format!("{}{away} - {pilot}", cr.name), Act::None).cells(vec![
+                    // (What a battle left of it, while it is being repaired.)
+                    let hurt = match cr.repair_days(def).filter(|_| cr.away.is_none()) {
+                        Some(_) => format!(" - {}", super::facts::craft_state(def, cr, "")),
+                        None => String::new(),
+                    };
+                    let mut row = Row::new(format!("{}{away} - {pilot}{hurt}", cr.name), Act::None).cells(vec![
                         format!("{}{away}", cr.name),
                         pilot,
                         def.hulls[cr.hull].name.clone(),

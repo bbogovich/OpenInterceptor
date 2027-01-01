@@ -11,7 +11,8 @@ use crate::sim::{combat, ShipId};
 
 const BATTLE: &str = "battle_of_gateway";
 /// Everybody the Dominion sends, but for the ring.
-const DOMINION: [&str; 7] = ["carrier", "frigates", "scholar", "raiders", "robots", "catchers", "grapplers"];
+const DOMINION: [&str; 9] =
+    ["carrier", "frigates", "dreadnought", "scholar", "train", "raiders", "robots", "catchers", "grapplers"];
 
 /// The battle at `level`, with the player's craft out of it and hard to kill.
 fn start(level: &str) -> (Content, World, MissionRun) {
@@ -51,13 +52,14 @@ fn everything_happens_at_its_time() {
     let (_, mut w, mut run) = start("ranger");
     let mut seen: Vec<(String, f64)> = Vec::new();
     let mut looks = Vec::new();
-    quiet(&mut w, &mut run, 360.0, |w, run| {
+    quiet(&mut w, &mut run, 235.0, |w, run| {
         let mut note = |what: &str, holds: bool| {
             if holds && !seen.iter().any(|(s, _)| s == what) {
                 seen.push((what.into(), w.time));
             }
         };
-        for r in ["carrier", "frigates", "scholar", "raiders", "robots", "shuttles", "ring", "patrols", "rods"] {
+        for r in ["carrier", "frigates", "scholar", "raiders", "robots", "shuttles", "ring", "patrols", "rods", "boats"]
+        {
             note(r, !members(run, r).is_empty());
         }
         note("shot", w.superweapons.iter().any(|c| c.shot.is_some()));
@@ -84,21 +86,29 @@ fn everything_happens_at_its_time() {
         near(r, 15.0);
     }
     near("shuttles", 20.0);
-    near("ring", 120.0);
-    near("patrols", 300.0);
-    near("rods", 300.0);
+    near("ring", 60.0);
+    near("patrols", 180.0);
+    // The pirates are ten seconds behind the fleet.
+    near("rods", 25.0);
+    near("boats", 33.0);
     // Nobody has shot at the gate's rings: the hum brings them down, each at its latest.
-    near("outer ring gone", 200.0);
-    near("middle ring gone", 275.0);
-    near("inner ring gone", 350.0);
-    near("gate closed", 350.0);
-    near("shot", 350.0);
-    near("station gone", 351.5);
-    near("broken", 354.0);
+    near("outer ring gone", 130.0);
+    near("middle ring gone", 180.0);
+    near("inner ring gone", 225.0);
+    near("gate closed", 225.0);
+    near("shot", 225.0);
+    near("station gone", 226.5);
+    near("broken", 229.0);
     use crate::content::superweapon::StageLook::{Burning, None as Dark, Sparking};
     let times: Vec<_> = looks.iter().map(|(l, t)| (*l, t.round())).collect();
-    assert_eq!(times, [(Dark, 120.0), (Burning, 150.0), (Sparking, 210.0)]);
+    assert_eq!(times, [(Dark, 60.0), (Burning, 70.0), (Sparking, 120.0)]);
     assert_eq!(members(&run, "frigates").len(), 3);
+    // One of each of the pirates' craft, of the saucers and of the Senate's rockets.
+    let flown = |role: &str| {
+        let of = |m: &ShipId| w.rules.ship(w.ships[m.index as usize].class).id.as_str();
+        members(&run, role).iter().map(of).collect::<std::collections::BTreeSet<_>>().len()
+    };
+    assert_eq!(["rods", "boats", "raiders", "robots", "patrols", "train"].map(flown), [5, 3, 4, 2, 3, 3]);
     assert_eq!(members(&run, "shuttles").len(), 10);
     // At a jump point each, and the ring's faces the station with its mouth.
     let ring = w.get(members(&run, "ring")[0]).unwrap();
@@ -116,7 +126,7 @@ fn neither_station_nor_ring_can_be_destroyed_before_the_shot() {
         let (_, mut w, mut run) = start(level);
         let station = members(&run, "station")[0];
         let mut lowest: f32 = 1.0;
-        quiet(&mut w, &mut run, 329.9, |w, run| {
+        quiet(&mut w, &mut run, 209.9, |w, run| {
             for id in members(run, "ring").into_iter().chain([station]) {
                 let at = w.get(id).expect("still there").position + glam::Vec3::X * 300.0;
                 for mode in [Normal, BypassShields, Permeator, Enveloping] {
@@ -132,7 +142,7 @@ fn neither_station_nor_ring_can_be_destroyed_before_the_shot() {
         assert!((left.0 - 0.8).abs() < 1e-3 && (left.1 - 0.25).abs() < 1e-3, "{left:?}");
         assert!(lowest < 100.0, "its shields can be shot away: {lowest}");
         assert!(run.debrief.is_none() && !w.get(ring).unwrap().disabled);
-        quiet(&mut w, &mut run, 356.0, |_, _| {});
+        quiet(&mut w, &mut run, 231.0, |_, _| {});
         assert!(w.get(station).is_none(), "the beam destroys it");
         let at = w.get(ring).unwrap().position + glam::Vec3::X * 300.0;
         combat::apply_hit(&mut w, ring, 1.0e6, at, Normal, 1.0);
@@ -157,7 +167,7 @@ fn the_gate_fails_ring_by_ring_and_the_shot_follows() {
         };
         members(run, role).into_iter().filter_map(goal).collect::<Vec<_>>()
     };
-    for role in ["carrier", "frigates", "raiders", "robots"] {
+    for role in ["carrier", "frigates", "dreadnought", "raiders", "robots"] {
         let all = aims(&w, &run, role);
         assert!(!all.is_empty() && all.iter().all(|t| coils.contains(t)), "{role}");
     }
@@ -166,9 +176,9 @@ fn the_gate_fails_ring_by_ring_and_the_shot_follows() {
     let (mut looks, mut fired) = (vec![(Whole, 0.0)], None);
     let hull: Vec<ShipId> = [members(&run, "station"), members(&run, "base")].concat();
     let mut turned = false;
-    quiet(&mut w, &mut run, 345.0, |w, run| {
+    quiet(&mut w, &mut run, 220.0, |w, run| {
         // With two rings down the big ships go for the hoop and the base.
-        if !turned && w.time > 240.0 {
+        if !turned && w.time > 165.0 {
             turned = true;
             let big = [aims(w, run, "carrier"), aims(w, run, "frigates")].concat();
             assert!(big.len() >= 3 && big.iter().all(|t| hull.contains(t)), "{big:?} {hull:?}");
@@ -186,9 +196,9 @@ fn the_gate_fails_ring_by_ring_and_the_shot_follows() {
             fired = Some((w.time, p.closed.expect("the gate is closed")));
         }
     });
-    assert_eq!(looks, [(Whole, 0.0), (Sparking, 150.0), (Burning, 225.0)]);
+    assert_eq!(looks, [(Whole, 0.0), (Sparking, 100.0), (Burning, 155.0)]);
     let (shot, closed) = fired.expect("it fires");
-    assert!((330.0..331.0).contains(&closed) && shot - closed < 0.1, "{closed} {shot}");
+    assert!((210.0..211.0).contains(&closed) && shot - closed < 0.1, "{closed} {shot}");
 }
 
 /// The big ring is far too heavy for a rocket to turn while it works; broken, it spins, and goes on
@@ -202,8 +212,8 @@ fn rockets_spin_the_ring_only_once_it_is_broken() {
         combat::spin_out(w, ring, at, glam::Vec3::Z, 216.0);
         w.get(ring).unwrap().angular_velocity.length().to_degrees()
     };
-    quiet(&mut w, &mut run, 356.0, |w, run| {
-        if steady.is_none() && w.time > 130.0 {
+    quiet(&mut w, &mut run, 231.0, |w, run| {
+        if steady.is_none() && w.time > 70.0 {
             steady = Some(hit(w, members(run, "ring")[0]));
         }
     });
@@ -240,15 +250,15 @@ fn the_gate_is_hollow() {
     }
 }
 
-/// The shot burns the ring out for good, and a Comet with two wingmen has it down in one to two
-/// minutes of steady fire (`cover` and hull against what three pairs of blasters do).
+/// The shot burns the ring out for good, and a Comet with two wingmen has it down in about
+/// half a minute of steady fire (`cover` and hull against what three pairs of blasters do).
 #[test]
 fn the_shot_breaks_the_ring_for_good() {
     let (_, mut w, mut run) = start("ranger");
-    quiet(&mut w, &mut run, 356.0, |_, _| {});
+    quiet(&mut w, &mut run, 231.0, |_, _| {});
     let ring = members(&run, "ring")[0];
     assert_eq!(says(&run, &w, "fired(ring)"), "true");
-    quiet(&mut w, &mut run, 640.0, |w, _| {
+    quiet(&mut w, &mut run, 500.0, |w, _| {
         let s = w.get(ring).unwrap();
         assert!(s.burnt_out && s.disabled && s.shield_fore + s.shield_aft == 0.0 && s.velocity.length() < 1.0);
     });
@@ -256,7 +266,7 @@ fn the_shot_breaks_the_ring_for_good() {
     let comet = w.rules.ship(w.rules.ship_id("comet").unwrap());
     let volley: f32 = comet.beams.iter().map(|b| w.rules.beam(*b)).map(|b| b.damage * b.rate_of_fire).sum::<f32>();
     let seconds = (class.hull + class.armor * 2.0) / (3.0 * volley);
-    assert!((30.0..80.0).contains(&seconds), "{seconds} s if every shot hit");
+    assert!((15.0..40.0).contains(&seconds), "{seconds} s if every shot hit");
 }
 
 /// At half its hull the Dominion gives the ring up: everybody makes for a jump point and is gone.
@@ -264,7 +274,7 @@ fn the_shot_breaks_the_ring_for_good() {
 #[test]
 fn at_half_its_hull_the_fleet_goes_home() {
     let (_, mut w, mut run) = start("cadet");
-    quiet(&mut w, &mut run, 360.0, |_, _| {});
+    quiet(&mut w, &mut run, 235.0, |_, _| {});
     let ring = members(&run, "ring")[0];
     let away = |w: &World, run: &MissionRun| {
         let all = DOMINION.iter().flat_map(|r| members(run, r));
@@ -275,14 +285,14 @@ fn at_half_its_hull_the_fleet_goes_home() {
         w.get_mut(ring).unwrap().hull = whole * share;
     };
     set(&mut w, 0.52);
-    quiet(&mut w, &mut run, 370.0, |_, _| {});
+    quiet(&mut w, &mut run, 245.0, |_, _| {});
     let carrier = members(&run, "carrier")[0];
     let goes = |w: &World| matches!(&w.get(carrier).unwrap().pilot, Pilot::Ai(a) if a.goal.is_none());
     assert!(away(&w, &run) >= 8 && !goes(&w), "they fight on");
     set(&mut w, 0.49);
-    quiet(&mut w, &mut run, 371.0, |_, _| {});
+    quiet(&mut w, &mut run, 246.0, |_, _| {});
     assert!(goes(&w));
-    quiet(&mut w, &mut run, 540.0, |_, _| {});
+    quiet(&mut w, &mut run, 415.0, |_, _| {});
     let who: Vec<&str> =
         DOMINION.into_iter().filter(|r| members(&run, r).iter().any(|m| w.get(*m).is_some())).collect();
     let at = |m: ShipId| w.get(m).map(|s| (s.position, s.velocity, s.forward(), s.disabled, s.hyperspace.is_some()));
@@ -296,7 +306,7 @@ fn at_half_its_hull_the_fleet_goes_home() {
     assert!(w.ships[carrier.index as usize].departed, "not destroyed");
     assert!(run.debrief.is_none(), "the ring is still there");
     remove(&mut w, vec![ring], false);
-    quiet(&mut w, &mut run, 545.0, |_, _| {});
+    quiet(&mut w, &mut run, 420.0, |_, _| {});
     let d = run.debrief.as_ref().expect("over");
     assert_eq!(d.result, "lose");
     assert!(d.text.contains("cloud of scrap"), "{}", d.text);
@@ -311,13 +321,13 @@ fn every_ending_has_its_own_words() {
     let has = |d: &crate::mission::Debrief, a: &str| d.campaign.iter().filter(|x| x.contains(a)).count();
     // (time, the ring destroyed, how the player leaves) and the words that tell of it.
     let cases = [
-        (200.0, false, "jump", "retreat", "still in one piece"),
-        (365.0, false, "jump", "retreat", "in tow"),
-        (365.0, true, "jump", "retreat", "cloud of scrap"),
-        (200.0, false, "down", "killed", "gone home with the fleet"),
-        (365.0, true, "down", "killed", "scrap before you were"),
-        (365.0, true, "stays", "lose", "cloud of scrap"),
-        (365.0, false, "stays", "lose", "in tow"),
+        (150.0, false, "jump", "retreat", "still in one piece"),
+        (240.0, false, "jump", "retreat", "in tow"),
+        (240.0, true, "jump", "retreat", "cloud of scrap"),
+        (150.0, false, "down", "killed", "gone home with the fleet"),
+        (240.0, true, "down", "killed", "scrap before you were"),
+        (240.0, true, "stays", "lose", "cloud of scrap"),
+        (240.0, false, "stays", "lose", "in tow"),
     ];
     for (time, ring_down, how, result, words) in cases {
         let (_, mut w, mut run) = start("cadet");
@@ -332,7 +342,7 @@ fn every_ending_has_its_own_words() {
             "down" => remove(&mut w, vec![run.player], false),
             _ => {}
         }
-        quiet(&mut w, &mut run, 730.0, |_, _| {});
+        quiet(&mut w, &mut run, 610.0, |_, _| {});
         let d = run.debrief.as_ref().expect("over");
         assert_eq!(d.result, result, "{how} at {time}, ring down: {ring_down}");
         assert!(d.text.contains(words), "{how} at {time}: {}", d.text);
@@ -347,9 +357,9 @@ fn shuttles_are_counted_one_by_one() {
     let (_, mut w, mut run) = start("cadet");
     // With nobody shooting all of them get through.
     let mut robbed = false;
-    quiet(&mut w, &mut run, 334.0, |w, run| {
+    quiet(&mut w, &mut run, 250.0, |w, run| {
         // One of the second pair is stopped, and the grapplers find it.
-        let third = members(run, "shuttles").get(2).copied().filter(|_| !robbed && w.time > 85.0);
+        let third = members(run, "shuttles").get(2).copied().filter(|_| !robbed && w.time > 75.0);
         if let Some(s) = third.and_then(|m| w.get_mut(m)) {
             robbed = true;
             super::tests::break_engine(s);
@@ -360,7 +370,7 @@ fn shuttles_are_counted_one_by_one() {
     assert_eq!(away, 9.0);
     assert_eq!(says(&run, &w, "captured_any(shuttles)"), "true", "a grappler has the tenth");
     remove(&mut w, vec![run.player], true);
-    quiet(&mut w, &mut run, 336.0, |_, _| {});
+    quiet(&mut w, &mut run, 252.0, |_, _| {});
     let d = run.debrief.as_ref().unwrap();
     assert_eq!(d.campaign.iter().filter(|a| a.contains("money(25000)")).count(), 9);
     assert!(d.optional.iter().any(|(t, met)| *met && t.ends_with("(9 of 10)")), "{:?}", d.optional);
@@ -371,11 +381,11 @@ fn shuttles_are_counted_one_by_one() {
 #[test]
 fn senate_and_pirates_attack_the_big_ships() {
     let (_, mut w, mut run) = start("ranger");
-    quiet(&mut w, &mut run, 301.0, |_, _| {});
+    quiet(&mut w, &mut run, 181.0, |_, _| {});
     let me = w.get(run.player).unwrap().faction;
     let big: Vec<ShipId> = ["carrier", "frigates"].iter().flat_map(|r| members(&run, r)).collect();
     let mut hits = [0; 2];
-    while w.time < 380.0 {
+    while w.time < 260.0 {
         w.get_mut(run.player).unwrap().hull = 1e9;
         w.step();
         run.update(&mut w);

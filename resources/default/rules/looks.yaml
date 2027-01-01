@@ -188,6 +188,20 @@ debris:
     spin: [40, 160]
     life: 18s
     chunks: {models: [models/chunk2.obj, models/chunk3.obj], count: 4, speed: [40, 120]}
+  senate_scout:
+    pieces: [models/senate_scout_debris1.obj, models/senate_scout_debris2.obj, models/senate_scout_debris3.obj]
+    pick: [2, 3]
+    speed: [20, 70]
+    spin: [40, 160]
+    life: 18s
+    chunks: {models: [models/chunk2.obj, models/chunk3.obj], count: 4, speed: [40, 120]}
+  senate_heavy:
+    pieces: [models/senate_heavy_debris1.obj, models/senate_heavy_debris2.obj, models/senate_heavy_debris3.obj, models/senate_heavy_debris4.obj]
+    pick: [3, 4]
+    speed: [20, 70]
+    spin: [40, 160]
+    life: 18s
+    chunks: {models: [models/chunk2.obj, models/chunk3.obj], count: 4, speed: [40, 120]}
   thunderbolt:
     pieces: [models/thunderbolt_debris1.obj, models/thunderbolt_debris2.obj, models/thunderbolt_debris3.obj, models/thunderbolt_debris4.obj]
     pick: [3, 4]
@@ -787,6 +801,20 @@ modelsets:
       - {below: 66%, textures: {senate_hull: textures/senate_hull_scorched.png}}
       - {below: 33%, textures: {senate_hull: textures/senate_hull_burnt.png}}
     debris: senate_patrol
+    destroyed_effect: explosion_small
+  senate_scout:
+    intact: models/senate_scout.obj
+    damage:
+      - {below: 66%, textures: {senate_hull: textures/senate_hull_scorched.png}}
+      - {below: 33%, textures: {senate_hull: textures/senate_hull_burnt.png}}
+    debris: senate_scout
+    destroyed_effect: explosion_small
+  senate_heavy:
+    intact: models/senate_heavy.obj
+    damage:
+      - {below: 66%, textures: {senate_hull: textures/senate_hull_scorched.png}}
+      - {below: 33%, textures: {senate_hull: textures/senate_hull_burnt.png}}
+    debris: senate_heavy
     destroyed_effect: explosion_small
   thunderbolt:
     intact: models/thunderbolt.obj
