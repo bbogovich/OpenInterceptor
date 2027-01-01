@@ -4,6 +4,7 @@
 
 use super::*;
 use crate::app::pages::{Facts, Look, Page};
+use crate::campaign::escalation::Ended;
 use crate::campaign::story;
 use crate::content::screens::UiAction;
 
@@ -182,7 +183,14 @@ impl StrategyScreen {
         self.battle = None;
         let mission = self.campaign.battle_mission(def, id);
         let mission = mission.and_then(|id| ctx.content.rules.missions.iter().find(|m| m.id == id));
-        let mut ours: Vec<&str> = party.iter().map(|&k| def.hulls[self.campaign.craft[k].hull].id.as_str()).collect();
+        // Each craft with what it carries: guns of its own are worth as much here as in a battle.
+        let rules = &ctx.content.rules;
+        let class = |id: &str| rules.ship_id(id).map(|id| rules.ship(id).clone());
+        let craft = |&k: &usize| {
+            let c = class(&def.hulls[self.campaign.craft[k].hull].id)?;
+            Some(self.campaign.loadout(def, k).on(rules, &c))
+        };
+        let mut ours: Vec<_> = party.iter().filter_map(craft).collect();
         // The capital ships that would be there count too.
         let (attacked, escorts) = self.ships_there(def, PendingBattle::Contact(id));
         // So do the guns of the base that is attacked, even when no craft is there.
@@ -190,9 +198,9 @@ impl StrategyScreen {
             .iter()
             .flat_map(|s| &s.modules)
             .filter(|(_, _, m)| attacked.as_ref().is_some_and(|s| self.campaign.is_defence(def, s.base, *m)));
-        ours.extend(guns.map(|(_, class, _)| class.as_str()));
+        ours.extend(guns.filter_map(|(_, id, _)| class(id)));
         if !ours.is_empty() {
-            ours.extend(escorts.iter().map(|s| s.class.as_str()));
+            ours.extend(escorts.iter().filter_map(|s| class(&s.class)));
         }
         // The original's hourly simulation (`auto_resolve:`): fought in game
         // time, the result arrives as a notice.
@@ -206,12 +214,20 @@ impl StrategyScreen {
             }
             return;
         }
+        // The battle that would have been flown now, with the same craft in it.
+        let own = ours.first().map(|c| c.id.clone());
+        let mut fits = self.campaign.fit_context(def, rules, own.as_deref(), self.stances(def));
+        fits.lot = mission.map_or(0, |m| self.battle_seed(&m.id));
         // Raiders that have fought before are only what is left of them.
         let band = self.campaign.band_of(id).map(<[_]>::to_vec);
-        let mission = mission.map(|m| band.map_or_else(|| m.clone(), |b| m.with_band(&b)));
+        let mission = mission.map(|m| {
+            let m = m.pick(fits.lot);
+            let m = band.map_or_else(|| m.clone(), |b| m.with_band(&b));
+            crate::content::escalation::escalate(rules, &m.settled(fits.lot), &fits)
+        });
         match (&mission, ours.is_empty()) {
             (Some(m), false) => {
-                let p = crate::balance::win_chance(&ctx.content.rules, m, &ours);
+                let p = crate::balance::win_chance(rules, m, &ours, &fits);
                 let result = if self.campaign.roll() < p { "win" } else { "lose" };
                 let actions: Vec<String> = m
                     .outcomes
@@ -219,9 +235,15 @@ impl StrategyScreen {
                     .find(|(r, _)| r == result)
                     .map(|(_, a)| a.iter().map(|x| x.display()).collect())
                     .unwrap_or_default();
-                let kills =
-                    if result == "win" { crate::balance::hostile_count(&ctx.content.rules, m, &ours) } else { 0 };
+                let kills = if result == "win" { crate::balance::hostile_count(rules, m, own.as_deref()) } else { 0 };
                 self.campaign.met_contact(def, id);
+                // It counts like a flown one: a victory that was certain was an easy one.
+                let foes = self.campaign.contact(id).map(|c| def.raids[c.raid].faction.clone());
+                let ended = match result {
+                    "win" => Ended::Reckoned { odds: p },
+                    _ => Ended::Badly,
+                };
+                self.campaign.battle_told(def, foes.as_slice(), ended);
                 self.campaign.battle_result(def, id, result, &actions, kills);
                 self.banner = Some(format!("Auto-resolved ({:.0}% odds): {}", p * 100.0, result.to_uppercase()));
             }

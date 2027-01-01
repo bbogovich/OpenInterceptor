@@ -143,6 +143,7 @@ pub(super) fn strategy_globals(globals: &Globals, errors: &mut Vec<String>) -> V
         "logistics",
         "trade",
         "relations",
+        "escalation",
         "strategist",
         "side_missions",
         "intelligence",

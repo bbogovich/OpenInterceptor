@@ -10,6 +10,7 @@ text:
   beam.magnet_ray.name: "Magnet ray"
   beam.paralyzer_ray.name: "Paralyzer ray"
   beam.death_ray.name: "Death ray"
+  beam.lens_ray.name: "Lens ray"
   beam.hypno_ray.name: "Hypno ray"
   missile.seeker.name: "Seeker rocket"
   missile.atomic_torpedo.name: "Atomic torpedo"

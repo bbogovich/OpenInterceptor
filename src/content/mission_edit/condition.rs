@@ -100,7 +100,7 @@ fn named(query: &str) -> &'static [Named] {
         "module_count" => &[Named::Module],
         "arc" => &[Named::Arc],
         "plan" => &[Named::Plan],
-        "relation" | "encounters" => &[Named::Faction],
+        "relation" | "encounters" | "rating" => &[Named::Faction],
         "fired" => &[Named::Event],
         "deposit" => &[Named::System, Named::Resource],
         "feature" => &[Named::System, Named::Feature],

@@ -1110,7 +1110,9 @@ impl World {
             if !self.ships[i].alive || own || self.rules.ship(class).fits.is_empty() {
                 continue;
             }
-            let odds: Vec<f32> = self.rules.ship(class).fits.iter().map(|l| l.odds(&self.fit_context, level)).collect();
+            let rating = self.fit_context.rating(&self.rules.faction(self.ships[i].faction).id).unwrap_or(0.0);
+            let fits = self.rules.ship(class).fits.iter();
+            let odds: Vec<f32> = fits.map(|l| l.odds(&self.fit_context, level, rating)).collect();
             // Only an uncertain layer draws a number.
             let applied: Vec<usize> =
                 (0..odds.len()).filter(|&k| odds[k] >= 1.0 || (odds[k] > 0.0 && self.random() < odds[k])).collect();
@@ -1122,22 +1124,8 @@ impl World {
                 None => {
                     let mut c = self.rules.ship(class).clone();
                     for &k in &applied {
-                        let l = c.fits[k].clone();
-                        if let Some(beams) = l.beams {
-                            // `same` keeps the mount's beam; a mount the class lacks needs an id.
-                            let old = std::mem::take(&mut c.beams);
-                            c.beams = beams.iter().enumerate().filter_map(|(m, b)| b.or(old.get(m).copied())).collect();
-                        }
-                        c.missiles = l.missiles.unwrap_or(c.missiles);
-                        c.shields = l.shields.unwrap_or(c.shields);
-                        c.armor = l.armor.unwrap_or(c.armor);
-                        c.accumulator_shields = l.accumulator_shields.unwrap_or(c.accumulator_shields);
-                        c.psi_guard = l.psi_guard.unwrap_or(c.psi_guard);
-                        for s in l.systems.unwrap_or_default() {
-                            if !c.systems.contains(&s) {
-                                c.systems.push(s);
-                            }
-                        }
+                        let layer = c.fits[k].clone();
+                        c.fit(&layer);
                     }
                     let shape = self.shapes[class.0 as usize].clone();
                     Arc::make_mut(&mut self.shapes).push(shape);
@@ -1943,7 +1931,8 @@ mod tests {
             (c.beams.len(), s.shield_max, c.armor, s.system(SystemKind::Cloak).is_some())
         };
         assert_eq!(fly(Default::default()), (1, 40.0, 50.0, false), "outside a campaign: tech 1, no topics");
-        let late = crate::content::rules::FitContext { tech: 3, month: 2, topics: vec!["rays".into()] };
+        let late =
+            crate::content::rules::FitContext { tech: 3, month: 2, topics: vec!["rays".into()], ..Default::default() };
         assert_eq!(fly(late), (3, 90.0, 50.0, true));
     }
 

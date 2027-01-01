@@ -151,6 +151,10 @@ ships:
     vct: true
     beams: [paralyzer_ray]
     behaviour: saucer_scout
+    # What they turn up in instead, once their side tries harder (strategy/escalation.yaml).
+    better:
+      - {class: raider_saucer, rating: [2.5, 99], chance: 10%, per_rating: {per_level: [6%, 3%, 3%, 3%]}}
+      - {class: monocle_saucer, rating: [4, 99], chance: 12%, per_rating: 7%, most: 3}
     personalities: {saucer_scout: 3, saucer_shy_scout: 2, saucer_bold: {per_level: [0, 1, 1, 2]}}
     engine_color: [0.5, 1.0, 0.3]
   raider_saucer:
@@ -182,10 +186,16 @@ ships:
     # The Dominion's raiders are better armed as its science advances (strategist.economy).
     fits:
       - {tech: [2, 3], chance: 40%, per_level: 5%, beams: [paralyzer_ray, death_ray, death_ray]}
+      # A pilot who cannot shoot is given more to shoot with: on the easier levels sooner.
+      - {rating: [4, 99], chance: {per_level: [50%, 5%, 5%, 5%]}, per_rating: {per_level: [8%, 3%, 3%, 3%]}, beams: [paralyzer_ray, death_ray, death_ray]}
       - {tech: [3, 3], shields: 500, missiles: {seeker: 4}}
       - {tech: [3, 3], chance: 25%, per_level: 5%, beams: [hypno_ray, same, same]}
     systems+: [cloak]
     behaviour: saucer_raider
+    # What they turn up in instead, once their side tries harder (strategy/escalation.yaml).
+    better:
+      - {class: monocle_saucer, rating: [4, 99], chance: {per_level: [12%, 20%, 20%, 20%]}, per_rating: 7%, most: 3}
+      - {class: marshal_saucer, rating: [5, 99], chance: {per_level: [25%, 8%, 8%, 10%]}, per_rating: 6%, most: 2}
     personalities: {saucer_raider: 3, saucer_cautious: {per_level: [3, 2, 2, 1]}, saucer_hunter: {per_level: [0, 2, 3, 3]}, saucer_bold: {per_level: [1, 2, 2, 3]}}
     engine_color: [0.5, 1.0, 0.3]
   dreadnought:
@@ -241,6 +251,9 @@ ships:
     vct: true
     beams: [paralyzer_ray]
     behaviour: robot
+    # What they turn up in instead, once their side tries harder (strategy/escalation.yaml).
+    better:
+      - {class: screened_sentinel, rating: [4, 99], chance: 25%, per_rating: 6%, most: 3}
     engine_color: [0.6, 0.8, 1.0]
   grappler:
     hover: true                # in an atmosphere: hovers on its drive (no wings)
@@ -440,6 +453,7 @@ ships:
   dominion_catcher:
     # A raider with an arrester ray beside its guns.
     inherit: raider_saucer
+    better: []
     beams: [paralyzer_ray, paralyzer_ray, arrester_ray]
     fits: []
   raider_shuttle:
@@ -562,8 +576,16 @@ ships:
     energy_recharge: 45
     beams: [blaster, blaster]
     missiles: {seeker: 2}
+    # Once the Guard has bought heat rays, some of them find their way into other hands.
+    fits:
+      - {topic: heat_rays, rating: [3, 99], chance: 35%, per_rating: 10%, beams: [heat_ray, blaster]}
     behaviour: raider_hotrod
     personalities: {raider_hotrod: 3, raider_tailgater: {per_level: [1, 2, 3, 3]}}
+    # What they turn up in instead, once their side tries harder (strategy/escalation.yaml).
+    better:
+      - {class: tuned_rod, rating: [3, 99], chance: 20%, per_rating: 11%}
+      - {class: magpie, rating: [6.5, 99], chance: 12%, per_rating: 8%, most: 3}
+      - {class: bad_debt, rating: [7, 99], chance: 5%, per_rating: 2%, most: 1, unique: yes}
     engine_color: [1.0, 0.35, 0.1]
 
   # --- The visitors -----------------------------------------------------------------------

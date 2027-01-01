@@ -855,6 +855,7 @@ fn rule_fields() -> Vec<Field> {
             ]),
             "raiders with a target run for it instead of stopping for whoever meets them",
         ),
+        crate::content::escalation::section(),
         f(
             "tempo",
             Ty::Struct(vec![

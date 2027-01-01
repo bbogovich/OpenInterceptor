@@ -178,6 +178,12 @@ ships:
     max_speed: 285
     acceleration: 140
     missiles: {}
+    # What they turn up in instead, once their side tries harder (strategy/escalation.yaml).
+    better:
+      - {class: hotrod, rating: [1.5, 99], chance: 25%, per_rating: 10%}
+      - {class: tuned_rod, rating: [3, 99], chance: 15%, per_rating: 10%}
+      - {class: magpie, rating: [6.5, 99], chance: 10%, per_rating: 7%, most: 3}
+      - {class: bad_debt, rating: [7, 99], chance: 4%, per_rating: 2%, most: 1, unique: yes}
   # Fast, thin and full of people with boarding axes.
   hijack_shuttle:
     inherit: raider_shuttle

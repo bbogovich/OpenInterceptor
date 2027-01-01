@@ -163,6 +163,14 @@ pub fn met(w: &World) -> Vec<String> {
     ids.into_iter().map(str::to_string).collect()
 }
 
+/// The factions that were the player's enemies in the battle, each once.
+pub fn foes(w: &World, player: ShipId) -> Vec<String> {
+    let Some(me) = w.ships.get(player.index as usize).map(|s| s.faction) else { return Vec::new() };
+    let theirs = w.ships.iter().map(|s| s.faction).filter(|f| w.rules.hostile(me, *f));
+    let ids: std::collections::BTreeSet<&str> = theirs.map(|f| w.rules.faction(f).id.as_str()).collect();
+    ids.into_iter().map(str::to_string).collect()
+}
+
 /// The ship that mate `k` flies.
 fn ship_of(run: &MissionRun, k: usize) -> Option<ShipId> {
     let name = squadron_role(k);

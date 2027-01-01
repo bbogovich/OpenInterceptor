@@ -127,7 +127,8 @@ pub fn mission_of(
     };
     m.names.clone_from(&carry.names);
     Ok(match carry.roll {
-        Some(seed) => m.settled(seed),
+        // Who comes is known now, and with it who of them comes in something better.
+        Some(seed) => crate::content::escalation::escalate(rules, &m.settled(seed), &carry.fits),
         None => m,
     })
 }
@@ -231,16 +232,24 @@ impl StrategyScreen {
         !self.testbed && self.history.is_some() && id.is_some_and(|id| rules.screens.iter().any(|s| s.id == id))
     }
 
+    /// The seed of a battle of `mission` that begins now.
+    pub(super) fn battle_seed(&self, mission: &str) -> u64 {
+        let sum = mission.bytes().fold(0u64, |h, b| h.wrapping_mul(31).wrapping_add(b as u64));
+        self.campaign.hours.to_bits() ^ sum
+    }
+
     /// A battle about to start waits on the briefing screen, if the campaign has one;
     /// anything else (and any battle without one) goes ahead.
     pub(super) fn brief(&mut self, rules: &Ruleset, def: &StrategyDef, next: Next) -> Next {
         let mut next = next;
         // The dice are thrown now, so that the ships shown are the ships that come. From the
         // hour and the mission: called off and briefed again, it is the same battle.
-        if let Next::CampaignBattle { mission, carry, .. } = &mut next {
-            let sum = mission.bytes().fold(0u64, |h, b| h.wrapping_mul(31).wrapping_add(b as u64));
-            carry.roll.get_or_insert(self.campaign.hours.to_bits() ^ sum);
+        if let Next::CampaignBattle { mission, ship, stances, carry, .. } = &mut next {
+            let roll = *carry.roll.get_or_insert(self.battle_seed(mission));
             carry.names = self.battle_names(def);
+            // What the enemies fly and carry grows with the rival's technology and the player's.
+            carry.fits = self.campaign.fit_context(def, rules, ship.as_deref(), stances.clone());
+            carry.fits.lot = roll;
         }
         self.draw_help(rules, def, &mut next);
         let Next::CampaignBattle { mission, ship, stances, stand_in, carry, .. } = &next else { return next };
@@ -306,7 +315,15 @@ impl StrategyScreen {
         let craft = |k: &usize| &self.campaign.craft[*k];
         let mates: Vec<(String, String)> =
             squadron.iter().skip(1).map(|k| (def.hulls[craft(k).hull].id.clone(), craft(k).name.clone())).collect();
-        let m = m.with_squadron(&mates, rules.flight.squadron_spacing).settled(5);
+        // (Launched from here it is the battle shown, with the enemies the campaign has by now.)
+        let mut fits = self.campaign.fit_context(def, rules, ship, self.stances(def));
+        fits.lot = 5;
+        let m = m.with_squadron(&mates, rules.flight.squadron_spacing).settled(fits.lot);
+        let m = crate::content::escalation::escalate(rules, &m, &fits);
+        let mut next = next;
+        if let Some(Next::CampaignBattle { carry, .. }) = &mut next {
+            (carry.roll, carry.fits) = (Some(fits.lot), fits);
+        }
         let mut ships = ships(rules, &m, ship, &[]);
         self.name_ships(&mut ships, &squadron);
         let text = self.brief_text(def, &m, &ships);
@@ -458,10 +475,10 @@ impl StrategyScreen {
         b.flown = Some(k);
         let Some(pending) = self.flying else { return };
         let Some(Next::CampaignBattle { mission, carry, .. }) = &b.next else { return };
-        let (mission, roll, help) = (mission.clone(), carry.roll, carry.help.clone());
+        let (mission, roll, help, fits) = (mission.clone(), carry.roll, carry.help.clone(), carry.fits.clone());
         let mut next = self.fly(def, k, mission, pending);
         if let Next::CampaignBattle { carry, .. } = &mut next {
-            (carry.roll, carry.help) = (roll, help);
+            (carry.roll, carry.help, carry.fits) = (roll, help, fits);
             carry.names = self.battle_names(def);
         }
         b.next = Some(next);

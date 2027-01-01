@@ -73,6 +73,8 @@ pub mod id {
     pub const ENCOUNTERS: u16 = 49;
     pub const FIGHTERS_OWNED: u16 = 50;
     pub const JOINT_RAIDS: u16 = 51;
+    pub const MET: u16 = 52;
+    pub const RATING: u16 = 53;
 }
 
 /// Names with a meaning of their own as a system query's argument: in a `placement:`
@@ -274,6 +276,18 @@ pub const QUERIES: &[QueryDef] = &[
         doc:
             "raids flown together with somebody who invited the player, each fading to 0 with time (relations.invites)",
     },
+    QueryDef {
+        name: "met",
+        args: &[Arg::Num],
+        result: Type::Num,
+        doc: "battles the player flew in which there was a craft of this class",
+    },
+    QueryDef {
+        name: "rating",
+        args: &[Arg::Num],
+        result: Type::Num,
+        doc: "how hard this faction tries by now (escalation:; 0 without a rule for it)",
+    },
 ];
 
 /// The campaign schema: every id in `names` is a constant (its index), then the
@@ -346,6 +360,8 @@ mod tests {
             (id::LOST, "lost"),
             (id::SEES, "sees"),
             (id::ENCOUNTERS, "encounters"),
+            (id::MET, "met"),
+            (id::RATING, "rating"),
             (id::FIGHTERS_OWNED, "fighters_owned"),
             (id::JOINT_RAIDS, "joint_raids"),
         ];

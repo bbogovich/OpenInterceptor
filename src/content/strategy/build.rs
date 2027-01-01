@@ -91,6 +91,10 @@ impl StrategyDef {
             errors.push(format!("start.map: unknown map '{}'", start.map));
             return None;
         };
+        let escalation =
+            global("escalation").map(|n| crate::content::escalation::Escalation::read(&n)).unwrap_or_default();
+        let topic_ids: Vec<String> = research.iter().map(|t| t.id.clone()).collect();
+        escalation.check(extra_names, &topic_ids, errors);
         let def = StrategyDef {
             names,
             start,
@@ -125,6 +129,7 @@ impl StrategyDef {
             flights: economy::flight_rules(&src),
             pursuit: economy::pursuit(&src),
             tempo: economy::tempo(&src, errors),
+            escalation,
             ambushes: economy::ambushes(&src, errors),
             veil: economy::veil(&src, errors),
             priorities: economy::priorities(&src, errors),

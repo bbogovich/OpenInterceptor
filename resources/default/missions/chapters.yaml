@@ -20,11 +20,13 @@ missions:
       surveyors: {class: survey_ship, behaviour: survey_creep, ai: enemy, protect: true, count: 2, speed: 33, at: {distance: 1.2km, bearing: [0, 0], spread: 400m, clear: 200m}}
       first_band:
         class: patched_rod
+        as_written: yes
         goal: {attack: surveyors, respond: 4km, leash: 4km}
         count: {per_level: [2, 2, 3, 3]}
         at: {distance: 4km, from: surveyors, bearing: random, spread: 300m}
       second_band:
         class: patched_rod
+        as_written: yes
         goal: {attack: surveyors, respond: 4km, leash: 4km}
         count: {per_level: [2, 2, 3, 3]}
         arrive: gone(first_band)
@@ -32,6 +34,7 @@ missions:
         at: {jump_point: other, from: surveyors, spread: 300m}
       third_band:
         class: patched_rod
+        as_written: yes
         goal: {attack: surveyors, respond: 4km, leash: 4km}
         count: {per_level: [1, 2, 2, 3]}
         arrive: gone(second_band)
@@ -39,6 +42,7 @@ missions:
         at: {jump_point: other, from: surveyors, spread: 300m}
       strangers:
         class: scout_saucer
+        as_written: yes
         surprise: true
         flight: true
         goal: {attack: [third_band, surveyors], respond: 4km, leash: 5km}
@@ -48,6 +52,7 @@ missions:
         at: {jump_point: other, from: surveyors, spread: 200m}
       more_strangers:
         class: raider_saucer
+        as_written: yes
         surprise: true
         flight: true
         goal: {attack: surveyors, respond: 4km, leash: 5km}
@@ -96,6 +101,7 @@ missions:
         change: {when: members(shuttles) >= 6 and gone(shuttles), behaviour: carrier_leaves}
       raiders:
         class: raider_saucer
+        as_written: yes
         home: carrier
         goal: {attack: station, at_least: 1, respond: 3km, leash: 4km}
         count: {per_level: [1, 2, 2, 3]}
@@ -105,6 +111,7 @@ missions:
       # They came with the carrier, and are after the clippers.
       hunters:
         class: scout_saucer
+        as_written: yes
         flight: true
         behaviour: freighter_raider
         goal: {attack: clippers, respond: 2km, leash: 3km}

@@ -81,6 +81,25 @@ pub(super) fn station_modules(resolved: &Resolved, ships: &mut [ShipClass], erro
     }
 }
 
+/// `better:` names the classes that come instead.
+pub(super) fn better_craft(resolved: &Resolved, ships: &mut [ShipClass], errors: &mut Vec<String>) {
+    for section in ["ships", "objects"] {
+        for (_, id, e) in resolved.of(section) {
+            let Some(list) = Get(&e.node).node("better").and_then(|n| n.as_seq()) else { continue };
+            let Some(me) = ships.iter().position(|c: &ShipClass| c.id == *id) else { continue };
+            let find = |n: &str| ships.iter().position(|c| c.id.eq_ignore_ascii_case(n)).map(|k| ShipClassId(k as u16));
+            let mut better = Vec::new();
+            for entry in list {
+                match crate::content::escalation::Better::parse(Get(entry), find) {
+                    Ok(b) => better.push(b),
+                    Err(msg) => errors.push(format!("{}: {section}.{id}: {msg}", e.origin)),
+                }
+            }
+            ships[me].better = better;
+        }
+    }
+}
+
 /// Minefields name mine classes.
 pub(super) fn minefields(resolved: &Resolved, ships: &mut [ShipClass], errors: &mut Vec<String>) {
     for section in ["ships", "objects"] {
@@ -293,6 +312,7 @@ fn ship_class(
             Some(other) => return Err(format!("destroyed_when: '{other}' is not hull, hard_points or either")),
         },
         minefields: Vec::new(), // resolved once every class is known
+        better: Vec::new(),     // likewise
         // A capacity makes the module a generator without also writing `shield_generator`.
         shield_generator: g.bool("shield_generator").unwrap_or(false) || g.num("shield_capacity").unwrap_or(0.0) > 0.0,
         shield_capacity: g.num("shield_capacity").unwrap_or(0.0).max(0.0),
@@ -506,6 +526,8 @@ fn fit_layer(
         chance: g.qty("chance", Unit::Fraction).unwrap_or(1.0),
         per_level: g.qty("per_level", Unit::Fraction).unwrap_or(0.0),
         per_month: g.qty("per_month", Unit::Fraction).unwrap_or(0.0),
+        per_rating: g.qty("per_rating", Unit::Fraction).unwrap_or(0.0),
+        rating: crate::content::escalation::rating_range(g)?,
         beams: g
             .node("beams")
             .map(|_| {

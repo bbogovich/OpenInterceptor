@@ -202,6 +202,7 @@ fn headless(options: &cli::Options) -> Option<i32> {
                     options.seed,
                     options.soak_log,
                     options.soak_wing,
+                    &options.soak_situation,
                 ) {
                     Ok((r, result)) => {
                         let level =

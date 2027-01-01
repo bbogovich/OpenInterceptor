@@ -31,6 +31,7 @@ pub mod cutscene;
 pub mod earliest;
 pub mod environment;
 pub mod equipment;
+pub mod escalation;
 pub mod files;
 pub mod formation;
 pub mod front;

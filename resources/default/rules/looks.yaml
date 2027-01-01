@@ -502,8 +502,89 @@ debris:
     spin: [10, 60]
     life: 25s
     chunks: {models: [models/chunk2.obj, models/chunk3.obj], count: 8, speed: [30, 100]}
+  tuned_rod:
+    pieces: [models/tuned_rod_debris1.obj, models/tuned_rod_debris2.obj, models/tuned_rod_debris3.obj]
+    pick: [2, 3]
+    speed: [20, 70]
+    spin: [40, 160]
+    life: 18s
+    chunks: {models: [models/chunk2.obj, models/chunk3.obj], count: 4, speed: [40, 120]}
+  magpie:
+    pieces: [models/magpie_debris1.obj, models/magpie_debris2.obj, models/magpie_debris3.obj, models/magpie_debris4.obj]
+    pick: [3, 4]
+    speed: [20, 70]
+    spin: [40, 160]
+    life: 18s
+    chunks: {models: [models/chunk2.obj, models/chunk3.obj], count: 4, speed: [40, 120]}
+  bad_debt:
+    pieces: [models/bad_debt_debris1.obj, models/bad_debt_debris2.obj, models/bad_debt_debris3.obj, models/bad_debt_debris4.obj]
+    pick: [3, 4]
+    speed: [20, 70]
+    spin: [40, 160]
+    life: 18s
+    chunks: {models: [models/chunk2.obj, models/chunk3.obj], count: 4, speed: [40, 120]}
+  monocle_saucer:
+    pieces: [models/monocle_saucer_debris1.obj, models/monocle_saucer_debris2.obj, models/monocle_saucer_debris3.obj, models/monocle_saucer_debris4.obj]
+    pick: [3, 4]
+    speed: [20, 70]
+    spin: [40, 160]
+    life: 18s
+    chunks: {models: [models/chunk2.obj, models/chunk3.obj], count: 4, speed: [40, 120]}
+  marshal_saucer:
+    pieces: [models/marshal_saucer_debris1.obj, models/marshal_saucer_debris2.obj, models/marshal_saucer_debris3.obj, models/marshal_saucer_debris4.obj, models/marshal_saucer_debris5.obj]
+    pick: [4, 5]
+    speed: [20, 70]
+    spin: [40, 160]
+    life: 18s
+    chunks: {models: [models/chunk2.obj, models/chunk3.obj], count: 8, speed: [40, 120]}
+  screened_sentinel:
+    pieces: [models/screened_sentinel_debris1.obj, models/screened_sentinel_debris2.obj, models/screened_sentinel_debris3.obj]
+    pick: [2, 3]
+    speed: [20, 70]
+    spin: [40, 160]
+    life: 18s
+    chunks: {models: [models/chunk2.obj, models/chunk3.obj], count: 4, speed: [40, 120]}
 
 modelsets:
+  tuned_rod:
+    intact: models/tuned_rod.obj
+    damage:
+      - {below: 66%, textures: {raider_hull: textures/raider_hull_scorched.png}}
+      - {below: 33%, textures: {raider_hull: textures/raider_hull_burnt.png}}
+    debris: tuned_rod
+    destroyed_effect: explosion_small
+  magpie:
+    intact: models/magpie.obj
+    damage:
+      - {below: 66%, textures: {raider_hull: textures/raider_hull_scorched.png}}
+      - {below: 33%, textures: {raider_hull: textures/raider_hull_burnt.png}}
+    debris: magpie
+    destroyed_effect: explosion_small
+  bad_debt:
+    intact: models/bad_debt.obj
+    debris: bad_debt
+    destroyed_effect: explosion_small
+  monocle_saucer:
+    intact: models/monocle_saucer.obj
+    damage:
+      - {below: 66%, textures: {dominion_hull: textures/dominion_hull_scorched.png}}
+      - {below: 33%, textures: {dominion_hull: textures/dominion_hull_burnt.png}}
+    debris: monocle_saucer
+    destroyed_effect: explosion_saucer
+  marshal_saucer:
+    intact: models/marshal_saucer.obj
+    damage:
+      - {below: 66%, textures: {dominion_hull: textures/dominion_hull_scorched.png}}
+      - {below: 33%, textures: {dominion_hull: textures/dominion_hull_burnt.png}}
+    debris: marshal_saucer
+    destroyed_effect: explosion_saucer
+  screened_sentinel:
+    intact: models/screened_sentinel.obj
+    damage:
+      - {below: 66%, textures: {robot_tin: textures/robot_tin_scorched.png}}
+      - {below: 33%, textures: {robot_tin: textures/robot_tin_burnt.png}}
+    debris: screened_sentinel
+    destroyed_effect: explosion_small
   cargo_orb:
     intact: models/cargo_orb.obj
     damage:

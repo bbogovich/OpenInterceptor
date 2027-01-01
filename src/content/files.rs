@@ -385,6 +385,8 @@ fn ship() -> Ty {
                 f("chance", Ty::Qty(Unit::Fraction), "the chance it applies (100%)"),
                 f("per_level", Ty::Qty(Unit::Fraction), "added per difficulty level"),
                 f("per_month", Ty::Qty(Unit::Fraction), "added per campaign month"),
+                f("rating", Ty::Numbers(2), "its faction's rating, [from, to] (escalation:; 0 outside a campaign)"),
+                f("per_rating", Ty::Qty(Unit::Fraction), "added per point of rating above the lowest asked for"),
                 f("beams", Ty::List(Box::new(name())), "its beams, one id per mount (same: leave that mount as it is)"),
                 f("missiles", Ty::Dict(Box::new(Ty::Num)), "its missiles: {id: rounds}"),
                 f("shields", Ty::Num, "shield points per facing"),
@@ -402,6 +404,11 @@ fn ship() -> Ty {
                 f("systems", Ty::List(Box::new(name())), "systems added to the class's own"),
             ]))),
             "what each ship really carries: layers, each replacing what it names when it applies",
+        ),
+        f(
+            "better",
+            super::escalation::better_type(),
+            "what its pilots come in instead once their faction's rating is high enough (hostile ones, in a campaign)",
         ),
         f("mass", Ty::Num, "hull mass in kg, before shields, missiles and systems (flight.drive)"),
         f("thrust", Ty::Num, "engine thrust in kN (flight.drive; or fitted: {engine: …})"),
@@ -838,6 +845,7 @@ fn mission_fields() -> Vec<Field> {
             Ty::Dict(Box::new(Ty::Num)),
             "behaviours its pilots are drawn from, with weights: {bold: 3, cautious: 1}",
         ),
+        f("as_written", Ty::Bool, "its members come in these very classes, never in anything better: (no)"),
         f("goal", goal(), "whom the group attacks or guards (roles)"),
         f(
             "inspect",

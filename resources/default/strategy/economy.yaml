@@ -111,6 +111,13 @@ salvage_fits:
   dominion_science: [{item: saucer_wreck, goodies: wreckage}, {item: dominion_power_cell, goodies: common_part}]
   dominion_outpost: [{item: saucer_wreck, goodies: wreckage}, {item: saucer_wreck, goodies: wreckage}, {item: burnt_disintegrator, goodies: common_part}, {item: dominion_power_cell, goodies: common_part}]
   hotrod: [{item: hotrod_parts, goodies: wreckage}]
+  tuned_rod: [{item: hotrod_parts, goodies: wreckage}, {item: hotrod_parts, goodies: rare_part}]
+  # Whatever the pirates stole can be stolen back.
+  magpie: [{item: hotrod_parts, goodies: wreckage}, {item: saucer_wreck, goodies: common_part}, {item: burnt_disintegrator, goodies: rarer_part}]
+  bad_debt: [{item: hotrod_parts, goodies: wreckage}, {item: hotrod_parts, goodies: wreckage}, {item: hotrod_parts, goodies: common_part}]
+  monocle_saucer: [{item: saucer_wreck, goodies: wreckage}, {item: burnt_disintegrator, goodies: common_part}]
+  marshal_saucer: [{item: saucer_wreck, goodies: wreckage}, {item: saucer_wreck, goodies: wreckage}, {item: hum_engine, goodies: common_part}, {item: burnt_disintegrator, goodies: rare_part}]
+  screened_sentinel: [{item: robot_brain, goodies: common_part}]
 
 # Craft that end a won battle disabled, broken down or given up are taken, and whatever is
 # aboard in fair order comes home with them (research.yaml, intelligence.yaml).
@@ -126,6 +133,8 @@ captures:
     saucer: {paralyzer_ray: paralyzer_ray, death_ray: death_ray, seeker: seeker, shields: saucer_screen, engines: hum_engine}
     dominion_ship: {shields: saucer_screen, engines: hum_engine, hyperdrive: dominion_power_cell}
     hotrod: {blaster: blaster, seeker: seeker, shields: deflector_screen, engines: rocket_motor}
+    works_rod: {blaster: blaster, heat_ray: heat_ray, seeker: seeker, shields: deflector_screen, engines: rocket_motor}
+    magpie: {blaster: blaster, heat_ray: heat_ray, ion_ray: ion_ray, disintegrator: disintegrator, death_ray: death_ray, seeker: seeker, shields: saucer_screen, engines: rocket_motor}
   craft:
     scout_saucer: {parts: saucer, crew: dominion_pilot}
     raider_saucer: {parts: saucer, crew: dominion_pilot}
@@ -139,6 +148,11 @@ captures:
     dominion_surveyor: {parts: dominion_ship, crew: dominion_officer}
     dominion_frigate: {parts: dominion_ship, crew: dominion_officer}
     hotrod: {parts: hotrod, crew: comet_pilot}
+    tuned_rod: {parts: works_rod, crew: comet_pilot}
+    magpie: {parts: magpie, crew: comet_pilot}
+    bad_debt: {parts: magpie}               # nobody is aboard: there was a lifeboat, and now there is not
+    monocle_saucer: {parts: saucer, crew: dominion_officer}
+    marshal_saucer: {parts: saucer, crew: dominion_officer}
     raider_shuttle: {parts: hotrod, crew: comet_pilot}
     hijack_shuttle: {parts: hotrod, crew: comet_pilot}
 

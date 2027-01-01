@@ -1,0 +1,36 @@
+# yaml-language-server: $schema=../../../schemas/rules.schema.json
+# How hard the Guard's enemies try: a rating for each side, from 0 (as they began) to 12. The
+# ship classes say what is flown at which rating (`better:` and `fits:`, rules/ships.yaml and
+# rules/ladder.yaml).
+#
+# It counts what the player's laboratory knows, how long the campaign has lasted and how much of its
+# story is done. The last few battles count too: easily won, the next squadron is better; lost,
+# it is worse. Both fade in a month or two, so nobody is punished for long for one good week.
+#
+# Docs: Modding > Strategy (escalation).
+
+escalation:
+  raiders:
+    months: {each: 0.4, most: 3}
+    chapters: {each: 0.4, most: 3}
+    topics: {heat_rays: 1.5, ion_rays: 1, magnet_rays: 0.5, disintegrators: 1.5, dominion_ray_guns: 0.5, rocketry: 0.5,
+             force_fields: 1, saucer_screens: 1, saucer_hulls: 0.5, saucer_alloys: 1, saucer_propulsion: 0.5, cosmium_motors: 0.5,
+             thunderbolt_design: 1.5}
+    topics_most: 8
+    scale: {per_level: [0.8, 1, 1.15, 1.3]}
+    easy: {hull: 80%, odds: 85%, win: 1, lose: 1.5, least: -2, most: 3, fades: 1}
+    more: {from: 3, each: 0.25, most: 1}
+    most: 12
+  # The Dominion has laboratories of its own (strategist.economy).
+  dominion:
+    months: {each: 0.3, most: 2.5}
+    chapters: {each: 0.4, most: 3}
+    alien_tech: {each: 1.5, most: 3}
+    topics: {heat_rays: 1.5, ion_rays: 1, magnet_rays: 0.5, disintegrators: 1.5, dominion_ray_guns: 0.5, rocketry: 0.5,
+             force_fields: 1, saucer_screens: 1, saucer_alloys: 1, saucer_propulsion: 0.5, cosmium_motors: 0.5,
+             thunderbolt_design: 1.5}
+    topics_most: 7
+    scale: {per_level: [0.8, 1, 1.15, 1.3]}
+    easy: {hull: 80%, odds: 85%, win: 1, lose: 1.5, least: -2, most: 3, fades: 1}
+    more: {from: {per_level: [2, 6, 6, 6]}, each: {per_level: [0.45, 0.2, 0.2, 0.2]}, most: {per_level: [2, 1, 1, 1]}}
+    most: 12

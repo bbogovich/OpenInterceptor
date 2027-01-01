@@ -399,6 +399,13 @@ fn write_story(st: &story::StoryState, def: &StrategyDef) -> Node {
     if st.raids != Default::default() {
         all.push(("raids", write_raids(&st.raids, def)));
     }
+    // (Likewise; a save without it is one in which nothing was easy yet.)
+    if !st.runs.is_empty() {
+        let run = |r: &super::escalation::Run| {
+            map(vec![("faction", s(&r.faction)), ("points", n(r.points as f64)), ("at", n(r.at))])
+        };
+        all.push(("easy_wins", seq(st.runs.iter().map(run).collect())));
+    }
     map(all)
 }
 
@@ -483,6 +490,17 @@ fn read_story(node: Option<&Node>, def: &StrategyDef) -> Result<story::StoryStat
     if let Some(node) = g.node("raids") {
         st.raids = read_raids(node, def);
     }
+    st.runs = list(g, "easy_wins")
+        .iter()
+        .filter_map(|r| {
+            let r = Get(r);
+            Some(super::escalation::Run {
+                faction: r.str("faction")?.to_string(),
+                points: r.num("points")?,
+                at: r.str("at")?.parse().ok()?,
+            })
+        })
+        .collect();
     st.retries = list(g, "retries")
         .iter()
         .map(numbers)

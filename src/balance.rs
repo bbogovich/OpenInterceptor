@@ -17,7 +17,7 @@
 //! balance pass compares: a station that falls in 15 seconds of perfect fire falls far
 //! too easily.
 
-use crate::content::rules::{Ruleset, ShipClass, ShipClassId};
+use crate::content::rules::{FitContext, Ruleset, ShipClass, ShipClassId};
 
 /// One facing's shield and armour for a ship of `id` as it would start a battle: the
 /// class's banks after its `protection_scale` and the current difficulty's factor for
@@ -110,13 +110,30 @@ pub fn power(rules: &Ruleset, id: ShipClassId) -> f32 {
     (effective_hp(rules, id) * sustained_dps(rules, rules.ship(id)).max(1.0)).sqrt()
 }
 
-/// The chance the player's side wins an auto-resolved battle: the player's craft
-/// (`ours`, class ids) against the hostile roles of `mission` (each at its average
-/// count). `p = P² / (P² + E²)` with each side's summed [`power`] — the square makes a
-/// clear superiority nearly certain. 0.5 when neither side has any power.
-pub fn win_chance(rules: &Ruleset, mission: &crate::content::mission::MissionDef, ours: &[&str]) -> f32 {
-    let mine: f32 = ours.iter().filter_map(|id| rules.ship_id(id)).map(|id| power(rules, id)).sum();
-    let my_faction = ours.first().and_then(|id| rules.ship_id(id)).map(|id| rules.ship(id).faction);
+/// [`power`] of a craft of class `c`, which may carry something else than the rules' class of that
+/// id does. `rules` are the caller's own copy: the class stands in for the other meanwhile.
+fn power_of(rules: &mut Ruleset, c: ShipClass) -> f32 {
+    let Some(id) = rules.ship_id(&c.id) else { return 0.0 };
+    let usual = std::mem::replace(&mut rules.ships[id.0 as usize], c);
+    let p = power(rules, id);
+    rules.ships[id.0 as usize] = usual;
+    p
+}
+
+/// The chance the player's side wins an auto-resolved battle: the player's craft (`ours`, their
+/// classes as they are fitted) against the hostile roles of `mission` (each at its average count).
+/// The enemies carry what they would in a flown battle (`cx`; `fits:`). `p = P² / (P² + E²)` with
+/// each side's summed [`power`] — the square makes a clear superiority nearly certain. 0.5 when
+/// neither side has any power.
+pub fn win_chance(
+    rules: &Ruleset,
+    mission: &crate::content::mission::MissionDef,
+    ours: &[ShipClass],
+    cx: &FitContext,
+) -> f32 {
+    let my_faction = ours.first().map(|c| c.faction);
+    let mut own = rules.clone();
+    let mine: f32 = ours.iter().map(|c| power_of(&mut own, c.clone())).sum();
     let mut theirs = 0.0;
     for role in &mission.roles {
         let classes: Vec<_> = role.classes.iter().filter_map(|c| rules.ship_id(c)).collect();
@@ -125,7 +142,12 @@ pub fn win_chance(rules: &Ruleset, mission: &crate::content::mission::MissionDef
         if my_faction.is_some_and(|me| !rules.hostile(me, faction)) {
             continue; // friends and neutrals do not fight the player
         }
-        let each: f32 = classes.iter().map(|&c| power(rules, c)).sum::<f32>() / classes.len() as f32;
+        let rating = cx.rating(&rules.faction(faction).id).unwrap_or(0.0);
+        let craft = classes.iter().enumerate().map(|(k, &c)| {
+            let c = crate::content::escalation::fitted(rules, c, cx, rating, &format!("{}.{}", role.name, k + 1));
+            power_of(&mut own, c)
+        });
+        let each = craft.sum::<f32>() / classes.len() as f32;
         theirs += each * (role.count.0 + role.count.1) as f32 * 0.5;
     }
     let (p, e) = (mine * mine, theirs * theirs);
@@ -136,10 +158,10 @@ pub fn win_chance(rules: &Ruleset, mission: &crate::content::mission::MissionDef
     }
 }
 
-/// How many hostile craft `mission` sends against the player's side (each hostile
+/// How many hostile craft `mission` sends against the side of class `own` (each hostile
 /// role at its smallest count) — an auto-resolved win's kills.
-pub fn hostile_count(rules: &Ruleset, mission: &crate::content::mission::MissionDef, ours: &[&str]) -> u32 {
-    let my_faction = ours.first().and_then(|id| rules.ship_id(id)).map(|id| rules.ship(id).faction);
+pub fn hostile_count(rules: &Ruleset, mission: &crate::content::mission::MissionDef, own: Option<&str>) -> u32 {
+    let my_faction = own.and_then(|id| rules.ship_id(id)).map(|id| rules.ship(id).faction);
     mission
         .roles
         .iter()
@@ -284,10 +306,13 @@ mod tests {
             let doc = crate::formats::yaml::parse(&text).unwrap();
             MissionDef::parse("t", Get(&doc), 0, &classes, &rules.difficulty_levels).unwrap()
         };
-        let one = win_chance(&rules, &m(1), &["fighter"]);
-        let six = win_chance(&rules, &m(6), &["fighter"]);
+        let fighter = rules.ship(rules.ship_id("fighter").unwrap()).clone();
+        let odds = |foes: u32, ours: &[ShipClass]| win_chance(&rules, &m(foes), ours, &FitContext::default());
+        let (one, six) = (odds(1, std::slice::from_ref(&fighter)), odds(6, std::slice::from_ref(&fighter)));
         assert!(one > six, "more foes, worse odds: {one} vs {six}");
-        let wing = win_chance(&rules, &m(6), &["fighter", "fighter", "fighter", "fighter", "fighter", "fighter"]);
+        let armed = ShipClass { shields: fighter.shields * 4.0 + 100.0, ..fighter.clone() };
+        assert!(odds(6, &[armed]) > six, "a better shield counts");
+        let wing = odds(6, &vec![fighter; 6]);
         assert!(wing > six, "more craft, better odds");
         assert!((0.0..=1.0).contains(&one) && (0.0..=1.0).contains(&six));
     }

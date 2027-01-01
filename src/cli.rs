@@ -91,6 +91,12 @@ OPTIONS:
                         as a campaign's squadron does
     --soak-log <N>      With --soak on a mission: print the state of its roles every N
                         seconds
+    --soak-rating <N>   With --soak on a mission: how hard the enemies try (escalation:), as in
+                        a campaign with that rating; without it the mission is as written
+    --soak-topics <A,B> With --soak on a mission: topics the player has researched
+    --soak-tech <N>     With --soak on a mission: the rival's tech level (default 1)
+    --soak-fit <A,B>    With --soak on a mission: items every craft of the squadron is fitted with,
+                        e.g. heat_ray,heat_ray,deflector_screen,steel_plating
     --write-schemas <DIR>  Write JSON Schema files for the mod file types (pack.yaml,
                         rules, scenarios) for editor completion and checking, then exit
     --balance           Print each class's toughness and kill times for the playable ships
@@ -176,6 +182,8 @@ pub struct Options {
     pub soak_wing: usize,
     /// `--soak-log <n>`: seconds between two lines on a soaked mission's roles.
     pub soak_log: Option<f32>,
+    /// `--soak-rating`, `--soak-topics`, `--soak-tech`, `--soak-fit`: what a campaign would bring.
+    pub soak_situation: crate::soak::Situation,
     pub frames: Option<u32>,
     /// `--press <action,…>`: targeting and wingman actions carried out as a battle starts.
     pub press: Vec<crate::input::Command>,
@@ -196,6 +204,11 @@ pub struct Options {
     /// `--windowed` given: overrides the settings' full screen.
     pub windowed: bool,
     pub help: bool,
+}
+
+/// The names in a list with commas: `a, b` is `["a", "b"]`.
+fn names(list: &str) -> Vec<String> {
+    list.split(',').map(str::trim).filter(|n| !n.is_empty()).map(str::to_string).collect()
 }
 
 /// Parses arguments (without the program name). `env_data` is the value of the
@@ -304,6 +317,15 @@ pub fn parse(args: &[String], env_data: Option<String>) -> Result<Options, Strin
             "--soak-wing" => {
                 o.soak_wing = value("--soak-wing")?.parse().map_err(|_| "--soak-wing needs a number of craft")?
             }
+            "--soak-rating" => {
+                let n = value("--soak-rating")?.parse().map_err(|_| "--soak-rating needs a number")?;
+                o.soak_situation.rating = Some(n);
+            }
+            "--soak-tech" => {
+                o.soak_situation.tech = value("--soak-tech")?.parse().map_err(|_| "--soak-tech needs a number")?
+            }
+            "--soak-topics" => o.soak_situation.topics = names(&value("--soak-topics")?),
+            "--soak-fit" => o.soak_situation.fit = names(&value("--soak-fit")?),
             "--soak-log" => {
                 o.soak_log = Some(value("--soak-log")?.parse().map_err(|_| "--soak-log needs a number of seconds")?)
             }

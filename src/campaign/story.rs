@@ -120,6 +120,8 @@ pub struct StoryState {
     pub offers: Vec<super::offers::OfferState>,
     /// The invitation to raid with somebody, and the raids flown together (`relations.invites`).
     pub raids: super::relations::Raids,
+    /// How the last battles with each faction went (`escalation.<faction>.easy`).
+    pub runs: Vec<super::escalation::Run>,
 }
 
 /// The aliens' money and tech level (RQ-S-14, strategy README §6.1).

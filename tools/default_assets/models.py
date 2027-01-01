@@ -2376,6 +2376,151 @@ def science_ship():
     return m
 
 
+# ---------------------------------------------------------------------------------------
+# What the player's enemies come in once they try harder (`better:`)
+# ---------------------------------------------------------------------------------------
+
+LOOT = dict(RAIDER, cream=((0.96, 0.91, 0.76), None), violet=((0.42, 0.16, 0.62), None), glow=(GLOW_GREEN, None))
+OFFICERS = dict(DOMINION, gold=((0.95, 0.74, 0.25), None), lens=((0.80, 1.0, 0.72), None))
+
+
+def tuned_rod():
+    """A hot-rod from the Works, ~12 m: longer and lower than the Screamer, with a blower on its
+    back, twin bells, and three chromed pipes down each side that sweep out past the tail."""
+    m = Model("tuned_rod", RAIDER, FIGHTER)
+    prof = ogive(-6.0, -3.2, 0.8, 5, "chrome", power=0.8) + [(-3.2, 0.85, "hull"), (-0.6, 1.0, "hull"), (1.6, 1.12, "hull"),
+                                                 (2.6, 1.1, "flame"), (3.0, 1.1, "flame"), (3.6, 0.95, "chrome")]
+    m.add(lathe("hull", prof, "hull", 18, uv=(0, 1, 0, 1)))
+    for x in (-0.55, 0.55):
+        m.add(bell("bell", 3.3, 2.0, 0.42, 0.85, 12, "chrome", "dark", "exhaust").transformed(IDENTITY, (x, 0, 0)))
+    m.add(ellipsoid("canopy", (0, radius_at(prof, -0.2) * 0.8, -0.2), (0.5, 0.45, 1.0), "glass"))
+    # The blower: a box of a thing with an open mouth, in front of the pilot's nose.
+    top = radius_at(prof, -2.0)
+    m.add(box("blower", -0.42, 0.42, top * 0.7, top + 0.62, -2.7, -1.5, "chrome"))
+    m.add(box("blower_mouth", -0.34, 0.34, top + 0.1, top + 0.5, -2.85, -2.66, "dark"))
+    for a in (62, 298):
+        m.add(curved_fin(f"fin{a}", a, (0.85, 0.6, 3.2), (3.0, 3.4, 5.2), "flame", 0.34, 0.12))
+    for k in range(3):
+        y, z = 0.1 - k * 0.42, -2.8 + k * 0.7
+        knee, end = (1.55, y - 0.05, z + 1.2), (2.3 - k * 0.12, y - 0.1, 4.6)
+        for p in (cylinder_between("pipe", (0.75, y, z), knee, 0.15, "chrome", 6),
+                  sphere("pipe_knee", 0.18, "chrome", 6, 4).transformed(IDENTITY, knee),
+                  cylinder_between("pipe", knee, end, 0.15, "chrome", 6),
+                  bell("pipe_tip", 0, 0.6, 0.15, 0.27, 6, "chrome", "dark", "exhaust").transformed(IDENTITY, sub(end, (0, 0, 0.05)))):
+            m.add_mirrored_x(p)
+    for p in gun("gun", (0.55, -0.75, -2.4), (0.55, -0.75, -5.4), 0.12, "chrome", "flame"):
+        m.add_mirrored_x(p)
+    return m
+
+
+def magpie():
+    """The Black Comet's late heavy rod, ~16 m: a rod hung in the rim of a stolen saucer, with a
+    Dominion ray ball on one side and half a Guard rocket on the other. Nothing on it matches."""
+    m = Model("magpie", LOOT, FIGHTER)
+    prof = ogive(-7.0, -3.6, 1.25, 5, "chrome", power=0.8) + [(-3.6, 1.3, "hull"), (0.0, 1.5, "hull"), (3.6, 1.45, "hull"),
+                                                 (5.0, 1.2, "chrome"), (5.4, 1.1, "chrome")]
+    m.add(lathe("hull", prof, "hull", 18, uv=(0, 1, 0, 1)))
+    m.add(bell("bell", 5.2, 2.8, 1.0, 2.0, 18, "chrome", "dark", "exhaust"))
+    m.add(ellipsoid("canopy", (0, 1.15, -2.6), (0.6, 0.55, 1.1), "glass"))
+    # The saucer's rim, a hoop round the waist, on four struts; its lamps still burn.
+    m.add(torus("rim", 5.0, 0.42, "violet", 28, 6).transformed(scale_m(1, 1, 2.0), (0, 0, 1.0)))
+    for a in (45, 135, 225, 315):
+        r = math.radians(a)
+        d = (math.sin(r), math.cos(r), 0)
+        m.add(cylinder_between("strut", add(mul(d, 1.2), (0, 0, 1.0)), add(mul(d, 4.9), (0, 0, 1.0)), 0.22, "black", 6))
+        m.add(sphere("lamp", 0.34, "glow", 6, 4).transformed(IDENTITY, add(mul(d, 5.4), (0, 0, 1.0))))
+    # On the right the ray ball, on the left the Guard's rocket pod, cream and red no more.
+    m.add(sphere("ray_ball", 0.95, "black", 10, 6).transformed(IDENTITY, (2.6, 0, -1.6)))
+    m.add(cylinder_between("ray_arm", (1.1, 0, -0.4), (2.6, 0, -1.4), 0.3, "chrome", 6))
+    for p in gun("ray", (2.6, 0, -2.2), (2.6, 0, -6.2), 0.18, "chrome", "glow", 0.36):
+        m.add(p)
+    pod = ogive(-5.0, -3.4, 0.72, 4, "flame") + [(2.0, 0.78, "cream"), (2.4, 0.55, "chrome")]
+    m.add(lathe("pod", pod, "cream", 12).transformed(IDENTITY, (-2.6, 0, 0)))
+    m.add(cylinder_between("pod_arm", (-1.1, 0, -0.6), (-2.3, 0, -0.6), 0.3, "chrome", 6))
+    for a in (0, 180):
+        m.add(curved_fin(f"fin{a}", a, (1.1, 2.4, 5.2), (3.8, 5.2, 7.4), "black", 0.4, 0.14))
+    for p in gun("gun", (0, -1.0, -3.4), (0, -1.0, -7.4), 0.14, "chrome", "flame"):
+        m.add(p)
+    return m
+
+
+def bad_debt():
+    """The Bad Debt, ~19 m: a long-pattern Guard rocket painted black, needle-nosed, with one line of
+    orange, four guns in the nose and four fins that begin half way along the hull."""
+    m = Model("bad_debt", RAIDER, FIGHTER)
+    prof = ogive(-10.0, -4.6, 0.95, 7, "black", power=0.85) + [(-4.6, 1.0, "flame"), (-4.25, 1.02, "black"),
+                                                 (0.0, 1.25, "black"), (3.4, 1.28, "chrome"), (3.7, 1.27, "black"),
+                                                 (6.2, 0.95, "black"), (6.6, 0.85, "chrome")]
+    m.add(lathe("hull", prof, "black", 20))
+    m.add(bell("bell", 6.4, 2.4, 0.8, 1.5, 18, "chrome", "dark", "exhaust"))
+    m.add(ellipsoid("canopy", (0, 0.95, -2.2), (0.5, 0.5, 1.4), "glass"))
+    for a in (45, 135, 225, 315):
+        m.add(curved_fin(f"fin{a}", a, (0.95, -0.4, 6.0), (4.3, 6.2, 8.6), "black", 0.36, 0.1))
+        r = math.radians(a)
+        at = (math.sin(r) * 1.15, math.cos(r) * 1.15, 0)
+        for p in gun("gun", add(at, (0, 0, -3.0)), add(at, (0, 0, -7.6)), 0.12, "chrome", "flame"):
+            m.add(p)
+        m.add(sphere("fin_tip", 0.2, "flame", 6, 4).transformed(IDENTITY, (math.sin(r) * 4.35, math.cos(r) * 4.35, 7.6)))
+    m.add(fin_ring(radius_at(prof, 5.0), 4.3, 5.4, width=0.14, segments=24))
+    return m
+
+
+def monocle_saucer():
+    """The Dominion's duellist, ~15 m: a disc as thin as a plate that carries a great round lens in a
+    gilt ring upright on its bow, as the Regent carries his monocle."""
+    m = Model("monocle_saucer", OFFICERS, FIGHTER)
+    m.add(upright(lathe("disc", saucer_profile(7.5, 0.55, 0.5, 1.6), "hull", 24, uv=(0, 1, 0, 1), uv_mode="around", u_repeat=3)))
+    m.add(upright(dome("dome", 0.45, 1.6, 0.8, "dome", 16)))
+    rim_lights(m, 7.52, 0.0, 8, 0.18)
+    c = (0, 1.5, -5.4)
+    m.add(torus("monocle", 1.75, 0.24, "gold", 24, 6).transformed(IDENTITY, c))
+    m.add(ellipsoid("lens", c, (1.62, 1.62, 0.36), "lens", 16, 6))
+    m.add(cylinder_between("lens_foot", (0, -0.1, -4.6), (0, 0.4, -5.4), 0.4, "black", 8))
+    # The ray's coils behind the lens, and the cord that every monocle has.
+    m.add(cylinder_between("coil", (0, 1.0, -1.2), (0, 1.5, -5.0), 0.3, "chrome", 8, radius_b=0.75))
+    m.add(cylinder_between("cord", (1.6, 1.9, -5.4), (3.4, 0.3, -1.0), 0.09, "gold", 6))
+    for a in (150, 210):  # two long tail vanes: it is made to turn away and run
+        m.add(fin(f"vane{a}", a, [(5.6, -0.12), (10.0, 1.1), (10.4, 1.5), (6.6, 0.3)], "violet", 0.24, 0.08, axis="y"))
+    return m
+
+
+def marshal_saucer():
+    """The officers' saucer, ~27 m: two discs one on the other like a cake, a tall crown with a
+    gilt band, medals round the upper rim, and four rocket tubes under the bow."""
+    m = Model("marshal_saucer", OFFICERS, FIGHTER)
+    m.add(upright(lathe("disc", saucer_profile(13.0, 2.6, 2.0, 8.0), "hull", 26, uv=(0, 1, 0, 1), uv_mode="around", u_repeat=5)))
+    m.add(upright(lathe("deck", [(0, 8.2, "black"), (0.7, 8.6, "gold"), (1.3, 8.2, "hull"), (2.8, 5.2, "hull"), (3.1, 4.6, "gold")],
+                        "hull", 24, uv=(0, 1, 0.55, 1), uv_mode="around", u_repeat=3), y=1.9))
+    m.add(upright(dome("crown", 4.9, 4.4, 4.6, "dome", 18)))
+    m.add(cylinder_between("mast", (0, 9.2, 0), (0, 12.6, 0), 0.22, "gold", 6, radius_b=0.0))
+    rim_lights(m, 13.05, 0.0, 12, 0.4)
+    for k in range(8):
+        a = 2 * math.pi * (k + 0.5) / 8
+        d = (math.sin(a), 0, -math.cos(a))
+        m.add(sphere("medal", 0.55, "gold", 6, 4).transformed(IDENTITY, add(mul(d, 8.7), (0, 2.6, 0))))
+    for x in (-3.0, -1.0, 1.0, 3.0):
+        m.add(cylinder_between("tube", (x, -1.9, -4.5), (x, -1.9, -11.6), 0.62, "black", 8))
+        m.add(sphere("rocket", 0.5, "glow", 6, 4).transformed(IDENTITY, (x, -1.9, -11.6)))
+    for x in (-6.4, 6.4):
+        m.add(sphere("turret", 1.2, "black", 8, 5).transformed(IDENTITY, (x, 1.3, -6.6)))
+        for p in gun("ray", (x, 1.5, -7.4), (x, 1.7, -12.6), 0.24, "chrome", "glow", 0.5):
+            m.add(p)
+    return m
+
+
+def screened_sentinel():
+    """A robot sentinel with the screen that the first ones went without, ~9 m: the same tin body
+    inside three hoops, with the lamp of the machine on its back."""
+    m = robot_sentinel()
+    m.name = "screened_sentinel"
+    m.add(torus("hoop", 3.9, 0.16, "chrome", 18, 4).transformed(Z_TO_Y, (0, 0.5, 0)))
+    for a in (45, -45):
+        m.add(torus("hoop", 3.9, 0.12, "glow", 18, 4).transformed(rot_y(a), (0, 0.5, 0)))
+    m.add(cylinder_between("screen_drum", (0, 0.2, 1.5), (0, 0.2, 2.6), 0.85, "violet", 10))
+    m.add(sphere("screen_lamp", 0.6, "glow", 8, 5).transformed(IDENTITY, (0, 0.2, 2.8)))
+    return m
+
+
 SHIPS = [
     (comet, 4), (meteor, 4), (thunderbolt, 4), (victory, 5),
     (scout_saucer, 4), (raider_saucer, 4), (dreadnought, 5), (robot_sentinel, 3), (grappler, 4), (cargo_orb, 4),
@@ -2414,6 +2559,8 @@ SHIPS = [
     (laser_mine, 3),
     # In the hills: the batteries, and what they guard.
     (flak_battery, 3), (crashed_saucer, 4), (power_house, 3),
+    # What pirates and saucers turn up in later (appended, like all of these, for the seeds' sake).
+    (tuned_rod, 3), (magpie, 4), (bad_debt, 4), (monocle_saucer, 4), (marshal_saucer, 5), (screened_sentinel, 3),
 ]
 
 

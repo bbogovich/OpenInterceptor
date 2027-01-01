@@ -208,6 +208,9 @@ pub struct RoleDef {
     /// `classes` lists the members one by one, instead of what each may be
     /// ([`MissionDef::settled`]).
     pub settled: bool,
+    /// Its members come in these very classes: the story names the craft, or they are what is
+    /// left of a band that has fought before (`as_written: yes`; [`super::escalation`]).
+    pub as_written: bool,
     /// When it arrives: `None` = at the start.
     pub arrive: Option<Expr>,
     /// The least and the most seconds after that it really does (`delay:`).
@@ -256,6 +259,7 @@ impl RoleDef {
             flight: false,
             personalities: Vec::new(),
             settled: false,
+            as_written: false,
             arrive: None,
             delay: (0.0, 0.0),
         }
@@ -922,6 +926,7 @@ impl MissionDef {
                 flight: r.bool("flight").unwrap_or(false),
                 personalities: personalities(r),
                 settled: false,
+                as_written: r.bool("as_written").unwrap_or(false),
                 arrive: match r.str("arrive") {
                     Some(t) => Some(cond(t, &at("arrive".into()))?),
                     None => None,
@@ -1455,7 +1460,7 @@ impl MissionDef {
         r.classes = band.iter().map(|(class, _)| class.clone()).collect();
         r.hulls = band.iter().map(|(_, hull)| *hull).collect();
         r.count = (band.len() as u32, band.len() as u32);
-        (r.settled, r.arrive) = (true, None);
+        (r.settled, r.as_written, r.arrive) = (true, true, None);
         m.waves.retain(|w| w.role != first && !empty.contains(&w.role));
         // Nobody announces those who do not come.
         m.chatter.retain(|c| !empty.iter().any(|&k| asks_arrival(&c.when, k)));

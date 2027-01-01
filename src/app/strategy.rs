@@ -594,6 +594,8 @@ pub struct BattleReport {
     pub gunnery: [u32; 4],
     /// The classes of everything that was in the battle, each once.
     pub met: Vec<String>,
+    /// The factions that were the player's enemies in it.
+    pub foes: Vec<String>,
     /// The player's craft's parts that were destroyed (`flight::squadron::parts_lost`).
     pub parts: Vec<String>,
     /// The state of the others.
@@ -1263,6 +1265,13 @@ impl StrategyScreen {
         factions.dedup();
         factions.into_iter().for_each(|f| self.campaign.encountered(f));
         let lead = self.flying_craft.take();
+        // Whether it was easy, for those who will come next time.
+        let mine = report.condition.filter(|_| !report.player_lost).map(|v| v[0]);
+        let mates = report.squadron.iter().map(|m| m.condition.map(|v| v[0]));
+        let hulls: Vec<Option<f32>> = std::iter::once(mine).chain(mates).collect();
+        if let Some(ended) = crate::campaign::escalation::ended(&report.result, &hulls) {
+            self.campaign.battle_told(def, &report.foes, ended);
+        }
         // (Before the losses change the craft's numbers.)
         let home_base = lead.and_then(|k| self.campaign.craft.get(k)).map_or(self.base, |k| k.base);
         if let Some(k) = lead {
@@ -1789,17 +1798,11 @@ impl StrategyScreen {
         let pilot = self.campaign.battle_pilot(def, k);
         let condition = self.campaign.craft[k].condition;
         let month = self.campaign.month_index(def, self.campaign.hours) as u32;
+        let stances = self.stances(def);
         // A planned raid's size and escort (`alien_bases.raids.sizes`).
         let size = match pending {
             PendingBattle::Contact(id) => crate::campaign::aliens::size_of(&self.campaign, id).cloned(),
             _ => None,
-        };
-        // What the enemies carry grows with the rival's technology and the player's.
-        let known = &self.campaign.known;
-        let fits = crate::content::rules::FitContext {
-            tech: self.campaign.story.alien.tech.max(1) as u32,
-            month,
-            topics: def.research.iter().zip(known).filter(|(_, k)| **k).map(|(t, _)| t.id.clone()).collect(),
         };
         let band = match pending {
             PendingBattle::Contact(id) => self.campaign.band_of(id).map(<[_]>::to_vec),
@@ -1811,7 +1814,8 @@ impl StrategyScreen {
             pilot,
             month,
             condition,
-            fits,
+            // (Put together in `brief`, which has the rules at hand.)
+            fits: Default::default(),
             size,
             band,
             attacked,
@@ -1821,14 +1825,7 @@ impl StrategyScreen {
             names: Vec::new(),
             help: None,
         });
-        Next::CampaignBattle {
-            mission,
-            ship: Some(ship),
-            loadout,
-            stances: self.stances(def),
-            stand_in: stand_in.map(Box::new),
-            carry,
-        }
+        Next::CampaignBattle { mission, ship: Some(ship), loadout, stances, stand_in: stand_in.map(Box::new), carry }
     }
 
     /// Who flies with craft `k`: the others sent to a contact or chosen for the mission, as

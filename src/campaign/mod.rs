@@ -33,6 +33,7 @@ mod career;
 pub mod colony;
 pub mod corporations;
 pub mod debrief;
+pub mod escalation;
 pub mod fleets;
 mod flights;
 pub mod intel;
@@ -770,6 +771,8 @@ impl Context for Cx<'_> {
             }
             q::JOINT_RAIDS => Value::Num(c.joint_raids(self.def)),
             q::BATTLES_WON => Value::Num(c.story.battles_won as f32),
+            q::MET => Value::Num(c.figure(&format!("met({})", name())) as f32),
+            q::RATING => Value::Num(c.rating(self.def, name()).unwrap_or(0.0)),
             q::ALIEN_TECH => Value::Num(c.story.alien.tech.max(1) as f32),
             q::TOLD => Value::Num(c.told(name()) as f32),
             q::PROBES_OUT => Value::Num(c.probes.list.len() as f32),
@@ -3532,6 +3535,24 @@ impl Campaign {
             .find(|m| m.id == def.raids[c.raid].mission)
             .ok_or_else(|| format!("no mission '{}'", def.raids[c.raid].mission))?;
         let party = self.battle_party(def, contact);
+        // With `escalation:` the enemies come in what they would fly by now; without it nothing is
+        // drawn here, and the campaign's dice stay as they were.
+        let own = party.first().map(|&k| def.hulls[self.craft[k].hull].id.as_str());
+        let stances = match &def.story.relations {
+            Some(r) if r.dynamic => {
+                self.story.standing.iter().map(|(f, _)| (f.clone(), self.is_enemy(def, f))).collect()
+            }
+            _ => Vec::new(),
+        };
+        let mut fits = self.fit_context(def, rules, own.or(def.hulls.first().map(|h| h.id.as_str())), stances);
+        fits.lot = self.hours.to_bits() ^ contact as u64;
+        let escalated;
+        let mission = if fits.ratings.is_empty() {
+            mission
+        } else {
+            escalated = crate::content::escalation::escalate(rules, &mission.settled(fits.lot), &fits);
+            &escalated
+        };
         // A raid that has met the freighter it hunted fights the freighter itself.
         let freighter = self
             .aliens
@@ -3624,13 +3645,20 @@ impl Campaign {
                 n = sz.ships;
                 sized_used = true;
             }
-            for _ in 0..n {
-                let class = role.classes
-                    [((self.roll() * role.classes.len() as f32) as usize).min(role.classes.len() - 1)]
-                .clone();
+            for k in 0..n as usize {
+                let any = ((self.roll() * role.classes.len() as f32) as usize).min(role.classes.len() - 1);
+                // (A settled role lists its members one by one.)
+                let class = role.classes[if role.settled && k < role.classes.len() { k } else { any }].clone();
+                // What it carries by now, if its faction has a rating.
+                let fit = rules.ship_id(&class).and_then(|id| {
+                    let rating = fits.rating(&rules.faction(faction).id)?;
+                    let name = format!("{}.{}", role.name, k + 1);
+                    let c = crate::content::escalation::fitted(rules, id, &fits, rating, &name);
+                    Some(Loadout::of(rules, &c))
+                });
                 let p = self.make_pilot(def);
                 people.push(stats_of(&p));
-                plan.push((side, None, class, Loadout::default(), None, Some(people.len() - 1)));
+                plan.push((side, None, class, fit.unwrap_or_default(), None, Some(people.len() - 1)));
             }
         }
         for e in sized.iter().flat_map(|s| s.classes.iter().chain(&s.escort).cloned()) {
@@ -3773,6 +3801,11 @@ impl Campaign {
         self.apply_craft_states(def, &out.craft);
         // Craft that came through fly home (battle_result sends the party home).
         let result = if out.station_lost { "lose" } else { out.result.as_str() };
+        let hulls: Vec<Option<f32>> = out.craft.iter().map(|(_, s)| s.map(|s| s[0])).collect();
+        if let Some(ended) = escalation::ended(result, &hulls) {
+            let foes = self.contact(out.contact).map(|c| def.raids[c.raid].faction.clone());
+            self.battle_told(def, foes.as_slice(), ended);
+        }
         self.met_contact(def, out.contact);
         self.battle_result(def, out.contact, result, &out.actions, out.kills);
         let t = format!("Auto-resolved battle: {}", result.to_uppercase());

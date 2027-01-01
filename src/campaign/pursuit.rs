@@ -37,7 +37,7 @@ pub struct Chase {
 }
 
 impl Campaign {
-    pub(super) fn contact(&self, id: u32) -> Option<&Contact> {
+    pub fn contact(&self, id: u32) -> Option<&Contact> {
         self.contacts.iter().find(|c| c.id == id)
     }
 

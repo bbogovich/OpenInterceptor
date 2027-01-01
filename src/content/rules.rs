@@ -481,6 +481,9 @@ pub struct ShipClass {
     pub auto_resolve: Option<super::autoresolve::Weights>,
     /// What each ship of the class really carries (`fits:`; empty: what the class says).
     pub fits: Vec<FitLayer>,
+    /// What its pilots turn up in instead, once their faction tries harder (`better:`,
+    /// [`super::escalation`]).
+    pub better: Vec<super::escalation::Better>,
 }
 
 impl ShipClass {
@@ -513,11 +516,14 @@ pub struct FitLayer {
     pub level: [u32; 2],
     /// Only once the player has researched this topic (campaigns only).
     pub topic: Option<String>,
-    /// The chance it applies, plus `per_level` × the level's index and `per_month` × the
-    /// campaign month.
+    /// The rating of the ship's faction, `[from, to]` (`escalation:`; 0 where it has none).
+    pub rating: [f32; 2],
+    /// The chance it applies, plus `per_level` × the level's index, `per_month` × the
+    /// campaign month and `per_rating` × the rating above the lowest one asked for.
     pub chance: f32,
     pub per_level: f32,
     pub per_month: f32,
+    pub per_rating: f32,
     /// One per mount; `None` (`same`) leaves that mount's beam as it is.
     pub beams: Option<Vec<Option<BeamId>>>,
     pub missiles: Option<Vec<(MissileId, u32)>>,
@@ -539,23 +545,85 @@ pub struct FitContext {
     pub month: u32,
     /// The topics the player has researched.
     pub topics: Vec<String>,
+    /// How hard each faction tries by now (`escalation:`), by its id. Empty outside a campaign,
+    /// and then nobody turns up in anything `better:`.
+    pub ratings: Vec<(String, f32)>,
+    /// The player's faction, and what the campaign's relations say of the others: hostile or not.
+    /// Only their enemies come in better craft.
+    pub against: Option<String>,
+    pub stances: Vec<(String, bool)>,
+    /// The battle's own seed, for the lots of `better:`.
+    pub lot: u64,
+    /// The classes there was only one of, and is none any more (`better: unique`).
+    pub gone: Vec<String>,
 }
 
 impl Default for FitContext {
     fn default() -> Self {
-        FitContext { tech: 1, month: 0, topics: Vec::new() }
+        FitContext {
+            tech: 1,
+            month: 0,
+            topics: Vec::new(),
+            ratings: Vec::new(),
+            against: None,
+            stances: Vec::new(),
+            lot: 0,
+            gone: Vec::new(),
+        }
+    }
+}
+
+impl FitContext {
+    /// Whether the player has researched `topic`.
+    pub fn knows(&self, topic: &str) -> bool {
+        self.topics.iter().any(|k| k.eq_ignore_ascii_case(topic))
+    }
+
+    /// The rating of `faction`, if it has one in this battle.
+    pub fn rating(&self, faction: &str) -> Option<f32> {
+        self.ratings.iter().find(|(f, _)| f == faction).map(|(_, r)| *r)
     }
 }
 
 impl FitLayer {
-    /// The chance (0–1) that the layer applies in this battle; 0 when a condition fails.
-    pub fn odds(&self, cx: &FitContext, level: usize) -> f32 {
+    /// The chance (0–1) that the layer applies in this battle to a ship of a faction with
+    /// `rating`; 0 when a condition fails.
+    pub fn odds(&self, cx: &FitContext, level: usize, rating: f32) -> f32 {
         let within = |r: [u32; 2], v: u32| (r[0]..=r[1]).contains(&v);
-        let known = |t: &String| cx.topics.iter().any(|k| k.eq_ignore_ascii_case(t));
-        if !within(self.tech, cx.tech) || !within(self.level, level as u32) || !self.topic.as_ref().is_none_or(known) {
+        let [from, to] = self.rating;
+        if !within(self.tech, cx.tech)
+            || !within(self.level, level as u32)
+            || !(from..=to).contains(&rating)
+            || !self.topic.as_ref().is_none_or(|t| cx.knows(t))
+        {
             return 0.0;
         }
-        (self.chance + self.per_level * level as f32 + self.per_month * cx.month as f32).clamp(0.0, 1.0)
+        // (Without a `rating:` there is no lowest one: every point counts.)
+        let above = if from.is_finite() { rating - from } else { rating };
+        let more = self.per_level * level as f32 + self.per_month * cx.month as f32 + self.per_rating * above;
+        (self.chance + more).clamp(0.0, 1.0)
+    }
+}
+
+impl ShipClass {
+    /// Changes the class to carry what `layer` names; the rest stays.
+    pub fn fit(&mut self, layer: &FitLayer) {
+        let l = layer.clone();
+        if let Some(beams) = l.beams {
+            // `same` keeps the mount's beam; a mount the class lacks needs an id.
+            let old = std::mem::take(&mut self.beams);
+            self.beams = beams.iter().enumerate().filter_map(|(m, b)| b.or(old.get(m).copied())).collect();
+        }
+        self.missiles = l.missiles.unwrap_or(std::mem::take(&mut self.missiles));
+        self.shields = l.shields.unwrap_or(self.shields);
+        self.armor = l.armor.unwrap_or(self.armor);
+        self.accumulator_shields = l.accumulator_shields.unwrap_or(self.accumulator_shields);
+        self.psi_guard = l.psi_guard.unwrap_or(self.psi_guard);
+        for s in l.systems.unwrap_or_default() {
+            if !self.systems.contains(&s) {
+                self.systems.push(s);
+            }
+        }
     }
 }
 
@@ -1335,6 +1403,7 @@ pub fn build_with(
         classes::ship_classes(&resolved, &refs, &damage, &mut model_sets, &mut debris_sets, &effects, &mut errors);
     classes::station_modules(&resolved, &mut ships, &mut errors);
     classes::minefields(&resolved, &mut ships, &mut errors);
+    classes::better_craft(&resolved, &mut ships, &mut errors);
     let orders = match globals.get("orders", &mut errors) {
         Some((node, _)) => super::orders::OrderTable::parse(&node, &behaviours, &ships, &mut errors),
         None => Default::default(),

@@ -16,6 +16,7 @@
 //! soak rocket-vs-saucer (comet, cadet, passive): destroyed at 41.2 s; 214 hits taken; 0/3 enemies destroyed
 //! ```
 
+use crate::content::rules::FitContext;
 use crate::content::Content;
 use crate::sim::{ai, collision, Pilot, SimEvent, World, TICK};
 use std::sync::Arc;
@@ -91,6 +92,65 @@ pub struct SoakReport {
     pub disabled: usize,
     /// How spread out the fight was for the player, sampled twice a second.
     pub spread: Spread,
+    /// What is left of the hulls of the player's craft and its wing on average (0 for a lost
+    /// one), how many were lost, and how many there were.
+    pub squadron: (f32, usize, usize),
+    /// The classes the enemy flew, and how many of each.
+    pub foes: Vec<(String, usize)>,
+}
+
+/// What a campaign would bring into a soaked mission: how hard the enemies try, what the player
+/// knows, and what the squadron's craft are fitted with.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Situation {
+    /// The rating of every faction that has a rule for one (`escalation:`); `None`: the mission is
+    /// flown as it is written, as outside a campaign.
+    pub rating: Option<f32>,
+    /// The rival's tech level (0: the first) and the campaign's month.
+    pub tech: u32,
+    pub month: u32,
+    /// The topics the player has researched.
+    pub topics: Vec<String>,
+    /// Items (`items:`) in every craft of the squadron, instead of what its class carries.
+    pub fit: Vec<String>,
+}
+
+impl Situation {
+    /// The fitted items as a craft's loadout.
+    fn loadout(&self, content: &Content) -> Result<Option<crate::campaign::Loadout>, String> {
+        if self.fit.is_empty() {
+            return Ok(None);
+        }
+        let def = content.rules.strategy.as_ref().ok_or("--soak-fit: this campaign has no items")?;
+        let mut l = crate::campaign::Loadout::default();
+        for id in &self.fit {
+            let it = &def.items[def.item(id).ok_or(format!("--soak-fit: no item '{id}'"))?];
+            match it.kind.as_str() {
+                "beam" => l.beams.push(it.id.clone()),
+                "missile" => l.missiles.push((it.id.clone(), it.rounds)),
+                "shield" => l.shields = Some(it.protection),
+                "armor" => l.armor = Some(l.armor.unwrap_or(0.0) + it.protection),
+                "engine" => l.speed = it.speed,
+                other => return Err(format!("--soak-fit: '{id}' is no equipment but of kind {other}")),
+            }
+        }
+        Ok(Some(l))
+    }
+
+    /// What the battle gets to know (`World::fit_context`).
+    fn context(&self, content: &Content, own: crate::content::rules::ShipClassId, lot: u64) -> FitContext {
+        let rules = &content.rules;
+        let climbs = rules.strategy.iter().flat_map(|s| &s.escalation.factions);
+        FitContext {
+            tech: self.tech.max(1),
+            month: self.month,
+            topics: self.topics.clone(),
+            ratings: self.rating.iter().flat_map(|r| climbs.clone().map(|c| (c.faction.clone(), *r))).collect(),
+            against: Some(rules.faction(rules.ship(own).faction).id.clone()),
+            lot,
+            ..Default::default()
+        }
+    }
 }
 
 /// Distances from the player to the enemy fighters during a run: what decides whether a
@@ -191,6 +251,12 @@ impl SoakReport {
             self.friend_missiles
         ));
         out.push_str(&format!("; {}", self.spread.summary()));
+        let (hull, lost, of) = self.squadron;
+        if of > 0 {
+            out.push_str(&format!("; squadron: {:.0}% hull, {lost} of {of} lost", hull * 100.0));
+            let foes: Vec<String> = self.foes.iter().map(|(c, n)| format!("{n} {c}")).collect();
+            out.push_str(&format!("; against {}", foes.join(", ")));
+        }
         out
     }
 }
@@ -250,7 +316,7 @@ fn role_log(w: &World, run: &crate::mission::MissionRun) -> String {
 /// Plays mission `id` for up to `seconds` with `pilot` in the player's seat, and returns
 /// the report and the mission's result (`None` if it was still running). With `log`, prints
 /// the state of its roles every so many seconds. `wing` more craft of the player's class fly
-/// along, as a campaign's squadron does.
+/// along, as a campaign's squadron does, and `situation` is what else a campaign brings.
 #[allow(clippy::too_many_arguments)] // one per command line option
 pub fn run_mission(
     content: &Content,
@@ -261,10 +327,30 @@ pub fn run_mission(
     seed: Option<u64>,
     log: Option<f32>,
     wing: usize,
+    situation: &Situation,
 ) -> Result<(SoakReport, Option<String>), String> {
     let def = content.rules.missions.iter().find(|m| m.id == id).ok_or(format!("no mission '{id}'"))?;
-    let def = &def.pick(seed.unwrap_or(0));
-    run_def(content, def, ship, seconds, pilot, seed, log, wing)
+    let lot = seed.unwrap_or(0);
+    let mut def = def.pick(lot);
+    let own = match ship.map(str::to_string).or(def.player_class.clone()) {
+        Some(s) => content.rules.ship_id(&s).ok_or(format!("no ship class '{s}'"))?,
+        None => *content.rules.playable_ships().first().ok_or("no playable ship defined")?,
+    };
+    let cx = situation.context(content, own, lot);
+    if situation.rating.is_some() {
+        def = crate::content::escalation::escalate(&content.rules, &def.settled(lot), &cx);
+    }
+    let loadout = situation.loadout(content)?;
+    let bring = |w: &mut World, squadron: &[crate::sim::ShipId]| {
+        w.fit_context = cx.clone();
+        let Some(mut l) = loadout.clone() else { return };
+        for id in squadron {
+            crate::app::flight::apply_loadout(w, *id, &l);
+            // They are all of one class: an engine makes it faster once, not once for each craft.
+            l.speed = 0.0;
+        }
+    };
+    run_def_watched(content, &def, ship, seconds, pilot, seed, log, wing, &bring, &mut |_, _| true)
 }
 
 /// [`run_mission`] with a mission made up already, such as one with a campaign's base in it.
@@ -279,12 +365,13 @@ pub fn run_def(
     log: Option<f32>,
     wing: usize,
 ) -> Result<(SoakReport, Option<String>), String> {
-    run_def_watched(content, def, ship, seconds, pilot, seed, log, wing, &mut |_, _| true)
+    run_def_watched(content, def, ship, seconds, pilot, seed, log, wing, &|_, _| {}, &mut |_, _| true)
 }
 
 /// [`run_def`] with somebody looking on: `watch` sees the battle after every tick, and the run
 /// stops early when it answers `false`. The mission editor's trial runs note with it when the
-/// waves came, and stop with it.
+/// waves came, and stop with it. `bring` may change the world before the first tick; it also gets
+/// the craft of the player's squadron.
 #[allow(clippy::too_many_arguments)]
 pub fn run_def_watched(
     content: &Content,
@@ -295,6 +382,7 @@ pub fn run_def_watched(
     seed: Option<u64>,
     log: Option<f32>,
     wing: usize,
+    bring: &dyn Fn(&mut World, &[crate::sim::ShipId]),
     watch: &mut dyn FnMut(&World, &crate::mission::MissionRun) -> bool,
 ) -> Result<(SoakReport, Option<String>), String> {
     let rules = Arc::new(content.rules.clone());
@@ -317,6 +405,14 @@ pub fn run_def_watched(
     }
     w.reseed(seed);
     let player = run.player;
+    // The player's craft first, then the wing: a role each (`MissionDef::with_squadron`).
+    let mates = (0..wing).map(crate::content::mission::squadron_role);
+    let mates = mates.filter_map(|name| {
+        let r = run.def.roles.iter().rposition(|r| r.name == name)?;
+        run.roles[r].members.first().copied()
+    });
+    let squadron: Vec<crate::sim::ShipId> = std::iter::once(player).chain(mates).collect();
+    bring(&mut w, &squadron);
     if let Some(as_a) = pilot.flies_as() {
         if let Some(s) = w.get_mut(player) {
             s.pilot = Pilot::Ai(ai::AiState::new(as_a, None, glam::Vec3::ZERO));
@@ -344,11 +440,30 @@ pub fn run_def_watched(
     }
     let d = run.debrief.clone();
     let s = &w.ships[player.index as usize];
+    let hull_of = |id: &crate::sim::ShipId| {
+        let s = &w.ships[id.index as usize];
+        (s.alive || s.departed).then(|| (s.hull / w.rules.ship(s.class).hull.max(1.0)).clamp(0.0, 1.0) + 0.0)
+    };
+    let hulls: Vec<Option<f32>> = squadron.iter().map(hull_of).collect();
+    let mut foes: Vec<(String, usize)> = Vec::new();
+    for e in w.ships.iter().filter(|e| w.rules.hostile(s.faction, e.faction) && e.mount.is_none()) {
+        let id = &w.rules.ship(e.class).id;
+        match foes.iter_mut().find(|(c, _)| c == id) {
+            Some((_, n)) => *n += 1,
+            None => foes.push((id.clone(), 1)),
+        }
+    }
     let report = SoakReport {
+        squadron: (
+            hulls.iter().flatten().sum::<f32>() / hulls.len().max(1) as f32,
+            hulls.iter().filter(|h| h.is_none()).count(),
+            hulls.len(),
+        ),
+        foes,
         destroyed_at: (!s.alive && !s.departed).then_some((w.time - 0.0) as f32),
         seconds: d.as_ref().map(|d| d.seconds).unwrap_or(seconds),
         kills: run.kills() as usize,
-        hull: (s.hull / w.rules.ship(s.class).hull.max(1.0)).clamp(0.0, 1.0),
+        hull: (s.hull / w.rules.ship(s.class).hull.max(1.0)).clamp(0.0, 1.0) + 0.0,
         ..tally
     };
     Ok((report, d.map(|d| d.result)))
@@ -440,6 +555,8 @@ pub fn run(
         spread: Spread::default(),
         disabled: 0,
         friend_missiles: 0,
+        squadron: (0.0, 0, 0), // (a scenario has no squadron)
+        foes: Vec::new(),
     };
     let ticks = (seconds / TICK) as usize;
     for k in 0..ticks {
@@ -454,7 +571,7 @@ pub fn run(
         }
     }
     let s = &w.ships[player.index as usize];
-    report.hull = (s.hull / w.rules.ship(s.class).hull.max(1.0)).clamp(0.0, 1.0);
+    report.hull = (s.hull / w.rules.ship(s.class).hull.max(1.0)).clamp(0.0, 1.0) + 0.0;
     Ok(report)
 }
 
@@ -489,6 +606,57 @@ mod tests {
         };
         let (cadet, ace) = (hits("cadet"), hits("space_ace"));
         assert!(ace > cadet * 2, "hits in three duels: cadet {cadet}, space_ace {ace}");
+    }
+
+    /// The default campaign's enemies keep up with the player (`escalation:`, `better:`): at the
+    /// start they come as their missions say; late, new craft take the place of the old ones, never
+    /// more of a kind than may come, and never in a role that is `as_written`.
+    #[test]
+    fn default_enemies_come_in_better_craft_as_the_rating_climbs() {
+        let c = content("cadet");
+        let rules = &c.rules;
+        let me = rules.ship_id("comet").unwrap();
+        let (mut met, mut largest) = (Vec::new(), 0);
+        for m in &rules.missions {
+            for lot in 0..12 {
+                let plain = m.settled(lot);
+                let at = |rating| {
+                    let s = Situation { rating: Some(rating), ..Default::default() };
+                    crate::content::escalation::escalate(rules, &plain, &s.context(&c, me, lot))
+                };
+                assert!(at(1.0).roles == plain.roles, "{}: rating 1 is as written", m.id);
+                let late = at(10.0);
+                for (new, old) in late.roles.iter().zip(&plain.roles).filter(|(new, _)| new.settled) {
+                    assert!(!old.as_written || new.classes == old.classes, "{}: {}", m.id, old.name);
+                    largest = largest.max(new.classes.len() as i32 - old.classes.len() as i32);
+                }
+                let now: Vec<&String> = late.roles.iter().filter(|r| r.settled).flat_map(|r| &r.classes).collect();
+                let count = |class: &str| now.iter().filter(|c| **c == class).count();
+                assert!(count("bad_debt") <= 1 && count("marshal_saucer") <= 2, "{}: {now:?}", m.id);
+                met.extend(now.into_iter().cloned());
+            }
+        }
+        for class in ["tuned_rod", "magpie", "bad_debt", "monocle_saucer", "marshal_saucer", "screened_sentinel"] {
+            assert!(met.iter().any(|c| c == class), "nobody ever meets {class}");
+            // Each flies in its own way, not in that of the craft it is made from.
+            let class = rules.ship(rules.ship_id(class).unwrap());
+            let own = class.behaviour.is_some_and(|b| {
+                class.personalities.is_empty() || class.personalities.iter().any(|(p, w)| *p == b && *w > 0.0)
+            });
+            assert!(own && class.better.is_empty(), "{}", class.id);
+        }
+        assert_eq!(largest, 2, "reinforcements");
+    }
+
+    /// Equipment for a soak comes from the campaign's items, and an unknown one is an error.
+    #[test]
+    fn a_situation_fits_the_squadron() {
+        let c = content("cadet");
+        let with = |fit: &[&str]| Situation { fit: fit.iter().map(|s| s.to_string()).collect(), ..Default::default() };
+        let l = with(&["heat_ray", "heat_ray", "force_field", "seeker"]).loadout(&c).unwrap().unwrap();
+        assert_eq!((l.beams.len(), l.missiles.len(), l.shields.is_some(), l.armor), (2, 1, true, None));
+        assert!(with(&["teapot"]).loadout(&c).is_err() && with(&["robot_brain"]).loadout(&c).is_err());
+        assert_eq!(with(&[]).loadout(&c).unwrap(), None);
     }
 
     /// The default campaign keeps its fights together: the nearest enemy is within 1.2 km
@@ -619,8 +787,18 @@ mod tests {
 
     #[test]
     fn at_cadet_an_undefended_station_holds_for_150_seconds() {
-        let (r, result) =
-            run_mission(&content("cadet"), "defend_station", None, 150.0, SoakPilot::Idle, None, None, 0).unwrap();
+        let (r, result) = run_mission(
+            &content("cadet"),
+            "defend_station",
+            None,
+            150.0,
+            SoakPilot::Idle,
+            None,
+            None,
+            0,
+            &Situation::default(),
+        )
+        .unwrap();
         assert_eq!(result, None, "still running at 150 s, not {result:?} ({})", r.summary());
     }
 

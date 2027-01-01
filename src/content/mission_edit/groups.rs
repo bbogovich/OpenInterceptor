@@ -427,6 +427,7 @@ pub fn rows(mission: &Node, role: &str, lists: &Lists) -> Vec<Row> {
         ("Formation until near", "flight"),
         ("Not in briefing", "surprise"),
         ("Never recovers", "stays_disabled"),
+        ("Never in better craft", "as_written"),
     ] {
         row(&mut out, Ships, label, &[k], "no", flag(k));
     }

@@ -67,16 +67,19 @@ debrief:
   groups: {mission: "THE MISSION", craft: "CRAFT", goods: "BROUGHT HOME"}
   outcomes: mission
   rows:
-    scouts: {name: Scout saucers destroyed, group: craft, points: 4, on: [destroyed(scout_saucer), destroyed(robot_sentinel)]}
-    fighters: {name: Raiders and grapplers destroyed, group: craft, points: 6, on: [destroyed(raider_saucer), destroyed(dominion_catcher), destroyed(grappler)]}
+    scouts: {name: Scout saucers destroyed, group: craft, points: 4, on: [destroyed(scout_saucer), destroyed(robot_sentinel), destroyed(screened_sentinel)]}
+    fighters: {name: Raiders and grapplers destroyed, group: craft, points: 6, on: [destroyed(raider_saucer), destroyed(dominion_catcher), destroyed(grappler), destroyed(monocle_saucer)]}
+    marshals: {name: Marshal saucers destroyed, group: craft, points: 10, on: [destroyed(marshal_saucer)]}
     frigates: {name: Dominion frigates destroyed, group: craft, points: 18, on: [destroyed(dominion_frigate)]}
     dreadnoughts: {name: Dreadnoughts destroyed, group: craft, points: 25, on: [destroyed(dreadnought)]}
     haulers: {name: Dominion cargo craft destroyed, group: craft, points: 8, on: [destroyed(cargo_orb), destroyed(dominion_hauler), destroyed(dominion_courier), destroyed(static_buoy), destroyed(dominion_harvester)]}
     scholars: {name: Dominion research craft destroyed, group: craft, points: 10, on: [destroyed(dominion_science), destroyed(dominion_surveyor), destroyed(dominion_resonator)]}
     outposts: {name: Dominion outposts destroyed, group: craft, points: 30, on: [destroyed(dominion_outpost)]}
-    hotrods: {name: Black Comet hot-rods destroyed, group: craft, points: 4, on: [destroyed(hotrod)]}
+    hotrods: {name: Black Comet hot-rods destroyed, group: craft, points: 4, on: [destroyed(hotrod), destroyed(tuned_rod)]}
+    magpies: {name: Magpies destroyed, group: craft, points: 8, on: [destroyed(magpie)]}
+    rook: {name: The Bad Debt destroyed, group: craft, points: 30, on: [destroyed(bad_debt)]}
     visitors: {name: Craft of unknown make destroyed, group: craft, points: 8, on: [destroyed(visitor_triangle), destroyed(visitor_wedge), destroyed(visitor_sphere), destroyed(visitor_drone), destroyed(visitor_probe)]}
-    prizes: {name: Craft taken in tow, group: craft, points: 12, on: [captured(visitor_triangle), captured(visitor_wedge), captured(visitor_sphere), captured(scout_saucer), captured(raider_saucer), captured(dominion_catcher), captured(grappler), captured(robot_sentinel), captured(cargo_orb), captured(hotrod)]}
+    prizes: {name: Craft taken in tow, group: craft, points: 12, on: [captured(visitor_triangle), captured(visitor_wedge), captured(visitor_sphere), captured(scout_saucer), captured(raider_saucer), captured(dominion_catcher), captured(grappler), captured(robot_sentinel), captured(cargo_orb), captured(hotrod), captured(tuned_rod), captured(magpie), captured(bad_debt), captured(monocle_saucer), captured(marshal_saucer), captured(screened_sentinel)]}
     rockets_lost: {name: Our craft lost, group: craft, points: -10, on: [lost(comet), lost(meteor), lost(thunderbolt)]}
     stations_lost: {name: Our stations lost, group: craft, points: -40, on: [lost(guard_station), lost(victory)]}
   items: {group: goods, each: 3, points: {dominion_pilot: 6, dominion_officer: 12, comet_pilot: 4, dominion_power_cell: 8, saucer_wreck: 0, hotrod_parts: 0, plasma_lance: 12, still_field: 12, visitor_skin: 12, visitor_log: 8}}
@@ -86,6 +89,6 @@ debrief:
     counts:
       - {of: [rockets_lost], steps: [[0, 0], [1, -0.5], [3, -1]]}
       - {of: [stations_lost], steps: [[0, 0], [1, -1]]}
-      - {of: [scouts, fighters, dreadnoughts, haulers, hotrods, visitors], steps: [[0, -0.5], [1, 0], [3, 0.5], [6, 1]]}
+      - {of: [scouts, fighters, marshals, dreadnoughts, haulers, hotrods, magpies, rook, visitors], steps: [[0, -0.5], [1, 0], [3, 0.5], [6, 1]]}
       - {of: [prizes, outposts], steps: [[0, 0], [1, 1]]}
     grades: [{above: 3, name: "Splendid!"}, {above: 1, name: Well flown}, {above: -1, name: Fair}, {above: -2, name: Poor}, {name: Disgraceful}]

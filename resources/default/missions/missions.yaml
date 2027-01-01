@@ -511,6 +511,7 @@ missions:
       spotter:
         class: hotrod
         behaviour: raider_spotter
+        as_written: yes          # it only looks on
         arrive: "inspected(freighters) >= 1 or time > 60s"
         at: {jump_point: 2, from: freighters, spread: 100m}
       hotrods:

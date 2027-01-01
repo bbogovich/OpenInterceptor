@@ -1,0 +1,266 @@
+# yaml-language-server: $schema=../../../schemas/rules.schema.json
+# What pirates and saucers turn up in once the Guard has become too good for the craft they began
+# with. Which of them come, and how often, is in `better:` of the everyday craft (ships.yaml,
+# consortium.yaml) and depends on their side's rating (strategy/escalation.yaml). What they carry
+# follows the player's own laboratory (`fits`, `topic`): pirates rob whoever has just bought it.
+#
+# Every one of them is there to be learnt: what it does well is written beside what it does badly.
+#
+# (A class takes over the personalities of the one it is made from: weight 0 leaves one out.)
+#
+# Docs: Modding > Strategy (escalation), Modding > Ships (better, fits).
+
+beams:
+  # The duellist's one shot: far, hard and slow. Whoever weaves is seldom hit by it.
+  lens_ray:
+    name: "@beam.lens_ray.name"
+    knock: 1.5
+    damage: 120
+    hit_points: 60
+    energy_cost: 40
+    rate_of_fire: 1.1
+    speed: 7500
+    range: 3.6km
+    color: [0.85, 1.0, 0.6]
+    look:
+      texture: textures/beam_death.png
+      frames: 4
+      width: [1.0, 2.4]
+      tip: {size: 6m, color: [0.9, 1.0, 0.7]}
+      sparks: {count: 24, speed: 26, life: 1.1s, from: [0.95, 1.0, 0.8], to: [0.1, 0.4, 0.0]}
+    sound: sounds/disintegrator.wav
+
+behaviours:
+  # A rod from the Works has power to spare: long fast passes, and round again.
+  raider_tuned:
+    inherit: raider_hotrod
+    states:
+      engage: {speed: {per_level: [90%, 95%, 100%, 100%]}, come_about: 1.1km, burst: 1.2s, pause: {per_level: [1.4s, 1.2s, 1s, 0.9s]}, missiles: {per_level: [34s, 24s, 15s, 11s]}}
+    skill:
+      aim: {per_level: [0.57, 0.61, 0.68, 0.75]}
+      reaction: {per_level: [0.9s, 0.8s, 0.65s, 0.55s]}
+  # The heavy rod turns like a piano, so it comes straight on, and does not mind being hit.
+  raider_heavy:
+    inherit: raider_hotrod
+    states:
+      engage: {close: turn_away, break_off: 350m, range: 1.5km, speed: 85%, come_about: 1.3km, burst: 1.6s, pause: {per_level: [1.6s, 1.4s, 1.2s, 1s]}, missiles: {per_level: [32s, 24s, 15s, 11s]}}
+    transitions:
+      - {from: engage, to: dodge, when: "hit_recently(0.3s) and random(0.08)"}
+      - {from: dodge, to: engage, when: "time_in_state > 1.5s"}
+    skill:
+      aim: {per_level: [0.58, 0.62, 0.69, 0.76]}
+      reaction: {per_level: [0.9s, 0.8s, 0.65s, 0.55s]}
+  # Captain Rook flew for the Guard, and still knows how. Hurt, she runs for the jump point:
+  # there is always somebody else who owes her something.
+  raider_captain:
+    inherit: raider_hotrod
+    tactics: {respond: 4km, leash: 5km, break_at: 4km, rejoin_at: 6km, modules_first: yes}
+    states:
+      engage: {close: tail, keep: 350m, range: 1.4km, speed: 100%, turn_speed: 60%, burst: 1.2s, pause: {per_level: [1.9s, 1.5s, 1s, 0.7s]}, missiles: {per_level: [32s, 24s, 14s, 9s]}}
+      flee: {do: retreat, jump: true}
+    transitions:
+      - {from: engage, to: dodge, when: "hit_recently(0.3s) and random(0.4)"}
+      - {from: dodge, to: engage, when: "time_in_state > 1.8s"}
+      - {from: "*", to: flee, when: "hull < 45%"}
+    skill:
+      aim: {per_level: [0.58, 0.64, 0.74, 0.82]}
+      reaction: {per_level: [1s, 0.75s, 0.55s, 0.4s]}
+
+  # The duellist fires from where nobody else can and turns away long before it is close. It
+  # flies straight while it aims, and close to it is where it does not want you.
+  saucer_duellist:
+    inherit: saucer_pilot
+    prefer: {fighter: 2}
+    states:
+      engage: {close: turn_away, break_off: 900m, range: 3km, fire_cone: 1, speed: 100%, come_about: 2km, burst: 1.6s, pause: {per_level: [1s, 1.2s, 1.2s, 1.1s]}, missiles: 0}
+      # Somebody is too near: it runs, and thinks of its lens.
+      pressed: {do: evade, duration: 3s}
+    transitions:
+      - {from: engage, to: pressed, when: "hit_recently(0.3s) and target_distance < 1.2km and random(0.5)"}
+      - {from: engage, to: dodge, when: "hit_recently(0.3s) and random(0.25)"}
+      - {from: pressed, to: engage, when: "time_in_state > 3s"}
+      - {from: dodge, to: engage, when: "time_in_state > 2s"}
+      - {from: "*", to: flee, when: "hull < 25%"}
+    skill:
+      aim: {per_level: [0.96, 0.96, 0.97, 0.98]}
+      reaction: {per_level: [0.6s, 0.6s, 0.5s, 0.4s]}
+  # The officers' saucer: never in a hurry and never out of the way. It opens with rockets from far
+  # off, and somebody has to go round behind it, where neither its rays nor its rockets look.
+  saucer_marshal:
+    inherit: saucer_pilot
+    prefer: {player: 1}
+    tactics: {respond: 4km, leash: 4km, modules_first: yes}
+    states:
+      engage: {close: turn_away, break_off: 500m, range: 2.4km, fire_cone: 7, speed: 80%, turn_speed: 60%, come_about: 1.1km, burst: 2.2s, pause: 1.2s, missiles: {per_level: [13s, 15s, 13s, 11s]}}
+    transitions:
+      - {from: "*", to: flee, when: "hull < 15% and difficulty >= ranger"}
+    skill:
+      aim: {per_level: [0.72, 0.72, 0.76, 0.8]}
+      reaction: {per_level: [0.9s, 0.9s, 0.7s, 0.6s]}
+  # The later sentinels have a screen to come through the first burst with, and no doubts at all.
+  robot_screened:
+    inherit: robot
+    states:
+      engage: {close: tail, keep: 250m, range: 1km, burst: 1.2s, pause: {per_level: [1.2s, 1.1s, 1s, 0.9s]}}
+    skill:
+      aim: {per_level: [0.57, 0.57, 0.64, 0.71]}
+      reaction: {per_level: [1s, 0.9s, 0.8s, 0.7s]}
+
+ships:
+  # --- The Black Comet ---------------------------------------------------------------------
+  # Ma Cutler's work: more engine, more plate, and side pipes that do nothing whatever. Faster than
+  # a Comet, but wide in the turn.
+  tuned_rod:
+    inherit: hotrod
+    better: []
+    name: "@ship.tuned_rod.name"
+    description: "@ship.tuned_rod.desc"
+    model_set: tuned_rod
+    hit_points: 420
+    shields: 220
+    armor: 180
+    max_speed: 375
+    acceleration: 210
+    pitch_rate: 100
+    yaw_rate: 100
+    energy: 400
+    energy_recharge: 52
+    beams: [blaster, blaster, blaster]
+    missiles: {seeker: 3}
+    # One layer after another: the last that applies is what it carries.
+    fits:
+      - {topic: heat_rays, beams: [heat_ray, blaster]}
+      - {topic: heat_rays, rating: [6, 99], chance: 20%, per_rating: 10%, beams: [heat_ray, heat_ray]}
+      - {topic: force_fields, chance: 60%, shields: 280}
+    behaviour: raider_tuned
+    personalities: {raider_hotrod: 0, raider_tuned: 3, raider_tailgater: {per_level: [1, 2, 3, 3]}}
+    engine_color: [1.0, 0.5, 0.1]
+  # A rod in the rim of somebody else's saucer: strong, armed with whatever was stolen last, and
+  # slow to turn. Get behind it and stay there.
+  magpie:
+    inherit: hotrod
+    better: []
+    name: "@ship.magpie.name"
+    description: "@ship.magpie.desc"
+    model_set: magpie
+    mass: 14000
+    hit_points: 600
+    shields: 320
+    armor: 280
+    max_speed: 325
+    acceleration: 150
+    roll_rate: 150
+    pitch_rate: 65
+    yaw_rate: 65
+    energy: 480
+    energy_recharge: 60
+    beams: [death_ray, blaster, blaster]
+    missiles: {seeker: 4}
+    fits:
+      - {topic: heat_rays, beams: [death_ray, heat_ray]}
+      - {topic: ion_rays, chance: 60%, beams: [death_ray, ion_ray]}
+      - {topic: disintegrators, rating: [8, 99], chance: 30%, per_rating: 10%, beams: [disintegrator, heat_ray]}
+      - {topic: rocketry, chance: 50%, missiles: {seeker: 4, cluster_rocket: 1}}
+      - {topic: saucer_alloys, chance: 60%, armor: 420}
+    behaviour: raider_heavy
+    personalities: {raider_hotrod: 0, raider_tailgater: 0, raider_heavy: 1}
+    engine_color: [0.7, 1.0, 0.3]
+  # Captain M. Rook's own: a long-pattern Guard rocket, painted black. There is only one.
+  bad_debt:
+    inherit: hotrod
+    better: []
+    crew_label: Captain Rook
+    name: "@ship.bad_debt.name"
+    description: "@ship.bad_debt.desc"
+    model_set: bad_debt
+    mass: 16000
+    hit_points: 1100
+    shields: 520
+    armor: 420
+    max_speed: 390
+    acceleration: 210
+    pitch_rate: 105
+    yaw_rate: 105
+    energy: 620
+    energy_recharge: 75
+    beams: [blaster, blaster, blaster, blaster]
+    missiles: {seeker: 6, decoy_rocket: 2}
+    fits:
+      - {topic: heat_rays, beams: [heat_ray, heat_ray, blaster, blaster]}
+      - {topic: ion_rays, beams: [ion_ray, ion_ray, blaster, blaster]}
+      - {topic: disintegrators, beams: [disintegrator, disintegrator, blaster, blaster]}
+    behaviour: raider_captain
+    personalities: {raider_hotrod: 0, raider_tailgater: 0, raider_captain: 1}
+    engine_color: [1.0, 0.45, 0.05]
+
+  # --- The Umbral Dominion -----------------------------------------------------------------
+  # Thin, quick and vain: one great lens, a very long reach and hardly any hull. It wants to be
+  # three kilometres away; be somewhere else.
+  monocle_saucer:
+    inherit: raider_saucer
+    better: []
+    crew_label: Duellist
+    name: "@ship.monocle_saucer.name"
+    description: "@ship.monocle_saucer.desc"
+    model_set: monocle_saucer
+    hit_points: 460
+    shields: 380
+    armor: 140
+    max_speed: 415
+    acceleration: 230
+    pitch_rate: 110
+    yaw_rate: 115
+    beams: [lens_ray]
+    missiles: {seeker: 0}
+    fits:
+      - {rating: [8, 99], chance: 50%, shields: 420}
+    behaviour: saucer_duellist
+    personalities: {saucer_raider: 0, saucer_cautious: 0, saucer_hunter: 0, saucer_bold: 0, saucer_duellist: 1}
+  # The officers' own: rockets from far off, two heavy rays, a screen like a small station's. It is
+  # slow, it turns slowly, and the stern is unarmed.
+  marshal_saucer:
+    inherit: raider_saucer
+    better: []
+    crew_label: Officer
+    name: "@ship.marshal_saucer.name"
+    description: "@ship.marshal_saucer.desc"
+    model_set: marshal_saucer
+    mass: 45000
+    hit_points: 1200
+    shields: 900
+    armor: 420
+    max_speed: 255
+    acceleration: 90
+    roll_rate: 90
+    pitch_rate: 58
+    yaw_rate: 58
+    angular_damp: 3
+    lock_speed: 900
+    energy: 700
+    energy_recharge: 80
+    beams: [death_ray, death_ray]
+    missiles: {seeker: 6}
+    fits:
+      - {rating: [8, 99], chance: 40%, per_rating: 10%, missiles: {seeker: 4, cluster_rocket: 2}}
+      - {tech: [3, 3], chance: 40%, beams: [death_ray, death_ray, hypno_ray]}
+    behaviour: saucer_marshal
+    personalities: {saucer_raider: 0, saucer_cautious: 0, saucer_hunter: 0, saucer_bold: 0, saucer_marshal: 1}
+  # A sentinel with the screen that somebody forgot on the first ones.
+  screened_sentinel:
+    inherit: robot_sentinel
+    better: []
+    name: "@ship.screened_sentinel.name"
+    description: "@ship.screened_sentinel.desc"
+    model_set: screened_sentinel
+    hit_points: 240
+    shields: 200
+    shield_recharge: 1
+    shield_delay: 15s
+    armor: 150
+    max_speed: 380
+    energy: 320
+    energy_recharge: 48
+    beams: [paralyzer_ray, paralyzer_ray]
+    fits:
+      - {rating: [7, 99], chance: 15%, beams: [paralyzer_ray, death_ray]}
+    behaviour: robot_screened

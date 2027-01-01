@@ -1501,6 +1501,8 @@ pub struct StrategyDef {
     pub flights: FlightRules,
     pub pursuit: Option<Pursuit>,
     pub tempo: Option<Tempo>,
+    /// How hard each faction tries (`escalation:`); empty: nobody ever comes in better craft.
+    pub escalation: super::escalation::Escalation,
     pub ambushes: Option<AmbushDef>,
     pub veil: Option<Veil>,
     pub priorities: Option<Priorities>,
