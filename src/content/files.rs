@@ -612,6 +612,8 @@ fn art_piece(extra: Vec<Field>) -> Ty {
         frames_field(),
         f("size", Ty::Numbers(2), "size in design px (the picture's pixel size)"),
         f("rate", Ty::Num, "frames per second of a picture that animates (10)"),
+        f("at", Ty::Numbers(2), "its top left corner on the cockpit picture (centred on its instrument)"),
+        f("random", Ty::Bool, "one of the frames, drawn by lot, instead of all in turn (no)"),
     ];
     fields.extend(extra);
     Ty::Struct(fields)
@@ -634,6 +636,11 @@ fn cockpit_art() -> Ty {
                 plain("armor_fore", "fore armour arc"),
                 plain("armor_aft", "aft armour arc"),
                 plain("hull", "the craft in the middle, coloured by hull"),
+                f(
+                    "struck",
+                    Ty::Dict(Box::new(art_piece(vec![]))),
+                    "the name of a part above: what it flashes with when it is hit",
+                ),
             ]),
             "the ship_status pictures, each centred on the instrument",
         ),
@@ -648,6 +655,16 @@ fn cockpit_art() -> Ty {
             "broken",
             Ty::Dict(Box::new(art_piece(vec![]))),
             "instrument name: its pictures as it breaks (cockpits.<id>.breaks), one per step",
+        ),
+        f(
+            "failing",
+            Ty::Dict(Box::new(art_piece(vec![]))),
+            "instrument name: its interference while it fails (flight.cockpit_faults)",
+        ),
+        f(
+            "smashed",
+            Ty::Dict(Box::new(art_piece(vec![]))),
+            "instrument name: how it looks broken (flight.cockpit_faults): the frames once through, then the last",
         ),
         plain("beam_charge", "the beams' charge bar in beam_charge, from empty to full"),
         f(
@@ -1542,6 +1559,11 @@ fn flight() -> Ty {
             "what a hit does to the pilot's view and instruments (nothing)",
         ),
         f(
+            "cockpit_faults",
+            Ty::Struct(super::rules::FaultRules::schema()),
+            "which instruments fail when a system of the player's craft is struck (none)",
+        ),
+        f(
             "messages",
             Ty::Struct(super::rules::MessageRules::schema()),
             "received radio messages: the speaker's picture, how long the words stay, the list of messages",
@@ -1975,6 +1997,11 @@ pub fn scenario() -> Ty {
         f("player_position", Ty::Numbers(3), "metres"),
         f("player_rotation", Ty::Numbers(3), "yaw, pitch, roll in degrees"),
         f("player_hull", Ty::Qty(Unit::Fraction), "the hull the player's craft has left at the start (100%)"),
+        f(
+            "player_faults",
+            Ty::Dict(Box::new(Ty::Name)),
+            "instrument name: failing or broken, how it is at the start (to see a cockpit's art.failing and art.smashed)",
+        ),
         f("sun", Ty::Numbers(3), "direction towards the sun"),
         f("starfield_seed", Ty::Num, "background stars"),
         f("environment", Ty::Name, "the battle environment (environments.<id>; default open space)"),

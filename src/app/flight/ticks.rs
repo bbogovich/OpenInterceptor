@@ -95,6 +95,20 @@ impl FlightSession {
             }
         }
         self.trauma.update(rules, TICK);
+        // And what struck systems do to the instruments.
+        if self.world.rules.flight.faults.rules.is_empty() {
+            return;
+        }
+        let blows = |e: &&SimEvent| matches!(e, SimEvent::SystemsStruck { ship } if *ship == self.player);
+        let blows = self.world.events.iter().filter(blows).count();
+        let seen = |s: &crate::sim::SystemState| crate::hud::faults::Seen {
+            kind: s.kind,
+            left: (s.hp / s.max.max(1.0)).max(0.0),
+            destroyed: s.destroyed,
+        };
+        let systems: Vec<_> = me.systems.iter().map(seen).collect();
+        self.faults.look(&self.world.rules.flight.faults, &systems, blows, self.world.time, TICK);
+        self.faults.look_at_bands([me.shield_fore, me.shield_aft, me.armor, me.armor_aft, me.hull], self.world.time);
     }
 
     /// What this tick's events mean for the screen: hits on the player, radio calls and

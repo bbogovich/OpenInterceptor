@@ -5,6 +5,7 @@
 //! tests*) rather than unit tests; all the decisions they paint are tested in `hud`.
 
 use super::art::{ArtTextures, Pictures};
+use super::faults::{self, Fault, Faults};
 use super::instruments::{self, gauge_values};
 use super::received::{self, Inbox};
 use super::trauma::{self, Trauma, Wear};
@@ -74,6 +75,8 @@ pub struct Harm<'a> {
     pub trauma: &'a Trauma,
     /// The cockpit's `breaks:`.
     pub breaks: &'a HashMap<String, Vec<f32>>,
+    /// What struck systems have done to the instruments (`flight.cockpit_faults`).
+    pub faults: &'a Faults,
     pub noise: &'a Texture2D,
 }
 
@@ -199,7 +202,7 @@ pub fn draw_instruments(f: &HudFrame) {
 }
 
 /// Every instrument the HUD knows how to draw.
-pub const INSTRUMENTS: [&str; 18] = [
+pub const INSTRUMENTS: [&str; 22] = [
     "radar_front",
     "radar_rear",
     "gauge1",
@@ -218,6 +221,11 @@ pub const INSTRUMENTS: [&str; 18] = [
     "beam",
     "link",
     "beam_charge",
+    // Small lamps of the painted dashboard. The engine draws nothing there until one breaks.
+    "lamp1",
+    "lamp2",
+    "lamp3",
+    "lamp4",
 ];
 
 /// A strip (much wider than tall) gets the one-line form of an instrument.
@@ -296,11 +304,14 @@ pub fn draw_instrument(f: &HudFrame, me: &crate::sim::Ship, name: &str, r: [f32;
     let hull = me.hull / rules.ship(me.class).hull.max(1.0);
     let wear = harm.breaks.get(name).map(|steps| Wear::at(hull, steps)).unwrap_or_default();
     let px = f.instruments.get(name).map_or(f.layout.scale, |d| r[2] / d[2].max(1.0));
+    if let Some(fault) = harm.faults.of(name) {
+        return draw_fault(f, me, name, fault, r, px);
+    }
     let broken = f.art.and_then(|a| a.broken.get(name));
     if !wear.dead() {
         draw_reading(f, me, name, r);
     }
-    let round = matches!(name, "radar_front" | "radar_rear" | "speed" | "ship_status") || name.starts_with("gauge");
+    let round = is_round(name);
     // Interference while a hit is felt, on whatever shows a picture and still works. A damaged
     // screen has a little of it all the time.
     let screen = matches!(name, "radar_front" | "radar_rear" | "mfd" | "ship_status");
@@ -319,6 +330,80 @@ pub fn draw_instrument(f: &HudFrame, me: &crate::sim::Ship, name: &str, r: [f32;
         (n, Some(p)) => p.draw(n - 1, centre_of(r), px),
         (_, None) => draw_cracks(name, r, round, wear, f.text_scale, f.now),
     }
+}
+
+/// Whether an instrument is round (as far as cracks and static go).
+fn is_round(name: &str) -> bool {
+    matches!(name, "radar_front" | "radar_rear" | "speed" | "ship_status")
+        || name.starts_with("gauge")
+        || name.starts_with("lamp")
+}
+
+/// An instrument that fails or is broken because a system was struck. With pictures it looks as
+/// the pack says; without, the engine draws interference and cracks.
+fn draw_fault(f: &HudFrame, me: &crate::sim::Ship, name: &str, fault: Fault, r: [f32; 4], px: f32) {
+    let Some(harm) = &f.harm else { return };
+    let on = f.instruments.get(name).copied().unwrap_or(r);
+    let round = is_round(name);
+    if let Some(since) = fault.smashed {
+        match f.art.and_then(|a| a.smashed.get(name)) {
+            Some(p) => {
+                let past = (f.now - since) as f32;
+                p.draw_over(faults::smashed_frame(p.frames.len(), p.random, fault.pick, p.rate, past), on, r, px)
+            }
+            None => draw_cracks(name, r, round, Wear { stage: 1, stages: 1 }, f.text_scale, f.now),
+        }
+        return;
+    }
+    let noise = f.art.and_then(|a| a.failing.get(name));
+    match name {
+        // The page comes through now and then.
+        "mfd" => match (harm.faults.noise_step(), noise) {
+            (None, _) => draw_reading(f, me, name, r),
+            (Some(k), Some(p)) => p.draw_over(k, on, r, px),
+            (Some(_), None) => draw_static(harm.noise, r, round, 1.0, f.now),
+        },
+        // Needles that have lost their reading.
+        "gauge1" | "gauge2" | "gauge3" | "gauge4" => {
+            let at = faults::lost_needle(fault.pick, f.now);
+            match f.art.and_then(|a| a.gauges.as_ref()) {
+                Some(dial) => dial.draw(instruments::level_frame(at, dial.frames.len()), centre_of(r), px),
+                None => draw_needle(r, at),
+            }
+        }
+        "speed" => {
+            let at = faults::lost_needle(fault.pick, f.now);
+            match f.art.and_then(|a| a.speed.as_ref()) {
+                Some(dial) => dial.draw(instruments::level_frame(at, dial.frames.len()), centre_of(r), px),
+                None => draw_needle(r, at),
+            }
+            let [fx, fy] = f.art.and_then(|a| a.speed_number_at).unwrap_or([0.5, 0.72]);
+            let size = legible(r[3] * 0.22, f);
+            text("-", r[0] + r[2] * fx - width_per_px("-") * size * 0.5, r[1] + r[3] * fy - size * 0.5, size, YELLOW);
+        }
+        // All five parts read as if there were nothing left.
+        "ship_status" => match f.art.filter(|a| a.has_shields()) {
+            Some(a) => {
+                for p in [&a.shields_fore, &a.shields_aft, &a.armor_fore, &a.armor_aft, &a.hull].into_iter().flatten() {
+                    draw_condition(p, 0.0, centre_of(r), px);
+                }
+            }
+            None => draw_static(harm.noise, r, round, 0.8, f.now),
+        },
+        "radar_front" | "radar_rear" => match noise {
+            Some(p) => p.draw_over(instruments::sweep_frame(f.now, p.rate, p.frames.len()), on, r, px),
+            None => draw_static(harm.noise, r, round, 0.9, f.now),
+        },
+        // A failing lamp looks no different.
+        n if n.starts_with("lamp") => {}
+        _ => draw_reading(f, me, name, r),
+    }
+}
+
+/// A bare needle at `at` (0 to 1), for dials without pictures.
+fn draw_needle(r: [f32; 4], at: f32) {
+    let (c, radius, a) = (centre_of(r), r[2].min(r[3]) * 0.45, gauge_angle(at));
+    draw_line(c.x, c.y, c.x + a.cos() * radius, c.y + a.sin() * radius, (radius * 0.05).max(2.0), HUD_GREEN);
 }
 
 /// How far from the middle of a rectangle of half width 1 a round instrument reaches at height
@@ -1156,8 +1241,12 @@ fn draw_ship_status(f: &HudFrame, me: &crate::sim::Ship, r: [f32; 4]) {
             (&art.armor_aft, layers.armor[1]),
             (&art.hull, layers.hull),
         ];
-        for (pictures, frac) in parts {
-            if let Some(p) = pictures.as_ref() {
+        for (i, (pictures, frac)) in parts.into_iter().enumerate() {
+            // The part that was just hit flashes.
+            let flash = f.harm.and_then(|h| Some((art.struck[i].as_ref()?, h.faults.flash(i, f.now)?)));
+            if let Some((p, frame)) = flash {
+                p.draw(frame, c, px);
+            } else if let Some(p) = pictures.as_ref() {
                 draw_condition(p, frac, c, px);
             }
         }

@@ -64,6 +64,7 @@ mod campaign;
 mod catalog;
 mod classes;
 mod cockpits;
+mod faults;
 mod flight;
 mod globals;
 mod hits;
@@ -74,6 +75,7 @@ mod world;
 pub use art::{ArtPiece, CockpitArt, GaugeValue, ScreenArt, ShieldArt};
 use campaign::Battle;
 use classes::ClassRefs;
+pub use faults::{FaultOn, FaultRule, FaultRules};
 pub use flight::{
     AiSpeed, Attackers, BoltFrame, Breakdown, CollisionRules, ConsoleTheme, DisabledEffect, DisabledRules, Drive,
     FlightModel, FlightRules, JumpEffect, JumpRules, LeadersTarget, Lighting, LinkModes, PilotGrades, SightLook, Spare,

@@ -478,6 +478,7 @@ pub fn contact_color(rules: &Ruleset, me: FactionId, s: &crate::sim::Ship) -> [f
 
 pub mod art;
 pub mod draw;
+pub mod faults;
 pub mod glyphs;
 pub mod instruments;
 pub mod layout;

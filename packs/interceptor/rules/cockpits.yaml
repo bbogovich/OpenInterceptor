@@ -31,6 +31,11 @@ cockpits:
       gauge3: [333, 299, 26, 26]
       gauge4: [378, 299, 26, 26]
       ship_status: [110.25, 408.5, 58, 58]   # centred on the art's painted rings (measured, DERIVED)
+      # Painted lamps; they matter only when one breaks.
+      lamp1: [261, 462, 12, 12]
+      lamp2: [298, 465, 12, 12]
+      lamp3: [336, 465, 12, 12]
+      lamp4: [374, 462, 12, 12]
     # The art's ship display: three concentric rings split by a divider tilted 6.8 deg
     # (right end up). The bands lie on the rings (radii 24.2, 17.0, 9.5 design px).
     # The art paints the craft in the middle (measured from the art, DERIVED; #147).
@@ -54,6 +59,12 @@ cockpits:
         armor_fore: {frames: {first: 'original:CockpitA.dll#12027', count: 4}}
         armor_aft: {frames: {first: 'original:CockpitA.dll#12031', count: 4}}
         hull: {frames: {first: 'original:CockpitA.dll#12035', count: 4}}
+        struck:              # the part that was hit flashes for three pictures
+          shields_fore: {frames: [original:CockpitA.dll#12040, original:CockpitA.dll#12039]}
+          shields_aft: {frames: [original:CockpitA.dll#12042, original:CockpitA.dll#12041]}
+          armor_fore: {frames: [original:CockpitA.dll#12044, original:CockpitA.dll#12043]}
+          armor_aft: {frames: [original:CockpitA.dll#12046, original:CockpitA.dll#12045]}
+          hull: {frames: [original:CockpitA.dll#12048, original:CockpitA.dll#12047]}
       screen: {image: 'original:CockpitA.dll#12106', picture: true}
       # The header. The left slot: the incoming-missile sign, else the ECM waves; the
       # right slot: how the guns are linked, replaced by the sign while it shows (VERIFIED
@@ -63,6 +74,26 @@ cockpits:
             original:CockpitMisc.dll#13389, original:CockpitMisc.dll#13388, original:CockpitMisc.dll#13387], rate: 7.5}
       link: {frames: {first: original:CockpitMisc.dll#13390, count: 3}}
       beam_charge: {frames: {first: original:CockpitMisc.dll#13089, count: 20}}
+      # Struck systems (flight.yaml, cockpit_faults): interference first, broken the second time.
+      failing:
+        radar_front: {frames: {first: 'original:CockpitA.dll#12054', count: 11}, rate: 13, at: [105, 326]}
+        radar_rear: {frames: {first: 'original:CockpitA.dll#12065', count: 11}, rate: 13, at: [465, 326]}
+        mfd: {frames: {first: 'original:SpritesDLL.dll#2412', count: 13}}
+      smashed:
+        radar_front: {frames: [original:CockpitA.dll#12113], rate: 8, at: [105, 326]}
+        radar_rear: {frames: [original:CockpitA.dll#12132, original:CockpitA.dll#12131, original:CockpitA.dll#12130, original:CockpitA.dll#12129], rate: 8, at: [465, 326]}
+        ship_status: {frames: [original:CockpitA.dll#12112], at: [112, 410]}
+        speed: {frames: {first: 'original:CockpitA.dll#12118', count: 11}, rate: 30, at: [442, 385]}
+        mfd: {frames: [original:CockpitA.dll#12117, original:CockpitA.dll#12116, original:CockpitA.dll#12115, original:CockpitA.dll#12114], rate: 30, at: [240, 339]}
+        gauge1: {frames: {first: 'original:CockpitA.dll#12133', count: 5}, random: yes, at: [240, 301]}
+        gauge2: {frames: {first: 'original:CockpitA.dll#12133', count: 5}, random: yes, at: [285, 301]}
+        gauge3: {frames: {first: 'original:CockpitA.dll#12133', count: 5}, random: yes, at: [330, 301]}
+        gauge4: {frames: {first: 'original:CockpitA.dll#12133', count: 5}, random: yes, at: [375, 301]}
+        lamp1: {frames: {first: 'original:CockpitMisc.dll#12138', count: 4}, random: yes, at: [261, 462]}
+        lamp2: {frames: {first: 'original:CockpitMisc.dll#12138', count: 4}, random: yes, at: [298, 465]}
+        lamp3: {frames: {first: 'original:CockpitMisc.dll#12138', count: 4}, random: yes, at: [336, 465]}
+        lamp4: {frames: {first: 'original:CockpitMisc.dll#12138', count: 4}, random: yes, at: [374, 462]}
+
 
   b:
     image: original:CockpitB.dll#12200
@@ -85,6 +116,11 @@ cockpits:
       gauge3: [328, 431, 30, 28]
       gauge4: [370, 431, 30, 28]
       ship_status: [66.25, 373.5, 56, 56]   # centred on the art's painted rings (measured, DERIVED)
+      # Painted lamps; they matter only when one breaks.
+      lamp1: [253, 420, 12, 12]
+      lamp2: [294, 420, 12, 12]
+      lamp3: [336, 420, 12, 12]
+      lamp4: [376, 420, 12, 12]
     # Rings at radii 23.2, 16.4, 9.1 design px; the divider is level but sits ~1 px
     # below the rings' centre, so the side gaps are a little wider.
     # The art paints the craft in the middle (measured from the art, DERIVED; #147).
@@ -108,6 +144,12 @@ cockpits:
         armor_fore: {frames: {first: 'original:CockpitB.dll#12229', count: 4}}
         armor_aft: {frames: {first: 'original:CockpitB.dll#12233', count: 4}}
         hull: {frames: {first: 'original:CockpitB.dll#12237', count: 4}}
+        struck:              # the part that was hit flashes for three pictures
+          shields_fore: {frames: [original:CockpitB.dll#12242, original:CockpitB.dll#12241]}
+          shields_aft: {frames: [original:CockpitB.dll#12244, original:CockpitB.dll#12243]}
+          armor_fore: {frames: [original:CockpitB.dll#12246, original:CockpitB.dll#12245]}
+          armor_aft: {frames: [original:CockpitB.dll#12248, original:CockpitB.dll#12247]}
+          hull: {frames: [original:CockpitB.dll#12250, original:CockpitB.dll#12249]}
       screen: {image: 'original:CockpitB.dll#12309', picture: true}
       # The header. The left slot: the incoming-missile sign, else the ECM waves; the
       # right slot: how the guns are linked, replaced by the sign while it shows (VERIFIED
@@ -117,6 +159,26 @@ cockpits:
             original:CockpitMisc.dll#13389, original:CockpitMisc.dll#13388, original:CockpitMisc.dll#13387], rate: 7.5}
       link: {frames: {first: original:CockpitMisc.dll#13390, count: 3}}
       beam_charge: {frames: {first: original:CockpitMisc.dll#13089, count: 20}}
+      # Struck systems (flight.yaml, cockpit_faults): interference first, broken the second time.
+      failing:
+        radar_front: {frames: [original:CockpitB.dll#12276, original:CockpitB.dll#12256, original:CockpitB.dll#12257, original:CockpitB.dll#12258, original:CockpitB.dll#12259, original:CockpitB.dll#12260, original:CockpitB.dll#12261, original:CockpitB.dll#12262, original:CockpitB.dll#12263, original:CockpitB.dll#12264, original:CockpitB.dll#12265], rate: 13, at: [119, 360]}
+        radar_rear: {frames: [original:CockpitB.dll#12277, original:CockpitB.dll#12266, original:CockpitB.dll#12267, original:CockpitB.dll#12268, original:CockpitB.dll#12269, original:CockpitB.dll#12270, original:CockpitB.dll#12271, original:CockpitB.dll#12272, original:CockpitB.dll#12273, original:CockpitB.dll#12274, original:CockpitB.dll#12275], rate: 13, at: [455, 359]}
+        mfd: {frames: {first: 'original:SpritesDLL.dll#2412', count: 13}}
+      smashed:
+        radar_front: {frames: [original:CockpitB.dll#12315, original:CockpitB.dll#12314], rate: 8, at: [119, 360]}
+        radar_rear: {frames: [original:CockpitB.dll#12322], rate: 8, at: [455, 359]}
+        ship_status: {frames: [original:CockpitB.dll#12316], at: [67, 374]}
+        speed: {frames: {first: 'original:CockpitB.dll#12321', count: 1}, rate: 30, at: [521, 375]}
+        mfd: {frames: [original:CockpitB.dll#12317, original:CockpitB.dll#12318, original:CockpitB.dll#12319, original:CockpitB.dll#12320], rate: 30, at: [244, 325]}
+        gauge1: {frames: {first: 'original:CockpitB.dll#12323', count: 5}, random: yes, at: [239, 434]}
+        gauge2: {frames: {first: 'original:CockpitB.dll#12323', count: 5}, random: yes, at: [280, 434]}
+        gauge3: {frames: {first: 'original:CockpitB.dll#12323', count: 5}, random: yes, at: [323, 434]}
+        gauge4: {frames: {first: 'original:CockpitB.dll#12323', count: 5}, random: yes, at: [364, 434]}
+        lamp1: {frames: {first: 'original:CockpitMisc.dll#12329', count: 4}, random: yes, at: [253, 420]}
+        lamp2: {frames: {first: 'original:CockpitMisc.dll#12329', count: 4}, random: yes, at: [294, 420]}
+        lamp3: {frames: {first: 'original:CockpitMisc.dll#12329', count: 4}, random: yes, at: [336, 420]}
+        lamp4: {frames: {first: 'original:CockpitMisc.dll#12329', count: 4}, random: yes, at: [376, 420]}
+
 
   c:
     image: original:CockpitC.dll#12400
@@ -139,6 +201,11 @@ cockpits:
       gauge3: [329.5, 325, 26, 24]
       gauge4: [369.5, 325, 26, 24]
       ship_status: [169.25, 406.25, 44, 44]   # centred on the art's painted rings (measured, DERIVED)
+      # Painted lamps; they matter only when one breaks.
+      lamp1: [226, 396, 12, 12]
+      lamp2: [231, 417, 12, 12]
+      lamp3: [237, 439, 12, 12]
+      lamp4: [400, 442, 12, 12]
     # Rings at radii 19.5, 13.6, 7.7 design px; the divider is level, ~1 px above centre.
     # The art paints the craft in the middle (measured from the art, DERIVED; #147).
     ship_status: {show: layers, rings: [0.887, 0.619, 0.348], width: 0.09, tilt: 0, arc: 160, craft: 0.25, craft_art: [187, 423.5, 9, 7.5]}
@@ -161,6 +228,12 @@ cockpits:
         armor_fore: {frames: {first: 'original:CockpitC.dll#12432', count: 4}}
         armor_aft: {frames: {first: 'original:CockpitC.dll#12436', count: 4}}
         hull: {frames: {first: 'original:CockpitC.dll#12440', count: 4}}
+        struck:              # the part that was hit flashes for three pictures
+          shields_fore: {frames: [original:CockpitC.dll#12445, original:CockpitC.dll#12444]}
+          shields_aft: {frames: [original:CockpitC.dll#12447, original:CockpitC.dll#12446]}
+          armor_fore: {frames: [original:CockpitC.dll#12449, original:CockpitC.dll#12448]}
+          armor_aft: {frames: [original:CockpitC.dll#12451, original:CockpitC.dll#12450]}
+          hull: {frames: [original:CockpitC.dll#12453, original:CockpitC.dll#12452]}
       screen: {image: 'original:CockpitC.dll#12529', picture: true}
       # The header. The left slot: the incoming-missile sign, else the ECM waves; the
       # right slot: how the guns are linked, replaced by the sign while it shows (VERIFIED
@@ -170,3 +243,22 @@ cockpits:
             original:CockpitMisc.dll#13389, original:CockpitMisc.dll#13388, original:CockpitMisc.dll#13387], rate: 7.5}
       link: {frames: {first: original:CockpitMisc.dll#13390, count: 3}}
       beam_charge: {frames: {first: original:CockpitMisc.dll#13089, count: 20}}
+      # Struck systems (flight.yaml, cockpit_faults): interference first, broken the second time.
+      failing:
+        radar_front: {frames: [original:CockpitC.dll#12479, original:CockpitC.dll#12459, original:CockpitC.dll#12460, original:CockpitC.dll#12461, original:CockpitC.dll#12462, original:CockpitC.dll#12463, original:CockpitC.dll#12464, original:CockpitC.dll#12465, original:CockpitC.dll#12466, original:CockpitC.dll#12467, original:CockpitC.dll#12468], rate: 13, at: [22, 359]}
+        radar_rear: {frames: [original:CockpitC.dll#12480, original:CockpitC.dll#12469, original:CockpitC.dll#12470, original:CockpitC.dll#12471, original:CockpitC.dll#12472, original:CockpitC.dll#12473, original:CockpitC.dll#12474, original:CockpitC.dll#12475, original:CockpitC.dll#12476, original:CockpitC.dll#12477, original:CockpitC.dll#12478], rate: 13, at: [556, 359]}
+        mfd: {frames: {first: 'original:SpritesDLL.dll#2412', count: 13}}
+      smashed:
+        radar_front: {frames: [original:CockpitC.dll#12551], rate: 8, at: [22, 359]}
+        radar_rear: {frames: [original:CockpitC.dll#12557], rate: 8, at: [556, 359]}
+        ship_status: {frames: [original:CockpitC.dll#12552], at: [164, 399]}
+        speed: {frames: {first: 'original:CockpitC.dll#12556', count: 1}, rate: 30, at: [407, 387]}
+        mfd: {frames: [original:CockpitC.dll#12553, original:CockpitC.dll#12554, original:CockpitC.dll#12555], rate: 30, at: [245, 370]}
+        gauge1: {frames: {first: 'original:CockpitC.dll#12558', count: 5}, random: yes, at: [244, 327]}
+        gauge2: {frames: {first: 'original:CockpitC.dll#12558', count: 5}, random: yes, at: [284, 327]}
+        gauge3: {frames: {first: 'original:CockpitC.dll#12558', count: 5}, random: yes, at: [326, 327]}
+        gauge4: {frames: {first: 'original:CockpitC.dll#12558', count: 5}, random: yes, at: [366, 327]}
+        lamp1: {frames: {first: 'original:CockpitMisc.dll#12563', count: 4}, random: yes, at: [226, 396]}
+        lamp2: {frames: {first: 'original:CockpitMisc.dll#12563', count: 4}, random: yes, at: [231, 417]}
+        lamp3: {frames: {first: 'original:CockpitMisc.dll#12563', count: 4}, random: yes, at: [237, 439]}
+        lamp4: {frames: {first: 'original:CockpitMisc.dll#12563', count: 4}, random: yes, at: [400, 442]}

@@ -529,6 +529,26 @@ fn the_rules_for_received_messages_parse() {
 }
 
 #[test]
+fn struck_systems_put_instruments_out_of_order() {
+    let src = "cockpits:\n  a:\n    image: images/a.png\n    art:\n      shields: {struck: {hull: {frames: [images/h1.png, images/h2.png]}}}\n      failing:\n        mfd: {frames: [images/n.png]}\n      smashed:\n        gauge1: {frames: [images/1.png, images/2.png], random: yes, at: [10, 20]}\nflight:\n  cockpit_faults:\n    rules:\n      - {on: engines, crosses: 25%, chance: 40%, one_of: {speed: 2, none: 1}, smash: yes}\n      - {on: any, one_of: {mfd: 1}}\n    mends: {speed: engines}\n";
+    let (rules, errors) = build(&[source(0, src)], &original_lookup());
+    assert!(errors.is_empty(), "{errors:?}");
+    let art = &rules.cockpit("a").unwrap().art;
+    assert!(art.shields.struck[4].is_some() && art.shields.struck[0].is_none());
+    let dial = &art.smashed["gauge1"];
+    assert_eq!((dial.random, dial.at, art.failing["mfd"].random), (true, Some([10.0, 20.0]), false));
+    let f = &rules.flight.faults;
+    assert_eq!((f.rules.len(), f.mends.len()), (2, 1));
+    let r = &f.rules[0];
+    assert_eq!((r.crosses, r.chance, r.smash, r.destroyed), (Some(0.25), 0.4, true, Some(false)));
+    assert_eq!((f.rules[1].destroyed, f.rules[1].chance), (None, 1.0), "a blow has no system to ask about");
+    // Mistakes are named, one by one.
+    let bad = "flight:\n  cockpit_faults:\n    rules:\n      - {on: kitchen, one_of: {speed: 1}}\n      - {on: engines}\n    mends: {speed: soup}\n";
+    let (_, errors) = build(&[source(0, bad)], &original_lookup());
+    assert_eq!(errors.iter().filter(|e| e.contains("cockpit_faults")).count(), 3, "{errors:?}");
+}
+
+#[test]
 fn a_cockpit_says_how_it_breaks_and_a_campaign_how_hits_feel() {
     let src = "cockpits:\n  a:\n    image: images/a.png\n    breaks: {mfd: [40%, 75%], gauge1: [30%]}\n    art:\n      static: {frames: [images/n.png]}\n      broken:\n        mfd: {frames: [images/1.png, images/2.png]}\nflight:\n  hit_feedback: {full: 60, time: 1s, shake: 2}\n";
     let (rules, errors) = build(&[source(0, src)], &original_lookup());

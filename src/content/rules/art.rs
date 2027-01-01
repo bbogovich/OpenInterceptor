@@ -18,6 +18,10 @@ pub struct ArtPiece {
     pub size: Option<[f32; 2]>,
     /// Frames per second, for pictures that animate on their own (the radar sweep).
     pub rate: f32,
+    /// Its top left corner on the cockpit picture; `None`: centred on its instrument.
+    pub at: Option<[f32; 2]>,
+    /// One frame drawn by lot instead of all in turn.
+    pub random: bool,
 }
 
 /// The shield display's pictures: each is laid over the others, centred on `ship_status`.
@@ -29,6 +33,8 @@ pub struct ShieldArt {
     pub armor_fore: Option<ArtPiece>,
     pub armor_aft: Option<ArtPiece>,
     pub hull: Option<ArtPiece>,
+    /// What the five flash with when they are hit, in the order above.
+    pub struck: [Option<ArtPiece>; 5],
 }
 
 /// The centre screen's art.
@@ -67,6 +73,9 @@ pub struct CockpitArt {
     pub noise: Option<ArtPiece>,
     /// An instrument's pictures as it breaks, one per step of `breaks:`.
     pub broken: std::collections::HashMap<String, ArtPiece>,
+    /// An instrument that fails, and one that is broken (`flight.cockpit_faults`).
+    pub failing: std::collections::HashMap<String, ArtPiece>,
+    pub smashed: std::collections::HashMap<String, ArtPiece>,
 }
 
 /// What one of the dials `gauge1`–`gauge4` shows (`gauges: [..]`).
@@ -139,6 +148,8 @@ fn piece(g: Get, key: &str, at: &str, errors: &mut Vec<String>) -> Option<ArtPie
         frames: list,
         size: pair(p, "size"),
         rate: p.num("rate").unwrap_or(10.0).max(0.0),
+        at: p.nums("at").filter(|v| v.len() == 2).map(|v| [v[0], v[1]]),
+        random: p.bool("random").unwrap_or(false),
     })
 }
 
@@ -152,19 +163,34 @@ pub(super) fn cockpit_art(g: Get, id: &str, errors: &mut Vec<String>) -> Cockpit
         armor_fore: piece(s, "armor_fore", &at, errors),
         armor_aft: piece(s, "armor_aft", &at, errors),
         hull: piece(s, "hull", &at, errors),
+        struck: {
+            let k = s.node("struck").map(Get);
+            ["shields_fore", "shields_aft", "armor_fore", "armor_aft", "hull"].map(|n| piece(k?, n, &at, errors))
+        },
     });
     let screen = a.node("screen").map(Get).map(|s| ScreenArt {
-        image: s.str("image").map(|i| ArtPiece { frames: vec![i.to_string()], size: pair(s, "size"), rate: 0.0 }),
+        image: s.str("image").map(|i| ArtPiece {
+            frames: vec![i.to_string()],
+            size: pair(s, "size"),
+            rate: 0.0,
+            at: None,
+            random: false,
+        }),
         picture: s.str("picture").is_some_and(|b| b == "true" || b == "yes"),
     });
-    let mut broken = std::collections::HashMap::new();
-    if let Some(b) = a.node("broken").map(Get) {
-        for (name, _) in a.map("broken") {
-            if let Some(p) = piece(b, name, &at, errors) {
-                broken.insert(name.to_ascii_lowercase(), p);
+    // Pictures by instrument name.
+    let mut by_name = |key: &str| {
+        let mut out = std::collections::HashMap::new();
+        if let Some(b) = a.node(key).map(Get) {
+            for (name, _) in a.map(key) {
+                if let Some(p) = piece(b, name, &at, errors) {
+                    out.insert(name.to_ascii_lowercase(), p);
+                }
             }
         }
-    }
+        out
+    };
+    let (broken, failing, smashed) = (by_name("broken"), by_name("failing"), by_name("smashed"));
     CockpitArt {
         radar_front: piece(a, "radar_front", &at, errors),
         radar_rear: piece(a, "radar_rear", &at, errors),
@@ -179,6 +205,8 @@ pub(super) fn cockpit_art(g: Get, id: &str, errors: &mut Vec<String>) -> Cockpit
         beam_charge: piece(a, "beam_charge", &at, errors),
         noise: piece(a, "static", &at, errors),
         broken,
+        failing,
+        smashed,
     }
 }
 

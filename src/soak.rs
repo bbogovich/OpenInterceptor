@@ -1243,6 +1243,14 @@ mod tests {
         kill(&mut w, scholars[1]);
         kill(&mut w, scholars[2]);
         fly(&mut w, &mut run, 0.5);
+        // The carrier has brought one more, which stays near her.
+        let last = members(&run, "professor");
+        assert_eq!((last.len(), run.secured), (1, false), "the last one is still at work");
+        let at = |w: &World, m| w.get(m).unwrap().position;
+        let far = at(&w, last[0]).distance(at(&w, members(&run, "carrier")[0]));
+        assert!((200.0..3000.0).contains(&far), "{far} m from the carrier");
+        kill(&mut w, last[0]);
+        fly(&mut w, &mut run, 0.5);
         assert!(run.secured && w.jump_free.is_none(), "won, and out by a jump point only");
         assert!(run.debrief.is_none(), "the carrier is still there");
         for r in ["carrier", "frigates"] {
@@ -1535,7 +1543,7 @@ mod tests {
         }
         for k in 0..(90.0 / TICK) as usize {
             // (Every enemy craft gone at once, each time some come: the emptiest it can be.)
-            for name in ["sentinels", "escorts", "saucers", "frigates", "carrier"] {
+            for name in ["sentinels", "escorts", "saucers", "frigates", "carrier", "professor"] {
                 for m in members(&run, name) {
                     if let Some(s) = w.get_mut(m) {
                         s.alive = false;

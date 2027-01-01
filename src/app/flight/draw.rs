@@ -140,6 +140,7 @@ impl FlightSession {
             harm: in_cockpit.then_some(hud::draw::Harm {
                 trauma: &self.trauma,
                 breaks: &self.breaks,
+                faults: &self.faults,
                 noise: self.comms.noise(),
             }),
         };

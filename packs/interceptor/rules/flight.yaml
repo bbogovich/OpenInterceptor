@@ -7,6 +7,35 @@ flight:
   # The missile-lock ring. Its smallest radius is taken from the manual's cockpit picture
   # (DERIVED); the 2.5 degree sensor cone alone would draw it a third as large.
   sight: {dashes: 0, ticks: 8, radius: 48, aim: [1.0, 0.9, 0.2], color: [0.2, 0.52, 0.26]}
+  # Which instruments fail when a system is struck (Interceptor.exe 0x44ddee and 0x44dc55, VERIFIED): the
+  # first time they show interference, the second time they are broken for the battle. The pictures are in
+  # cockpits.yaml. DIFFERENCE: Tachyon beams use this table too; the original has a slightly different one.
+  cockpit_faults:
+    rules:
+      - {on: shields, above: 50%, chance: 50%, one_of: {ship_status: 1}}
+      - {on: shields, crosses: 50%, chance: 70%, one_of: {ship_status: 1}}
+      - {on: shields, crosses: 25%, chance: 80%, one_of: {ship_status: 1}}
+      - {on: shields, destroyed: yes, one_of: {ship_status: 1}}
+      - {on: sensors, crosses: 25%, chance: 25%, one_of: {radar_front: 1}}
+      - {on: sensors, crosses: 25%, chance: 25%, one_of: {radar_rear: 1}}
+      - {on: sensors, crosses: 25%, chance: 50%, one_of: {mfd: 1}}
+      - {on: sensors, destroyed: yes, chance: 50%, one_of: {radar_front: 1}}
+      - {on: sensors, destroyed: yes, chance: 50%, one_of: {radar_rear: 1}}
+      - {on: engines, chance: 25%, one_of: {speed: 1}}
+      - {on: engines, chance: 25%, one_of: {gauge4: 1}}
+      - {on: engines, chance: 25%, one_of: {gauge1: 1, gauge2: 1, gauge3: 1}}
+      - {on: engines, destroyed: yes, one_of: {speed: 1}, smash: yes}
+      - {on: engines, destroyed: yes, chance: 50%, one_of: {gauge1: 1, gauge2: 1, gauge3: 1, gauge4: 1}}
+      - {on: hyperdrive, chance: 50%, one_of: {lamp3: 1}}
+      - {on: hyperdrive, destroyed: yes, one_of: {lamp3: 1}, smash: yes}
+      - {on: hyperdrive, destroyed: yes, chance: 50%, one_of: {lamp1: 1, lamp2: 1, lamp3: 1}}
+      - {on: hyperdrive, destroyed: yes, chance: 50%, one_of: {gauge1: 1, gauge2: 1, gauge3: 1, gauge4: 1}}
+      - {on: special, destroyed: both, chance: 50%, one_of: {lamp1: 1, lamp2: 1, lamp3: 1, lamp4: 1}}
+      - {on: special, destroyed: both, chance: 50%, one_of: {gauge1: 1, gauge2: 1, gauge3: 1, gauge4: 1}}
+      # After every blow that reaches the systems, whatever it struck.
+      - {on: any, chance: 50%, one_of: {speed: 7, mfd: 6, gauge4: 6, gauge3: 6, gauge1: 6, gauge2: 6, lamp1: 6, lamp2: 6, lamp3: 6, lamp4: 6, none: 39}}
+    # Whole again, the interference ends. The centre screen and the dials stay as they are.
+    mends: {speed: engines, ship_status: shields, radar_front: sensors, radar_rear: sensors}
   # Ten taunts, all spoken by the player's pilot (the original shows no words for them). The
   # nearest enemy answers half the time, 4 to 8 s later, and no enemy twice within 15 s
   # (flight README §22, VERIFIED).

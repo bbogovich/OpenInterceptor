@@ -780,6 +780,10 @@ pub enum SimEvent {
     NoEnergy {
         ship: ShipId,
     },
+    /// Something reached a ship's systems, whether or not it found one to damage.
+    SystemsStruck {
+        ship: ShipId,
+    },
     /// A system changed condition (damaged, knocked out, destroyed or repaired).
     SystemChanged {
         ship: ShipId,

@@ -525,7 +525,9 @@
                         "count": {"description": "how many, numbered on from it", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
                       }}]},
                   "size": {"description": "size in design px (the picture's pixel size)", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
-                  "rate": {"description": "frames per second of a picture that animates (10)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
+                  "rate": {"description": "frames per second of a picture that animates (10)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                  "at": {"description": "its top left corner on the cockpit picture (centred on its instrument)", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+                  "random": {"description": "one of the frames, drawn by lot, instead of all in turn (no)", "type": "boolean"}
                 }},
               "radar_rear": {"description": "the turning sweep of the rear scope", "type": "object", "additionalProperties": false, "properties": {
                   "frames": {"description": "the pictures, from the lowest reading to the highest", "anyOf": [{"type": "array", "items": {"type": "string"}}, {"type": "object", "additionalProperties": false, "properties": {
@@ -533,7 +535,9 @@
                         "count": {"description": "how many, numbered on from it", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
                       }}]},
                   "size": {"description": "size in design px (the picture's pixel size)", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
-                  "rate": {"description": "frames per second of a picture that animates (10)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
+                  "rate": {"description": "frames per second of a picture that animates (10)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                  "at": {"description": "its top left corner on the cockpit picture (centred on its instrument)", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+                  "random": {"description": "one of the frames, drawn by lot, instead of all in turn (no)", "type": "boolean"}
                 }},
               "gauges": {"description": "a dial from empty to full, used by gauge1..gauge4", "type": "object", "additionalProperties": false, "properties": {
                   "frames": {"description": "the pictures, from the lowest reading to the highest", "anyOf": [{"type": "array", "items": {"type": "string"}}, {"type": "object", "additionalProperties": false, "properties": {
@@ -541,7 +545,9 @@
                         "count": {"description": "how many, numbered on from it", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
                       }}]},
                   "size": {"description": "size in design px (the picture's pixel size)", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
-                  "rate": {"description": "frames per second of a picture that animates (10)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
+                  "rate": {"description": "frames per second of a picture that animates (10)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                  "at": {"description": "its top left corner on the cockpit picture (centred on its instrument)", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+                  "random": {"description": "one of the frames, drawn by lot, instead of all in turn (no)", "type": "boolean"}
                 }},
               "speed": {"description": "the speedometer: needle left (reverse) to right (forward)", "type": "object", "additionalProperties": false, "properties": {
                   "frames": {"description": "the pictures, from the lowest reading to the highest", "anyOf": [{"type": "array", "items": {"type": "string"}}, {"type": "object", "additionalProperties": false, "properties": {
@@ -550,6 +556,8 @@
                       }}]},
                   "size": {"description": "size in design px (the picture's pixel size)", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
                   "rate": {"description": "frames per second of a picture that animates (10)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                  "at": {"description": "its top left corner on the cockpit picture (centred on its instrument)", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+                  "random": {"description": "one of the frames, drawn by lot, instead of all in turn (no)", "type": "boolean"},
                   "number_at": {"description": "where the speed is printed: fractions of the rectangle", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2}
                 }},
               "shields": {"description": "the ship_status pictures, each centred on the instrument", "type": "object", "additionalProperties": false, "properties": {
@@ -559,7 +567,9 @@
                             "count": {"description": "how many, numbered on from it", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
                           }}]},
                       "size": {"description": "size in design px (the picture's pixel size)", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
-                      "rate": {"description": "frames per second of a picture that animates (10)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
+                      "rate": {"description": "frames per second of a picture that animates (10)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                      "at": {"description": "its top left corner on the cockpit picture (centred on its instrument)", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+                      "random": {"description": "one of the frames, drawn by lot, instead of all in turn (no)", "type": "boolean"}
                     }},
                   "shields_aft": {"description": "aft shield arc", "type": "object", "additionalProperties": false, "properties": {
                       "frames": {"description": "the pictures, from the lowest reading to the highest", "anyOf": [{"type": "array", "items": {"type": "string"}}, {"type": "object", "additionalProperties": false, "properties": {
@@ -567,7 +577,9 @@
                             "count": {"description": "how many, numbered on from it", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
                           }}]},
                       "size": {"description": "size in design px (the picture's pixel size)", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
-                      "rate": {"description": "frames per second of a picture that animates (10)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
+                      "rate": {"description": "frames per second of a picture that animates (10)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                      "at": {"description": "its top left corner on the cockpit picture (centred on its instrument)", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+                      "random": {"description": "one of the frames, drawn by lot, instead of all in turn (no)", "type": "boolean"}
                     }},
                   "armor_fore": {"description": "fore armour arc", "type": "object", "additionalProperties": false, "properties": {
                       "frames": {"description": "the pictures, from the lowest reading to the highest", "anyOf": [{"type": "array", "items": {"type": "string"}}, {"type": "object", "additionalProperties": false, "properties": {
@@ -575,7 +587,9 @@
                             "count": {"description": "how many, numbered on from it", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
                           }}]},
                       "size": {"description": "size in design px (the picture's pixel size)", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
-                      "rate": {"description": "frames per second of a picture that animates (10)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
+                      "rate": {"description": "frames per second of a picture that animates (10)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                      "at": {"description": "its top left corner on the cockpit picture (centred on its instrument)", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+                      "random": {"description": "one of the frames, drawn by lot, instead of all in turn (no)", "type": "boolean"}
                     }},
                   "armor_aft": {"description": "aft armour arc", "type": "object", "additionalProperties": false, "properties": {
                       "frames": {"description": "the pictures, from the lowest reading to the highest", "anyOf": [{"type": "array", "items": {"type": "string"}}, {"type": "object", "additionalProperties": false, "properties": {
@@ -583,7 +597,9 @@
                             "count": {"description": "how many, numbered on from it", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
                           }}]},
                       "size": {"description": "size in design px (the picture's pixel size)", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
-                      "rate": {"description": "frames per second of a picture that animates (10)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
+                      "rate": {"description": "frames per second of a picture that animates (10)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                      "at": {"description": "its top left corner on the cockpit picture (centred on its instrument)", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+                      "random": {"description": "one of the frames, drawn by lot, instead of all in turn (no)", "type": "boolean"}
                     }},
                   "hull": {"description": "the craft in the middle, coloured by hull", "type": "object", "additionalProperties": false, "properties": {
                       "frames": {"description": "the pictures, from the lowest reading to the highest", "anyOf": [{"type": "array", "items": {"type": "string"}}, {"type": "object", "additionalProperties": false, "properties": {
@@ -591,8 +607,20 @@
                             "count": {"description": "how many, numbered on from it", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
                           }}]},
                       "size": {"description": "size in design px (the picture's pixel size)", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
-                      "rate": {"description": "frames per second of a picture that animates (10)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
-                    }}
+                      "rate": {"description": "frames per second of a picture that animates (10)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                      "at": {"description": "its top left corner on the cockpit picture (centred on its instrument)", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+                      "random": {"description": "one of the frames, drawn by lot, instead of all in turn (no)", "type": "boolean"}
+                    }},
+                  "struck": {"description": "the name of a part above: what it flashes with when it is hit", "type": "object", "additionalProperties": {"type": "object", "additionalProperties": false, "properties": {
+                        "frames": {"description": "the pictures, from the lowest reading to the highest", "anyOf": [{"type": "array", "items": {"type": "string"}}, {"type": "object", "additionalProperties": false, "properties": {
+                              "first": {"description": "the first picture, e.g. original:CockpitA.dll#12008", "type": "string"},
+                              "count": {"description": "how many, numbered on from it", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
+                            }}]},
+                        "size": {"description": "size in design px (the picture's pixel size)", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+                        "rate": {"description": "frames per second of a picture that animates (10)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                        "at": {"description": "its top left corner on the cockpit picture (centred on its instrument)", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+                        "random": {"description": "one of the frames, drawn by lot, instead of all in turn (no)", "type": "boolean"}
+                      }}}
                 }},
               "missile_warning": {"description": "a missile is homing on the player: blinks `rate` times a second in enemy_lock and link", "type": "object", "additionalProperties": false, "properties": {
                   "frames": {"description": "the pictures, from the lowest reading to the highest", "anyOf": [{"type": "array", "items": {"type": "string"}}, {"type": "object", "additionalProperties": false, "properties": {
@@ -600,7 +628,9 @@
                         "count": {"description": "how many, numbered on from it", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
                       }}]},
                   "size": {"description": "size in design px (the picture's pixel size)", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
-                  "rate": {"description": "frames per second of a picture that animates (10)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
+                  "rate": {"description": "frames per second of a picture that animates (10)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                  "at": {"description": "its top left corner on the cockpit picture (centred on its instrument)", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+                  "random": {"description": "one of the frames, drawn by lot, instead of all in turn (no)", "type": "boolean"}
                 }},
               "ecm": {"description": "plays in enemy_lock while the ECM is on", "type": "object", "additionalProperties": false, "properties": {
                   "frames": {"description": "the pictures, from the lowest reading to the highest", "anyOf": [{"type": "array", "items": {"type": "string"}}, {"type": "object", "additionalProperties": false, "properties": {
@@ -608,7 +638,9 @@
                         "count": {"description": "how many, numbered on from it", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
                       }}]},
                   "size": {"description": "size in design px (the picture's pixel size)", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
-                  "rate": {"description": "frames per second of a picture that animates (10)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
+                  "rate": {"description": "frames per second of a picture that animates (10)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                  "at": {"description": "its top left corner on the cockpit picture (centred on its instrument)", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+                  "random": {"description": "one of the frames, drawn by lot, instead of all in turn (no)", "type": "boolean"}
                 }},
               "link": {"description": "in link: one picture per number of guns firing together, one gun first", "type": "object", "additionalProperties": false, "properties": {
                   "frames": {"description": "the pictures, from the lowest reading to the highest", "anyOf": [{"type": "array", "items": {"type": "string"}}, {"type": "object", "additionalProperties": false, "properties": {
@@ -616,7 +648,9 @@
                         "count": {"description": "how many, numbered on from it", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
                       }}]},
                   "size": {"description": "size in design px (the picture's pixel size)", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
-                  "rate": {"description": "frames per second of a picture that animates (10)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
+                  "rate": {"description": "frames per second of a picture that animates (10)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                  "at": {"description": "its top left corner on the cockpit picture (centred on its instrument)", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+                  "random": {"description": "one of the frames, drawn by lot, instead of all in turn (no)", "type": "boolean"}
                 }},
               "static": {"description": "interference on the radar scopes while a hit is felt (drawn by the engine)", "type": "object", "additionalProperties": false, "properties": {
                   "frames": {"description": "the pictures, from the lowest reading to the highest", "anyOf": [{"type": "array", "items": {"type": "string"}}, {"type": "object", "additionalProperties": false, "properties": {
@@ -624,7 +658,9 @@
                         "count": {"description": "how many, numbered on from it", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
                       }}]},
                   "size": {"description": "size in design px (the picture's pixel size)", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
-                  "rate": {"description": "frames per second of a picture that animates (10)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
+                  "rate": {"description": "frames per second of a picture that animates (10)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                  "at": {"description": "its top left corner on the cockpit picture (centred on its instrument)", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+                  "random": {"description": "one of the frames, drawn by lot, instead of all in turn (no)", "type": "boolean"}
                 }},
               "broken": {"description": "instrument name: its pictures as it breaks (cockpits.<id>.breaks), one per step", "type": "object", "additionalProperties": {"type": "object", "additionalProperties": false, "properties": {
                     "frames": {"description": "the pictures, from the lowest reading to the highest", "anyOf": [{"type": "array", "items": {"type": "string"}}, {"type": "object", "additionalProperties": false, "properties": {
@@ -632,7 +668,29 @@
                           "count": {"description": "how many, numbered on from it", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
                         }}]},
                     "size": {"description": "size in design px (the picture's pixel size)", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
-                    "rate": {"description": "frames per second of a picture that animates (10)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
+                    "rate": {"description": "frames per second of a picture that animates (10)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                    "at": {"description": "its top left corner on the cockpit picture (centred on its instrument)", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+                    "random": {"description": "one of the frames, drawn by lot, instead of all in turn (no)", "type": "boolean"}
+                  }}},
+              "failing": {"description": "instrument name: its interference while it fails (flight.cockpit_faults)", "type": "object", "additionalProperties": {"type": "object", "additionalProperties": false, "properties": {
+                    "frames": {"description": "the pictures, from the lowest reading to the highest", "anyOf": [{"type": "array", "items": {"type": "string"}}, {"type": "object", "additionalProperties": false, "properties": {
+                          "first": {"description": "the first picture, e.g. original:CockpitA.dll#12008", "type": "string"},
+                          "count": {"description": "how many, numbered on from it", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
+                        }}]},
+                    "size": {"description": "size in design px (the picture's pixel size)", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+                    "rate": {"description": "frames per second of a picture that animates (10)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                    "at": {"description": "its top left corner on the cockpit picture (centred on its instrument)", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+                    "random": {"description": "one of the frames, drawn by lot, instead of all in turn (no)", "type": "boolean"}
+                  }}},
+              "smashed": {"description": "instrument name: how it looks broken (flight.cockpit_faults): the frames once through, then the last", "type": "object", "additionalProperties": {"type": "object", "additionalProperties": false, "properties": {
+                    "frames": {"description": "the pictures, from the lowest reading to the highest", "anyOf": [{"type": "array", "items": {"type": "string"}}, {"type": "object", "additionalProperties": false, "properties": {
+                          "first": {"description": "the first picture, e.g. original:CockpitA.dll#12008", "type": "string"},
+                          "count": {"description": "how many, numbered on from it", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
+                        }}]},
+                    "size": {"description": "size in design px (the picture's pixel size)", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+                    "rate": {"description": "frames per second of a picture that animates (10)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                    "at": {"description": "its top left corner on the cockpit picture (centred on its instrument)", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+                    "random": {"description": "one of the frames, drawn by lot, instead of all in turn (no)", "type": "boolean"}
                   }}},
               "beam_charge": {"description": "the beams' charge bar in beam_charge, from empty to full", "type": "object", "additionalProperties": false, "properties": {
                   "frames": {"description": "the pictures, from the lowest reading to the highest", "anyOf": [{"type": "array", "items": {"type": "string"}}, {"type": "object", "additionalProperties": false, "properties": {
@@ -640,7 +698,9 @@
                         "count": {"description": "how many, numbered on from it", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
                       }}]},
                   "size": {"description": "size in design px (the picture's pixel size)", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
-                  "rate": {"description": "frames per second of a picture that animates (10)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
+                  "rate": {"description": "frames per second of a picture that animates (10)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                  "at": {"description": "its top left corner on the cockpit picture (centred on its instrument)", "type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+                  "random": {"description": "one of the frames, drawn by lot, instead of all in turn (no)", "type": "boolean"}
                 }},
               "screen": {"description": "the centre screen (mfd)", "type": "object", "additionalProperties": false, "properties": {
                   "image": {"description": "drawn behind every MFD page", "type": "string"},
@@ -2838,6 +2898,18 @@
             "time": {"description": "how long until a full blow has died away (0.8s)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h|d)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h|d)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
             "interference": {"description": "static on the screens, needles that jump (80%)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
             "flash": {"description": "the light at the window's edge, on the side of the hit (80%)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]}
+          }},
+        "cockpit_faults": {"description": "which instruments fail when a system of the player's craft is struck (none)", "type": "object", "additionalProperties": false, "properties": {
+            "rules": {"description": "what may fail when a system is struck: first interference, the second time broken", "type": "array", "items": {"type": "object", "additionalProperties": false, "properties": {
+                  "on": {"description": "any (every blow that reaches the systems), special, or a kind of system", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+                  "destroyed": {"description": "yes: only when it is destroyed; no: only when it is left standing; both (no)", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+                  "above": {"description": "only while more than this share of the system is left", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+                  "crosses": {"description": "only for the strike that takes the system down past this share", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+                  "chance": {"description": "how likely it is (100%)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+                  "one_of": {"description": "instrument name (or none): its weight; one of them is drawn", "type": "object", "additionalProperties": {"anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}},
+                  "smash": {"description": "it breaks at once instead of failing first (no)", "type": "boolean"}
+                }}},
+            "mends": {"description": "instrument name: the kind of system whose full repair ends its interference", "type": "object", "additionalProperties": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}}
           }},
         "messages": {"description": "received radio messages: the speaker's picture, how long the words stay, the list of messages", "type": "object", "additionalProperties": false, "properties": {
             "picture": {"description": "how long the speaker's picture shows on the MFD for each message (5s)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h|d)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h|d)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},

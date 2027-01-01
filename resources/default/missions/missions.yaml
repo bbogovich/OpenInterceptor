@@ -663,6 +663,19 @@ missions:
         arrive: "hurt(scholars, 90%) >= 3 and arrived(frigates)"
         delay: 10s
         at: {jump_point: 3, from: ring}
+      # The carrier brings a last research ship, which takes over the work and stays beside her: to
+      # stop it the Guard has to go where her guns are.
+      professor:
+        class: dominion_science
+        stays_disabled: true
+        ai: enemy
+        priority: true
+        surprise: true
+        behaviour: mine_tender
+        goal: {guard: carrier}
+        arrive: arrived(carrier)
+        delay: 4s
+        at: {jump_point: 3, from: ring, spread: 900m}
     waves:
       - {role: saucers, when: gone(saucers), after: 20s, times: 2}
     # The hyperdrive works at a jump point only: a moment without enemies is no way out.
@@ -671,7 +684,7 @@ missions:
       # The Guard can delay the work, no more: without its scholars the ring is silent for a while,
       # and the carrier drives everybody off before they can turn to the ring itself. Won, then; and
       # whoever stays fights until the last of those who came is beaten.
-      secured: active(scholars) == 0 or destroyed(ring)
+      secured: (active(scholars) == 0 and arrived(professor) and active(professor) == 0) or destroyed(ring)
       over: >-
         arrived(carrier) and active(carrier) + active(frigates) + active(saucers) == 0
     timer: {after: 10min, then: lose}
@@ -688,14 +701,15 @@ missions:
       - {when: arrived(saucers), line: "@chat.ring_help", speaker: guard_pilot}
       - {when: arrived(frigates), line: "@chat.ring_frigates", speaker: guard_pilot}
       - {when: arrived(carrier), line: "@chat.ring_carrier", speaker: guard_pilot}
+      - {when: arrived(professor), after: 6s, line: "@chat.ring_professor", speaker: guard_pilot}
       # The job is done, and it is high time to leave.
-      - {when: "arrived(scholars) and active(scholars) == 0", line: "@chat.ring_silent", speaker: guard_pilot}
-      - {when: "arrived(scholars) and active(scholars) == 0", after: 15s, line: "@chat.ring_leave", speaker: guard_pilot}
-      - {when: "arrived(scholars) and active(scholars) == 0 and active(carrier) > 0", after: 35s, line: "@chat.ring_closing", speaker: guard_pilot}
-      - {when: "arrived(scholars) and active(scholars) == 0 and active(carrier) > 0", after: 60s, line: "@chat.ring_too_late", speaker: guard_pilot}
-      - {when: "time > 420s and active(scholars) > 0", line: "@chat.ring_three", speaker: guard_pilot}
-      - {when: "time > 540s and active(scholars) > 0", line: "@chat.ring_one", speaker: guard_pilot}
-      - {when: "time > 580s and active(scholars) > 0", line: "@chat.ring_soon", speaker: guard_pilot}
+      - {when: "arrived(professor) and active(scholars) + active(professor) == 0", line: "@chat.ring_silent", speaker: guard_pilot}
+      - {when: "arrived(professor) and active(scholars) + active(professor) == 0", after: 15s, line: "@chat.ring_leave", speaker: guard_pilot}
+      - {when: "arrived(professor) and active(scholars) + active(professor) == 0 and active(carrier) > 0", after: 35s, line: "@chat.ring_closing", speaker: guard_pilot}
+      - {when: "arrived(professor) and active(scholars) + active(professor) == 0 and active(carrier) > 0", after: 60s, line: "@chat.ring_too_late", speaker: guard_pilot}
+      - {when: "time > 420s and active(scholars) + active(professor) > 0", line: "@chat.ring_three", speaker: guard_pilot}
+      - {when: "time > 540s and active(scholars) + active(professor) > 0", line: "@chat.ring_one", speaker: guard_pilot}
+      - {when: "time > 580s and active(scholars) + active(professor) > 0", line: "@chat.ring_soon", speaker: guard_pilot}
     debrief: {win: "@debrief.ring.win", lose: "@debrief.ring.lose", killed: "@debrief.killed", retreat: "@debrief.retreat"}
 
   # A survey ship on its way home with charts of our stars: stop it, and read them.

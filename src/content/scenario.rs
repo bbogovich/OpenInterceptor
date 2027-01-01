@@ -227,6 +227,9 @@ pub struct Scenario {
     pub player_rotation: Vec3,
     /// How much of its hull the player's craft has left as the battle starts (1 = all).
     pub player_hull: f32,
+    /// Instruments of the player's cockpit that are out of order at the start, and whether they
+    /// are broken (`true`) or only fail.
+    pub player_faults: Vec<(String, bool)>,
     pub sun_direction: Vec3,
     pub starfield_seed: u64,
     /// Asteroid fields, minefields, a black hole, an ion storm (`hazards:`; R-MSN-009).
@@ -310,6 +313,11 @@ impl Scenario {
             player_position: vec3(g, "player_position", Vec3::ZERO),
             player_rotation: vec3(g, "player_rotation", Vec3::ZERO),
             player_hull: g.qty("player_hull", Unit::Fraction).unwrap_or(1.0).clamp(0.01, 1.0),
+            player_faults: g
+                .map("player_faults")
+                .iter()
+                .filter_map(|(k, v)| Some((k.to_ascii_lowercase(), v.as_str()? == "broken")))
+                .collect(),
             sun_direction: vec3(g, "sun", Vec3::new(-0.4, 0.5, -0.8)).normalize_or(Vec3::Y),
             starfield_seed: g.num("starfield_seed").unwrap_or(1.0) as u64,
             environment: g.str("environment").map(str::to_string),

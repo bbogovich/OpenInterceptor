@@ -590,6 +590,7 @@ pub fn damage_system(w: &mut World, id: ShipId, amount: f32) {
         damage_by_table(w, id, amount, table);
         return;
     }
+    w.events.push(SimEvent::SystemsStruck { ship: id });
     let Some(ship) = w.get(id) else { return };
     let candidates: Vec<usize> = (0..ship.systems.len()).filter(|&i| !ship.systems[i].destroyed).collect();
     if candidates.is_empty() {
@@ -605,6 +606,7 @@ pub fn damage_system(w: &mut World, id: ShipId, amount: f32) {
 /// to 0 (or to its `min_hit_points`) and, for a `carry` entry, the rest goes on to the
 /// next try; otherwise the rest is lost.
 pub fn damage_by_table(w: &mut World, id: ShipId, amount: f32, table: &crate::content::equipment::SystemTable) {
+    w.events.push(SimEvent::SystemsStruck { ship: id });
     let mut left = amount;
     for _ in 0..table.tries {
         if left <= 0.0 {

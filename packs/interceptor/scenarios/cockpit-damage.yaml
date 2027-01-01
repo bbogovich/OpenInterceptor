@@ -1,0 +1,27 @@
+# yaml-language-server: $schema=../../../schemas/scenario.schema.json
+# Failing and broken instruments of the original's cockpits, all at once.
+id: cockpit-damage
+order: 26
+title: "Cockpit damage"
+description: >-
+  Your dashboard is half gone: one scope, the ship display and three dials are broken, the
+  speedometer and the centre screen fail. Two Wraiths are out to finish the rest. In a real battle
+  this happens bit by bit, as your systems are struck.
+player: choose
+player_position: [0, 0, 0]
+player_faults: {radar_front: broken, radar_rear: failing, ship_status: broken, speed: failing, mfd: failing,
+                gauge1: broken, gauge2: broken, gauge3: failing, gauge4: broken, lamp2: broken, lamp4: broken}
+sun: [-0.4, 0.45, -0.8]
+starfield_seed: 12
+
+objects:
+  wraith1:
+    class: wraith
+    ai: enemy
+    position: [600, 200, -3000]
+    speed: 300
+  wraith2:
+    class: wraith
+    ai: enemy
+    position: [-600, -100, -3200]
+    speed: 300

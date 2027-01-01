@@ -95,6 +95,9 @@ pub struct FlightRules {
     /// What a hit on the player's craft does to the view and the instruments
     /// (`flight: {hit_feedback: {…}}`); none by default.
     pub hits: HitRules,
+    /// Which instrument fails when a system of the player's craft is struck
+    /// (`flight: {cockpit_faults: {…}}`); none by default.
+    pub faults: FaultRules,
     /// While a received message shows, the notices of the craft's own instruments wait
     /// (`calls_first: yes`); otherwise they take a free row beside it.
     pub calls_first: bool,
@@ -891,6 +894,10 @@ pub(super) fn flight_rules(node: Option<&Node>, errors: &mut Vec<String>) -> Fli
             effect: Get(n).node("effect").and_then(|e| DisabledEffect::parse(Get(e), [1.0, 0.75, 0.5])),
         }),
         hits: fl.and_then(|g| g.node("hit_feedback")).map(|n| HitRules::parse(Get(n))).unwrap_or_default(),
+        faults: fl
+            .and_then(|g| g.node("cockpit_faults"))
+            .map(|n| FaultRules::parse(Get(n), errors))
+            .unwrap_or_default(),
         messages: fl.and_then(|g| g.node("messages")).map(|n| MessageRules::parse(Get(n))).unwrap_or_default(),
         calls_first: fl.and_then(|g| g.bool("calls_first")).unwrap_or(false),
         target_facing: fl.and_then(|g| g.bool("target_facing")).unwrap_or(false),
