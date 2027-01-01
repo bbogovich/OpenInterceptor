@@ -6,8 +6,8 @@ updated: 2026-12-31
 
 # Transfers, supply ships and selling what facilities make
 
-**Status: decided by the developer on 2026-12-31 ([Decisions](#decisions)); being built.** Built so far is what
-[Already changed](#already-changed) lists. It extends [Logistics](logistics.md), for the default campaign only;
+**Status: decided by the developer on 2026-12-31 ([Decisions](#decisions)); being built.** Step 1,
+transfers, is built (app 0.22.160), and so is what [Already changed](#already-changed) lists. It extends [Logistics](logistics.md), for the default campaign only;
 X-COM keeps its own transfers. Prices and times are proposals, all of them pack data.
 
 ## The question
@@ -84,6 +84,9 @@ Checked against the pack's data of app 0.22.156:
   $13,000 for one emitter would be absurd, so automatic orders are bundled: a ship leaves when it is a quarter full,
   or after one day.
 
+- **Own goods have a start of two days** (`prefer_own`, app 0.22.160). The companies fly faster, so by "arrives first" alone
+  a mine of the player's own hardly ever fed the player's own workshops.
+
 ## Cases
 
 | Case | Proposal |
@@ -119,6 +122,15 @@ Checked against the pack's data of app 0.22.156:
 
 App 0.22.156: iron, gold, cosmium and dilithium are bought, sold and sent like other goods; what a supply convoy brought to a
 base can be sold or sent too; a workshop's missing parts come from Earth when no company has them.
+
+App 0.22.160: step 1. As built:
+
+- A trip without cargo, to fetch goods or to go home, burns nothing and is not ambushed.
+- Goods sent by hand leave at once; only automatic orders wait for company, and only they obey the switch.
+- A ship is not hired for more than its goods would cost to buy.
+- An own ship away from the goods is hardly ever quicker than a hired one at the same speed. With hiring on, own ships are therefore mostly
+  used from the place they are stationed at.
+- A cancelled automatic order is not given to the same place again for ten days; else it would be back within the hour.
 
 ## Decisions
 

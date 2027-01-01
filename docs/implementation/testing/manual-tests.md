@@ -5106,3 +5106,66 @@ Replaced by MT-6-167: since app 0.22.115 fuel, not a number of systems, decides.
 | **Preconditions** | As MT-6-332. |
 | **Steps** | 1. Auto-resolve several battles with the Black Comet at good odds. 2. Fly the next one. |
 | **Expected** | The rating rises as if they had been flown: better craft come. The odds shown fall as they do. |
+
+### MT-6-360 — Send between any two places
+
+| | |
+|---|---|
+| **Scenario** | Campaign `default` |
+| **Preconditions** | A campaign with a base, a finished mine and a manufacturing center at other stars, all on the chart. |
+| **Steps** | 1. Open *Market > Send*. 2. Click *From* and *To* through all places, then *Swap*. 3. Click *By*. 4. Choose goods and send them. |
+| **Expected** | The list shows the store of *From*. Distance, arrival and cost follow each choice. The goods leave the store, stand in *Transit*, and arrive when it said. |
+
+### MT-6-361 — An own supply ship
+
+| | |
+|---|---|
+| **Scenario** | Campaign `default` |
+| **Preconditions** | A campaign with a base, a finished mine and a manufacturing center at other stars, all on the chart. Cosmium in the mine's store. |
+| **Steps** | 1. With *From* at the mine, buy a supply ship in *Transit*. 2. Wait three days. 3. Send iron from there to the base and watch the map. 4. Sell the ship once it is home. |
+| **Expected** | $250,000 paid. The trip costs cosmium and no money. The ship flies back empty and is ready again; selling brings half. |
+
+### MT-6-362 — Without cosmium
+
+| | |
+|---|---|
+| **Scenario** | Campaign `default` |
+| **Preconditions** | A campaign with a base, a finished mine and a manufacturing center at other stars, all on the chart. A supply ship at the base, no cosmium anywhere. |
+| **Steps** | 1. Set *From* to the base. 2. Set *By* to *Our own ship*. |
+| **Expected** | 1: a hired ship is offered, with the remark that there is no fuel. 2: the reason stands in place of the price. |
+
+### MT-6-363 — The switch for hiring
+
+| | |
+|---|---|
+| **Scenario** | Campaign `default` |
+| **Preconditions** | A campaign with a base, a finished mine and a manufacturing center at other stars, all on the chart. No supply ship. |
+| **Steps** | 1. Order a rocket whose parts lie at another base of yours. 2. While they wait for more (*Transit*), switch hiring off on the Supply list. 3. Wait two days. 4. Switch it on again. 5. Switch it off and order another. |
+| **Expected** | 3: the order waits and says that there is no ship. 4: it leaves. 5: the parts are bought. |
+
+### MT-6-364 — Parts come by themselves
+
+| | |
+|---|---|
+| **Scenario** | Campaign `default` |
+| **Preconditions** | A campaign with a base, a finished mine and a manufacturing center at other stars, all on the chart. |
+| **Steps** | 1. Order rockets in a workshop. 2. Follow *Transit* until they are built. |
+| **Expected** | Parts come from your own places or are bought, whichever arrives first. Small loads for the same way share a ship. |
+
+### MT-6-365 — Cancel
+
+| | |
+|---|---|
+| **Scenario** | Campaign `default` |
+| **Preconditions** | A campaign with a base, a finished mine and a manufacturing center at other stars, all on the chart. |
+| **Steps** | 1. Send goods with no idle ship and *By* at *Our own ship*. 2. Cancel them in *Transit*. |
+| **Expected** | They are back in the store. What a ship has loaded has no *Cancel*. |
+
+### MT-6-366 — A supply ship under attack
+
+| | |
+|---|---|
+| **Scenario** | Campaign `default` |
+| **Preconditions** | A supply ship with cargo on its way, raiders on the map. |
+| **Steps** | 1. Wait until it is ambushed. 2. Fly the escort and lose it; repeat and win. |
+| **Expected** | The notice names our supply ship. Lost: ship and cargo are gone and the next transfer is offered a hired one. Won: the cargo arrives. |

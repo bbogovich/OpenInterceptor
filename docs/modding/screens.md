@@ -290,6 +290,7 @@ quantity of each row is set there, and nothing happens until a button runs `orde
 | `craft(rename)`, `craft(save)`, `craft(delete)` | Since app 0.22.61: asks for a name for the chosen craft; saves its fit under a name; forgets the saved fit selected in the `configs` list. |
 | `base(rename)`, `base(dismantle)` | Since app 0.22.61: asks for a name for the current base; takes it down, after a question. |
 | `base(prev)`, `base(next)`, `destination` | Since app 0.22.51: the current base; the next base that transfers go to. |
+| `origin`, `swap`, `carrier` | App 0.22.160, with [`logistics.carriers`](strategy.md#supply-ships): the next place that transfers leave from; *From* and *To* change places; the next kind of ship (first to arrive, the player's own, hired). `destination` then goes through bases, capital ships and the player's facilities. |
 | `overlay(normal)`, `overlay(defences)`, `overlay(damage)` | Since app 0.22.52: what the base's [3D view](#3d-views) points out. |
 | `overlay(next)` | Since app 0.22.79: the next of the three. An `anim` with `source: overlay` shows the frame of the current one. |
 | `view(<yaw>, <pitch>)`, `turn(left)`, `turn(right)`, `turn(up)`, `turn(down)`, `zoom(in)`, `zoom(out)` | Since app 0.22.79: point the screen's 3D view, in degrees; turn it a step (give the button a `repeat`); bring it nearer or farther. A view that was turned stops spinning. |
@@ -472,6 +473,7 @@ To look at them without playing: `--screen load`, `--credits`, and
 | `store` | The current base's store, used and available (app 0.22.51). |
 | `order_total`, `order_size` | The order form's cost and storage size (app 0.22.51). |
 | `destination` | The base transfers go to; empty with one base (app 0.22.51). |
+| `origin`, `distance`, `arrival`, `carrier`, `carrier_kind` | App 0.22.160, with `logistics.carriers`: the place that transfers leave from; how far the goal is by lane; how long the goods take; the ship and its cost, or why none can go; the kind of ship asked for. |
 | `craft`, `craft_pilot` | The chosen craft and its pilot (app 0.22.51). |
 | `category` | The databank's heading (app 0.22.52). |
 | `mission`, `briefing` | The name of the battle about to be flown, and its briefing (app 0.22.53). |
@@ -568,6 +570,7 @@ lists that fill columns, in this order:
 | `pilots` | rank and name, state |
 | `recruits` | name, fee |
 | `sell`, `transfer` | name, in store, quantity, price (or size) |
+| `shipments` | App 0.22.160, with `logistics.carriers`: the switch for hiring ships, buying a supply ship for the place chosen as `origin`, the ships and what they do, what is on its way and when it arrives, and the orders that no ship has loaded yet, each with *Cancel* |
 | `modules` | the current base's modules, state |
 | `construct` | what can be built: name, cost, days |
 | `base_info`, `base_costs` | what, how much |

@@ -1815,6 +1815,7 @@ The supply settings (a global section).
 | `survey_item` | item id | none | App 0.22.109: the item that **is** a survey ship. A survey then takes one from the base's store, and the ship flies back there after its report (to the nearest base if that one is gone). Give the player the first in `start.stock`, and give the item a price or a `prod_time`. Without the key survey ships are free and gone after the survey. |
 | `survey_speed` | number | 900 | Survey ship speed, map units an hour. |
 | `convoy_speed` | number | 500 | Convoy speed, map units an hour. `default`: 60 for both since app 0.22.135 (before, 900 and 450). |
+| `carriers` | mapping | none | App 0.22.160: who carries the player's goods, and what it costs ([below](#supply-ships)). Without the key convoys are free and find themselves, as before. |
 | `attacks_per_day` | yes/no | no | App 0.22.135: `ambush_chance`, `survey_attack_chance` and `trade.transports.ambush_chance` are for **each day under way** instead of for a trip: a trip of *h* hours is attacked with 1 − (1 − chance)^(*h* / 24). With `response`, a survey ship is then caught anywhere on its way out, and `tempo`'s peace after an alarm is asked for when the raiders would set out, not when the ship does. `default`: yes, with 18 %, 16 % and 4 %. |
 | `construction_strikes` | `{from, max, chance, mission, setback}` | none | Enemy strikes on facilities under construction ([below](#construction-strikes), app 0.16.4). Without it there are none. Its `mission` needs a protected role too (a load error since app 0.20.0). |
 | `construction_stages` | mapping model-set state: fraction | `{build_25: 0%, build_60: 60%, build_90: 90%}` (since app 0.20.1; 0.20.0 used 0 / 50 / 80 %) | The construction stages (app 0.20.0, R-STR-022): each **state of the hub's model set** with the progress it starts at. Listed in any order; sorted by where they start. A site shows the last stage it has reached, on the map and in its defence battle; when finished, the intact model. A value that is not a percentage is a load error. See [Construction stages and the stand-in](#construction-stages-and-the-stand-in). |
@@ -1843,6 +1844,8 @@ Every hour, after the rest of the hour step ([Architecture › Campaign](../impl
    order larger than `vessels` × `cargo_capacity` leaves as several full convoys and one with
    the rest, each rolling its own ambush: with 3 vessels of 40, an order of 100 is one convoy
    and an order of 300 is three, carrying 120, 120 and 60.
+   With [`carriers`](#supply-ships) (app 0.22.160) steps 1 and 3 order from wherever goods arrive first, and orders for the same way
+   share a ship.
 6. **Convoys travel** at `convoy_speed`. At the ambush point each vessel may be lost
    (`ambush_loss`) and a message says how many; on arrival the surviving share of the cargo is
    delivered. A short delivery is simply wanted again: the next hour's demand orders the rest.
@@ -1860,6 +1863,57 @@ Every hour, after the rest of the hour step ([Architecture › Campaign](../impl
 
 An order is placed only when a facility exists that can fill it: a base without a reachable
 manufacturing center simply waits. Facilities report when they are complete.
+
+### Supply ships
+
+*App 0.22.160.* With `logistics.carriers` nothing of the player's moves from star to star for nothing, and a facility belongs to
+no base: whatever lacks something gets it from where it **arrives first**, with a head start for the player's own places (`prefer_own`).
+
+```yaml
+logistics:
+  carriers:
+    fuel: cosmium
+    own: {price: 250000, upkeep: 12000, delivery: 3d, resale: 50%, capacity: 120, speed: 60, burns: 1}
+    hired: {fee: 5000, per_ly: 4000, capacity: 120, speed: 60}
+    bundle: {part: 25%, wait: 24h, barred: 10d}
+    prefer_own: 2d
+```
+
+| Key | Type | Default | Meaning |
+|---|---|---|---|
+| `fuel` | resource or item id | none | What the player's own ships burn. Without it they fly for nothing. |
+| `own` | mapping | none | The supply ship the player can buy for a base or a facility. Without it there is none. |
+| `own.price`, `own.upkeep` | money | 0 | What it costs once, and every month (its crew). |
+| `own.delivery` | time | 0 | How long it takes to come after it was bought. |
+| `own.resale` | fraction | 50 % | The part of the price that selling it brings. |
+| `own.burns` | number | 1 | Units of `fuel` for each light year with cargo. Flying empty burns none. |
+| `hired` | mapping | none | Ships for hire. Without it there are none. |
+| `hired.fee`, `hired.per_ly` | money | 0 | What a trip costs, and what each light year adds. |
+| `capacity` | number | `vessels` × `cargo_capacity` | In both: units one ship carries. More goods take more ships. |
+| `speed` | number | `convoy_speed` | In both: map units an hour. |
+| `bundle.part` | fraction | 25 % | Automatic orders for the same way leave together, once they fill this part of a ship … |
+| `bundle.wait` | time | 24 h | … or once the first of them has waited this long. Transfers by hand leave at once. |
+| `bundle.barred` | time | 10 days | An automatic order that the player cancels is not given to the same place again for so long. |
+| `prefer_own` | time | 0 | The player's own goods are taken before bought ones, unless they would come this much later. 0: whatever is there first. |
+
+Light years are map units × the map's `unit_ly`, along the lanes on the chart.
+
+**Which source.** A job's missing parts and a facility's materials come from the place they arrive from first, the cheaper of two that
+are equally fast (within an hour): a store in the same system (at once and free), another base, mine or center of the player's (counting the
+time to dig or to make the goods, to wait for company and to fly), a company (`trade`), Earth. Two rules narrow that. A base gives away
+only what its own jobs do not need, and nobody hires a ship for more than the goods cost to buy. Capital ships and research
+stations are never emptied for others.
+
+**Which ship.** The idle own ship that delivers soonest, its flight to the goods included; a hired one if that is there more than an hour sooner, or
+if there is no fuel. The fuel is taken when the ship loads: where it loads, else at its home, else at its goal. An own ship makes one trip
+at a time and flies back. It counts as **one** vessel: an auto-resolved ambush either takes it, cargo and all, or does not. A hired one is a
+convoy of `vessels` vessels. Escorts (`escort_fee`) work for both.
+
+**On arrival** goods that find no room wait aboard and try again every day. If the goal is lost, they go to the player's nearest base; if it was a
+capital ship that has sailed, after a day. Nothing leaves a place under attack.
+
+The player's page is made with the list `transfer`, the list `shipments` and the actions and values `origin`, `destination`, `swap`,
+`carrier` ([Screens](screens.md)). Saves from before the key was set load: goods under way arrive, open orders are filled by the new rules.
 
 ### Construction strikes
 

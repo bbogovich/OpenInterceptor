@@ -56,7 +56,7 @@ screen; the red knob at the top right goes back.
 | **Bridge** | Watch the map, run the clock, send craft after contacts. |
 | **Bases** | See the base in 3D, build and dismantle modules, read its status and monthly costs, start a new base. |
 | **Hangar** | Choose a craft, fit its sockets with weapons, armour and shields, assign its rocketeer. |
-| **Market** | Buy and sell with an order form, send goods to another base, hire and manage rocketeers. |
+| **Market** | Buy and sell with an order form, send goods between your bases and facilities, buy supply ships, hire and manage rocketeers. |
 | **Works** | Order equipment and craft to be made; see the work under way. |
 | **Lab** | Choose research topics. |
 | **Supply** | Convoys, contacts and signals. |
@@ -557,13 +557,48 @@ The base orders the parts for the whole job at once, those for the next unit fir
 A base needs a **workshop** to make anything. A job that stands still says why: no workshop, parts missing, no room in the
 store, or too little money. Its cost is paid when work on it begins. An older save is given the starting materials when it is loaded.
 
+## Transfers and supply ships
+
+*App 0.22.160, default campaign.* When you order something in a workshop you need not look for its parts. They come by themselves from
+wherever they **arrive first**: a store of yours in the same system, another base, mine or manufacturing center of yours, a company, or Earth.
+What you dig or make yourself is used before anything is bought, unless it would take two days longer.
+Nothing has to be assigned to a base.
+
+Within a system goods are handed over at once and for free. From star to star they need a ship:
+
+| | Your own supply ship | Hired ship |
+|---|---|---|
+| Price | $250,000, then $12,000 a month, which pays the crew | none |
+| Each trip | **cosmium**, one unit a light year; no money | $5,000, and $4,000 a light year |
+| Carries | 120 units | 120 units; more goods take more ships |
+| Then | it flies back; one trip at a time | |
+| Lost in an ambush | the ship and its cargo | the cargo |
+
+The ship that is there first goes. That is yours if it is stationed where the goods are; otherwise a hired one is usually sooner. So station
+supply ships at your mines and manufacturing centers. Without cosmium where it loads, at its home or at its goal, your ship stays, and a
+hired one goes instead.
+
+Automatic orders for the same way travel together: a ship leaves when it is a quarter full, or after a day. If you do not want ships hired for
+them, switch it off on the **Supply** list, beside *Hire escorts*, or on *Market > Transit*. Orders already given then wait for your own ships, and what
+your ships cannot bring is bought instead.
+
+**Market > Send** sends goods by hand. *From* and *To* are any two of your bases, capital ships and facilities; a click takes the next, **Swap**
+turns them round. You see the distance, when the goods arrive, and what the ship costs or burns. *By* chooses the ship: the first to arrive,
+your own, or a hired one. Facilities keep only raw materials and components, and prisoners go only to a base with a free cell. What
+cannot be sent is refused with the reason. Goods sent by hand do not wait for company, and hire a ship even with the switch off.
+
+**Market > Transit** lists your supply ships, all that is on its way with its arrival, and what has not left, with the reason. What no ship has loaded
+can be **cancelled**: it goes back into the store. Here you also buy a supply ship for the place chosen under *From*, and sell one that is at home.
+
+Goods that find no room wait aboard. If their goal is lost, they go to your nearest base. Nothing leaves a place that is under attack.
+
 ## Supply
 
 *Default campaign, app 0.9.0.* The Guard builds its craft from **components** — hull plating,
 rocket motors, ray emitters — made from mined **resources**. When you order a hull on the
 Factory list, the base orders the components it lacks; a **manufacturing center** makes them
 from resources it orders in turn from your **mining facilities**; everything is carried by
-automatic government **supply convoys** along the lanes. You do not move the convoys; you
+**supply ships** along the lanes, without your doing anything ([Transfers](#transfers-and-supply-ships)). You
 decide where to survey and what to build.
 
 1. **Survey.** Click a system on the map and press **Survey** in the info panel (or open the

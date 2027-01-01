@@ -1329,6 +1329,14 @@ counts what the player's craft and the enemies' really carry. `default` has six 
 Bad Debt, Monocle saucer, Marshal saucer, Screened sentinel. `interceptor` has no `escalation:` and is unchanged. Unit-tested; balanced by
 soaks (`--soak-rating`, `--soak-topics`, `--soak-tech`, `--soak-fit`); not yet flown by hand (MT-6-332 to 337).
 
+**Transfers and supply ships** (app 0.22.160): with `logistics.carriers` goods between stars need a ship, the player's own (bought, fuelled
+with cosmium) or a hired one, and a job's parts and a facility's materials come from wherever they arrive first
+(`campaign/haulage.rs`, `campaign/sources.rs`, `content/carriers.rs`, `app/strategy/shipping.rs`). Market has *Send* between any two places and
+*Transit*. `interceptor` and campaigns without the key are unchanged (180 days, three seeds, the same to the dollar). Unit-tested, one test for
+each case of the [design](../specification/design/transfers.md#cases); the pages looked at in screenshots; not yet played by hand (MT-6-360 to
+366). Not yet: selling what facilities make, standing orders, new prices, balance. As the design has it, a company often delivers
+sooner than an own mine two stars away, so mines are used less for one's own jobs than before.
+
 **Every pilot has their own record** (app 0.22.154): without `pilots.promotion` the leader was credited with everything the squadron
 shot down, and chapters and escorts counted for nobody. `Campaign::pilots_flew` writes the record now in every campaign, from what each
 ship shot down (`World::credits`). Kills recorded before cannot be told apart and stay the leader's. Unit-tested (MT-6-326).
