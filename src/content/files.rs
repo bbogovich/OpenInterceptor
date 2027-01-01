@@ -499,6 +499,11 @@ fn ship() -> Ty {
         f("glide", Ty::Bool, "AI pilots move it in any direction without turning it (no)"),
         f("hidden_guns", Ty::Bool, "beams leave the hull on the side of the target, whichever way it faces (no)"),
         f("self_destruct", Ty::Bool, "it blows itself up when it is disabled (no)"),
+        f(
+            "self_destruct_after",
+            Ty::Num,
+            "it blows itself up when it is disabled for the so-many-th time, unless the mission wants it stopped (0 = never)",
+        ),
         f("free_jump", Ty::Bool, "it can leave a battle from anywhere, not only from jump points (no)"),
         super::superweapon::Superweapon::schema(),
         super::portal::Portal::schema(),
@@ -912,6 +917,7 @@ fn mission_fields() -> Vec<Field> {
             "a role further up: its members are not new craft but those modules of that role's members whose class is in class:",
         ),
         f("falls", Ty::Condition, "every member is destroyed as soon as this holds, whatever it has left"),
+        f("flees", Ty::Bool, "with flight.disabled.flees_after: its members run once they have been disabled often enough (yes)"),
         f("stays_disabled", Ty::Bool, "a disabled member never recovers: for craft the mission wants stopped (no)"),
         f(
             "scuttle",

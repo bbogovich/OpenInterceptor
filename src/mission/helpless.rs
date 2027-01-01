@@ -57,20 +57,31 @@ impl MissionRun {
     }
 
     /// The enemy craft that fall to the winner although nobody has towed them out: helpless and
-    /// worth taking, with nobody left to fight for them. Class ids, one per craft.
+    /// worth taking, with nobody left to fight for them, as many as somebody can fetch
+    /// ([`super::recovery`]).
     pub fn prizes(&self, w: &World) -> Vec<ShipId> {
         if self.debrief.as_ref().is_none_or(|d| d.result != "win") || !self.only_helpless(w) {
             return Vec::new();
         }
         let all = (0..w.ships.len()).map(|i| w.id_of(i));
-        all.filter(|&m| self.helpless(w, m) && self.can_be_taken(w, m)).collect()
+        self.fetched(w, all.filter(|&m| self.helpless(w, m) && self.can_be_taken(w, m)).collect())
     }
 
     /// Those prizes do not come to life again.
     pub(super) fn hold_prizes(&self, w: &mut World) {
+        self.try_wrecks(w);
         for m in self.prizes(w) {
             if let Some(s) = w.get_mut(m) {
                 s.yielded = true;
+            }
+        }
+    }
+
+    /// `flight.disabled.flees_after`: a craft under orders does what they say instead of running.
+    pub(super) fn stand_or_run(&self, w: &mut World) {
+        for i in 0..w.ships.len() {
+            if w.ships[i].fleeing && self.is_tasked(w.id_of(i)) {
+                w.ships[i].fleeing = false;
             }
         }
     }
@@ -99,8 +110,12 @@ impl MissionRun {
                 .def
                 .and_then(|d| w.rules.behaviour(d).states.get(st.state))
                 .is_some_and(|x| x.manoeuvre == crate::content::behaviour::Manoeuvre::Retreat && x.params.jump);
-            let stuck =
-                runs && s.system(SystemKind::Hyperdrive).is_some() && s.efficiency(SystemKind::Hyperdrive) <= 0.0;
+            // (Without a hyperdrive at all only a hangar would take one in that has had enough.)
+            let stranded = s.fleeing
+                && s.efficiency(SystemKind::Hyperdrive) <= 0.0
+                && crate::sim::ai::refuge(w, w.id_of(i)).is_none();
+            let stuck = stranded
+                || runs && s.system(SystemKind::Hyperdrive).is_some() && s.efficiency(SystemKind::Hyperdrive) <= 0.0;
             if harmless || stuck {
                 lines.push(line.replace("{name}", &s.name));
                 w.ships[i].yielded = true;
@@ -279,7 +294,7 @@ mod tests {
     fn mission(text: &str, beaten: bool) -> (World, MissionRun) {
         let mut r = (*rules()).clone();
         r.flight.disabled =
-            Some(DisabledRules { recovers: None, recovers_to: 0.6, beaten, surrender: None, effect: None });
+            Some(DisabledRules { recovers: None, recovers_to: 0.6, beaten, surrender: None, ..Default::default() });
         let r = Arc::new(r);
         let classes: Vec<String> = r.ships.iter().map(|c| c.id.clone()).collect();
         let doc = yaml::parse(text).unwrap();

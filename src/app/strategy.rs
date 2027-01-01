@@ -632,6 +632,8 @@ pub struct BattleReport {
     pub condition: Option<[f32; 5]>,
     /// How the rest of the squadron came through.
     pub squadron: Vec<super::flight::MateReport>,
+    /// And the grapplers: the craft, and the hull it has left (`None`: it was lost).
+    pub grapplers: Vec<(usize, Option<f32>)>,
     /// How the campaign's capital ships came through.
     pub ships: Vec<crate::mission::ShipReport>,
     /// Containers with people in them the enemy carried off.
@@ -1337,6 +1339,8 @@ impl StrategyScreen {
         if let Some(k) = lead.filter(|_| report.player_lost && !(contact && report.result == "killed")) {
             mates.push((k, None, None));
         }
+        // (A grappler's shields are up again at once; it has no pilot of ours.)
+        mates.extend(report.grapplers.iter().map(|(k, hull)| (*k, hull.map(|h| [h, 1.0, 1.0, 1.0, 1.0]), None)));
         self.campaign.squadron_result(def, &mates);
         // Whoever was carried off is a prisoner now, whatever the battle was.
         self.campaign.take_prisoners(def, report.prisoners);
@@ -1777,8 +1781,8 @@ impl StrategyScreen {
             Act::Fit(_) | Act::Unfit | Act::ClearFit(_) | Act::PutInCraft(_) | Act::TakeOut(_) => Ok(()),
             // An assault: the ready craft of the current base, as an interception chooses
             // them (`Campaign::assault`).
-            Act::Attack(place) => c.assault(def, place, &launch::ready(c, def, base)).map(|_| ()),
-            Act::Intercept(id) => c.intercept(def, id, &launch::ready(c, def, base)),
+            Act::Attack(place) => c.assault(def, place, &launch::ready_all(c, def, base)).map(|_| ()),
+            Act::Intercept(id) => c.intercept(def, id, &launch::ready_all(c, def, base)),
             Act::Assignment(_) => Ok(()), // by `launch_act`
         };
         match r {
@@ -1843,6 +1847,7 @@ impl StrategyScreen {
         };
         let (attacked, escorts) = self.ships_there(def, pending);
         let squadron = self.squadron_of(def, k, pending);
+        let grapplers = self.grapplers_of(def, pending);
         let carry = Box::new(super::CampaignCarry {
             pilot,
             month,
@@ -1854,6 +1859,7 @@ impl StrategyScreen {
             attacked,
             escorts,
             squadron,
+            grapplers,
             roll: None,
             names: Vec::new(),
             help: None,
@@ -1884,7 +1890,23 @@ impl StrategyScreen {
             pilot: c.battle_pilot(def, j),
             missile_use,
         };
-        party.into_iter().filter(|&j| j != k).take(most).map(mate).collect()
+        party.into_iter().filter(|&j| j != k && !c.is_transport(def, j)).take(most).map(mate).collect()
+    }
+
+    /// The grapplers that go with them.
+    fn grapplers_of(&self, def: &StrategyDef, pending: PendingBattle) -> Vec<super::flight::Tug> {
+        let c = &self.campaign;
+        let tugs = match pending {
+            PendingBattle::Contact(id) => c.grapplers_at(def, id),
+            _ => self.party.iter().copied().filter(|&j| c.is_grappler(def, j)).take(def.max_grapplers).collect(),
+        };
+        let tug = |j: usize| super::flight::Tug {
+            craft: j,
+            name: c.craft[j].name.clone(),
+            class: def.hulls[c.craft[j].hull].id.clone(),
+            hull: c.craft[j].condition.map_or(1.0, |v| v[0]),
+        };
+        tugs.into_iter().map(tug).collect()
     }
 
     /// The first ready craft with a ready pilot, anywhere.

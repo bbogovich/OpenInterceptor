@@ -1739,6 +1739,30 @@ def rescue_transport():
     return m
 
 
+def guard_grappler():
+    """Guard grappler, ~24 m: a stubby cream and red tug with a glazed cab, a ringed tractor
+    lens in its nose and three jointed steel arms folded forward round it."""
+    m = Model("guard_grappler", GUARD, FIGHTER)
+    body = ogive(-9, -4, 3.2, 4, "chrome") + [(-4, 3.7, "red"), (-3, 3.7, "cream"), (3, 3.9, "cream"), (3, 4.3, "red"),
+                                              (4.4, 4.3, "red"), (4.4, 3.8, "hull"), (8, 3.0, "hull"), (9.4, 2.5, "chrome")]
+    m.add(lathe("body", body, "cream", 16, uv=(0, 1, 0, 1), uv_mode="around", u_repeat=2))
+    m.add(ellipsoid("canopy", (0, 2.7, -3.4), (1.6, 1.6, 2.8), "glass"))
+    m.add(torus("lens_ring", 1.5, 0.35, "chrome", 16, 5).transformed(IDENTITY, (0, 0, -8.6)))
+    for a in (60, 180, 300):
+        r = math.radians(a)
+        d = (math.sin(r), math.cos(r), 0)
+        root, knee, hand = add(mul(d, 3.6), (0, 0, 1.0)), add(mul(d, 7.0), (0, 0, -5.0)), add(mul(d, 4.2), (0, 0, -11.5))
+        for n, (p, size) in enumerate(((root, 0.9), (knee, 0.8), (hand, 0.6))):
+            m.add(sphere(f"joint{n}", size, "chrome", 8, 4).transformed(IDENTITY, p))
+        m.add(cylinder_between("arm", root, knee, 0.5, "red", 8))
+        m.add(cylinder_between("arm", knee, hand, 0.42, "chrome", 8))
+        m.add(cylinder_between("claw", hand, add(mul(d, 1.8), (0, 0, -13.4)), 0.4, "chrome", 6, radius_b=0.08))
+    for a in (0, 120, 240):
+        m.add(fin(f"fin{a}", a, [(3.0, 4), (3.0, 9), (6.4, 12), (6.4, 9.5)], "red", 0.6, 0.3))
+    m.add(bell("bell", 9, 4, 1.4, 2.6, 12))
+    return m
+
+
 def dominion_prison_ship():
     """Dominion prison ship, ~85 m: a dreadnought's hull with its guns taken out, cell
     blocks around the crown and four mounts for turret pods."""
@@ -2739,6 +2763,8 @@ SHIPS = [
 ] + [(lambda r=r: gateway_coil(*r), 4) for r in GATE_RINGS] + [
     # The Senate's other two rockets.
     (senate_scout, 3), (senate_heavy, 4),
+    # The Guard's tug for disabled enemies.
+    (guard_grappler, 3),
 ]
 
 

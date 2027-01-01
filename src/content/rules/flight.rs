@@ -564,7 +564,7 @@ pub enum Spare {
 
 /// What becomes of disabled craft (`flight: {disabled: {…}}`). Without the key a disabled
 /// ship simply repairs itself, and must be destroyed or towed away to count as beaten.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, Default, PartialEq)]
 pub struct DisabledRules {
     /// The crew of an AI craft gets the engines going again after a time between these two,
     /// in seconds; `None`: it repairs them like anything else.
@@ -577,6 +577,12 @@ pub struct DisabledRules {
     /// What the radio says when an enemy craft gives up because it can neither fight nor get
     /// away any more (`surrender:`); `None`: it never does.
     pub surrender: Option<String>,
+    /// A craft that has been disabled this often has had enough: once it is under way again its
+    /// pilot runs for the nearest jump point or hangar; 0 = never.
+    pub flees_after: u32,
+    /// How many helpless enemies fall to the winner besides one for each tractor beam and each
+    /// grappler of the player's side; `None`: all of them.
+    pub recovery_team: Option<u32>,
     /// The arcs drawn round one.
     pub effect: Option<DisabledEffect>,
 }
@@ -617,16 +623,25 @@ impl DisabledEffect {
 
     pub(crate) fn breakdown_schema() -> Vec<crate::content::schema::Field> {
         use crate::content::schema::{f, Ty};
-        vec![f("effect", Ty::Struct(DisabledEffect::schema()), "the fire over a craft with broken engines")]
+        vec![
+            f("effect", Ty::Struct(DisabledEffect::schema()), "the fire over a craft with broken engines"),
+            f(
+                "explodes",
+                Ty::Qty(Unit::Fraction),
+                "the chance that one blows up when a grappler, or the recovery team after the battle, tries to fetch it; never what the mission is about (0%)",
+            ),
+        ]
     }
 }
 
 /// `flight.breakdown`: a craft whose engines ordinary damage has broken (see
 /// `sim::Ship::broken_down`) is told apart from a disabled one.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, Default, PartialEq)]
 pub struct Breakdown {
     /// The fire over it.
     pub effect: Option<DisabledEffect>,
+    /// The chance that it blows up when it is fetched, 0..1 (`sim::systems::try_wreck`).
+    pub explodes: f32,
 }
 
 impl DisabledRules {
@@ -640,6 +655,8 @@ impl DisabledRules {
             recovers_to: g.qty("recovers_to", Unit::Fraction).unwrap_or(0.6).clamp(0.05, 1.0),
             beaten: g.bool("beaten").unwrap_or(false),
             surrender: g.str("surrender").map(str::to_string),
+            flees_after: g.num("flees_after").map_or(0, |n| n.max(0.0) as u32),
+            recovery_team: g.num("recovery_team").map(|n| n.max(0.0) as u32),
             effect: g.node("effect").map(Get).and_then(|e| DisabledEffect::parse(e, [0.55, 0.8, 1.0])),
         }
     }
@@ -663,6 +680,16 @@ impl DisabledRules {
                 "surrender",
                 Ty::Text,
                 "an enemy craft with no gun or missile left, or that runs with a dead hyperdrive, gives up and says this; {name} is the craft (default: it never gives up)",
+            ),
+            f(
+                "flees_after",
+                Ty::Num,
+                "a craft disabled this often runs for the nearest jump point or hangar once it is under way again (0 = never)",
+            ),
+            f(
+                "recovery_team",
+                Ty::Num,
+                "after a won battle this many helpless enemies are brought home, the most valuable first, and one more for each tractor beam and each grappler of the player's side (default: all of them)",
             ),
             f(
                 "effect",
@@ -892,6 +919,7 @@ pub(super) fn flight_rules(node: Option<&Node>, errors: &mut Vec<String>) -> Fli
         debrief_delay: fl.and_then(|g| g.qty("debrief_delay", Unit::Time)).unwrap_or(30.0).max(0.0),
         breakdown: fl.and_then(|g| g.node("breakdown")).map(|n| Breakdown {
             effect: Get(n).node("effect").and_then(|e| DisabledEffect::parse(Get(e), [1.0, 0.75, 0.5])),
+            explodes: Get(n).qty("explodes", Unit::Fraction).unwrap_or(0.0).clamp(0.0, 1.0),
         }),
         hits: fl.and_then(|g| g.node("hit_feedback")).map(|n| HitRules::parse(Get(n))).unwrap_or_default(),
         faults: fl

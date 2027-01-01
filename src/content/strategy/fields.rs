@@ -496,6 +496,7 @@ fn hardware_fields() -> Vec<Field> {
                 f("range", Ty::Num, "how many systems from its base it reaches by itself, if more than launch.range"),
                 f("endurance", Ty::Qty(Unit::Time), "how long it can fly by itself, if more than launch.endurance"),
                 f("transport", Ty::Bool, "carries people: own crew, goes along on rescues, never the player's craft (no)"),
+                f("grappler", Ty::Bool, "a tug that tows disabled enemies out of a battle: own crew, chosen in the launch dialog besides the fighters, never the player's craft (no)"),
                 f("components", nums(), "logistics: resources and components a main base builds one from, in place of its cost"),
                 f("labour", Ty::Num, "with components: money to build one (0)"),
                 f("requires", expr(), "available when this holds"),
@@ -824,6 +825,7 @@ fn rule_fields() -> Vec<Field> {
             "launch",
             Ty::Struct(vec![
                 f("max_craft", Ty::Num, "the most craft one mission takes (default: no limit; the original: 5)"),
+                f("max_grapplers", Ty::Num, "the most grapplers (hulls with grappler: yes) that go along besides (3)"),
                 f(
                     "choose",
                     Ty::Enum(&["ready", "none"]),

@@ -65,6 +65,8 @@ text:
   ship.frigate.desc: "The smallest ship with a captain: quick for her size, and a convoy sleeps better with her alongside."
   ship.colony_ship.name: "Colony ship"
   ship.colony_ship.desc: "Six habitats on a spine, a garden under glass and an engine that has run since Earth. She carries no guns."
+  ship.guard_grappler.name: "Guard grappler"
+  ship.guard_grappler.desc: "A stub of a rocket with three steel arms and the strongest tractor beam in the service. Unarmed. It fetches what drifts."
   ship.rescue_transport.name: "Rescue transport"
   ship.rescue_transport.desc: "A round-bellied rocket with a docking collar and bunks for sixty. Unarmed."
   ship.comet_boarder.name: "Landlady"

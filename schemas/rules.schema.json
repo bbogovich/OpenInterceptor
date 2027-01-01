@@ -246,6 +246,7 @@
           "glide": {"description": "AI pilots move it in any direction without turning it (no)", "type": "boolean"},
           "hidden_guns": {"description": "beams leave the hull on the side of the target, whichever way it faces (no)", "type": "boolean"},
           "self_destruct": {"description": "it blows itself up when it is disabled (no)", "type": "boolean"},
+          "self_destruct_after": {"description": "it blows itself up when it is disabled for the so-many-th time, unless the mission wants it stopped (0 = never)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
           "free_jump": {"description": "it can leave a battle from anywhere, not only from jump points (no)", "type": "boolean"},
           "superweapon": {"description": "a gun that charges for a long time and fires once, at whom the mission says (roles.<id>.superweapon)", "type": "object", "additionalProperties": false, "properties": {
               "stages": {"description": "the charging, stage by stage; then it fires", "type": "array", "items": {"type": "object", "additionalProperties": false, "properties": {
@@ -457,6 +458,7 @@
           "glide": {"description": "AI pilots move it in any direction without turning it (no)", "type": "boolean"},
           "hidden_guns": {"description": "beams leave the hull on the side of the target, whichever way it faces (no)", "type": "boolean"},
           "self_destruct": {"description": "it blows itself up when it is disabled (no)", "type": "boolean"},
+          "self_destruct_after": {"description": "it blows itself up when it is disabled for the so-many-th time, unless the mission wants it stopped (0 = never)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
           "free_jump": {"description": "it can leave a battle from anywhere, not only from jump points (no)", "type": "boolean"},
           "superweapon": {"description": "a gun that charges for a long time and fires once, at whom the mission says (roles.<id>.superweapon)", "type": "object", "additionalProperties": false, "properties": {
               "stages": {"description": "the charging, stage by stage; then it fires", "type": "array", "items": {"type": "object", "additionalProperties": false, "properties": {
@@ -1183,6 +1185,7 @@
                 "powers": {"description": "a role further up: one of these stands at.distance from each of its members, which is disabled once it is destroyed", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
                 "part_of": {"description": "a role further up: its members are not new craft but those modules of that role's members whose class is in class:", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
                 "falls": {"description": "every member is destroyed as soon as this holds, whatever it has left", "type": "string"},
+                "flees": {"description": "with flight.disabled.flees_after: its members run once they have been disabled often enough (yes)", "type": "boolean"},
                 "stays_disabled": {"description": "a disabled member never recovers: for craft the mission wants stopped (no)", "type": "boolean"},
                 "scuttle": {"description": "a disabled member blows itself up while this holds (disabled enemies count as destroyed in it)", "type": "string"},
                 "spare": {"description": "while it holds the player's wingmen leave its members and their modules alone", "type": "string"},
@@ -1553,6 +1556,7 @@
                         "powers": {"description": "a role further up: one of these stands at.distance from each of its members, which is disabled once it is destroyed", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
                         "part_of": {"description": "a role further up: its members are not new craft but those modules of that role's members whose class is in class:", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
                         "falls": {"description": "every member is destroyed as soon as this holds, whatever it has left", "type": "string"},
+                        "flees": {"description": "with flight.disabled.flees_after: its members run once they have been disabled often enough (yes)", "type": "boolean"},
                         "stays_disabled": {"description": "a disabled member never recovers: for craft the mission wants stopped (no)", "type": "boolean"},
                         "scuttle": {"description": "a disabled member blows itself up while this holds (disabled enemies count as destroyed in it)", "type": "string"},
                         "spare": {"description": "while it holds the player's wingmen leave its members and their modules alone", "type": "string"},
@@ -3017,6 +3021,8 @@
             "recovers_to": {"description": "how much of the engines and thrusters works then (60%)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
             "beaten": {"description": "once no enemy that can fight is left, disabled ones count as destroyed, or captured if they can be (no)", "type": "boolean"},
             "surrender": {"description": "an enemy craft with no gun or missile left, or that runs with a dead hyperdrive, gives up and says this; {name} is the craft (default: it never gives up)", "type": "string"},
+            "flees_after": {"description": "a craft disabled this often runs for the nearest jump point or hangar once it is under way again (0 = never)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+            "recovery_team": {"description": "after a won battle this many helpless enemies are brought home, the most valuable first, and one more for each tractor beam and each grappler of the player's side (default: all of them)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
             "effect": {"description": "electric arcs drawn round a disabled craft (default: none)", "type": "object", "additionalProperties": false, "properties": {
                 "texture": {"description": "a tiling picture on black, added to the scene", "type": "string"},
                 "color": {"description": "[r, g, b], 0..1", "type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
@@ -3030,7 +3036,8 @@
                 "color": {"description": "[r, g, b], 0..1", "type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
                 "size": {"description": "how much larger than the craft (1.08)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
                 "repeat": {"description": "how often the picture repeats along the craft's radius (1)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
-              }}
+              }},
+            "explodes": {"description": "the chance that one blows up when a grappler, or the recovery team after the battle, tries to fetch it; never what the mission is about (0%)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]}
           }},
         "calls_first": {"description": "while a radio or mission message shows, notices of your own instruments wait instead of taking a free row (no)", "type": "boolean"},
         "hit_feedback": {"description": "what a hit does to the pilot's view and instruments (nothing)", "type": "object", "additionalProperties": false, "properties": {
@@ -3588,6 +3595,7 @@
           "range": {"description": "how many systems from its base it reaches by itself, if more than launch.range", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
           "endurance": {"description": "how long it can fly by itself, if more than launch.endurance", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h|d)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h|d)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
           "transport": {"description": "carries people: own crew, goes along on rescues, never the player's craft (no)", "type": "boolean"},
+          "grappler": {"description": "a tug that tows disabled enemies out of a battle: own crew, chosen in the launch dialog besides the fighters, never the player's craft (no)", "type": "boolean"},
           "components": {"description": "logistics: resources and components a main base builds one from, in place of its cost", "type": "object", "additionalProperties": {"anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}},
           "labour": {"description": "with components: money to build one (0)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
           "requires": {"description": "available when this holds", "type": "string"},
@@ -3805,6 +3813,7 @@
       }},
     "launch": {"description": "launching missions, and craft under way", "type": "object", "additionalProperties": false, "properties": {
         "max_craft": {"description": "the most craft one mission takes (default: no limit; the original: 5)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+        "max_grapplers": {"description": "the most grapplers (hulls with grappler: yes) that go along besides (3)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
         "choose": {"description": "the craft chosen when the launch dialog opens (default: all that are ready)", "enum": ["ready", "none"]},
         "endurance": {"description": "how long craft fly before they turn back (default: no limit)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h|d)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h|d)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
         "round_trip": {"description": "craft go only where their endurance takes them there and back, and turn home in time (no)", "type": "boolean"},

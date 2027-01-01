@@ -790,6 +790,7 @@ pub fn step(w: &mut World, dt: f32) {
                 }
             }
             let s = &mut w.ships[i];
+            s.times_disabled += 1;
             w.events.push(SimEvent::Disabled { ship: id });
             // The original's engine-off routine (`0x44d874`): the afterburner stops and
             // the cloak drops (thrust follows `Ship::disabled` in `flight`).
@@ -809,7 +810,10 @@ pub fn step(w: &mut World, dt: f32) {
         }
         s.disabled = disabled;
         // Some leave nothing to be taken (`self_destruct`).
-        if disabled && class.self_destruct {
+        // (`self_destruct_after`: only after that many times, and never what the mission wants.)
+        let enough = class.self_destruct_after > 0 && s.times_disabled >= class.self_destruct_after;
+        let flown = matches!(s.pilot, super::Pilot::Ai(_));
+        if disabled && (class.self_destruct || (enough && flown && !s.stays_disabled && !s.yielded)) {
             super::combat::blow_up(w, id);
             continue;
         }
@@ -822,6 +826,13 @@ pub fn step(w: &mut World, dt: f32) {
             w.events.push(SimEvent::SystemChanged { ship: id, system: sys, condition: after, repaired: true });
         }
     }
+    let caught: Vec<ShipId> = w
+        .ships
+        .iter()
+        .filter(|s| s.alive && matches!(&s.pilot, super::Pilot::Ai(a) if a.fetcher))
+        .filter_map(|s| s.towing)
+        .collect();
+    caught.into_iter().for_each(|m| try_wreck(w, m));
     tractors(w, dt);
     countermeasures(w, dt);
     hyperdrives(w, dt);
@@ -848,7 +859,26 @@ fn recover(w: &mut World, id: ShipId, rules: &Ruleset, dt: f32) {
     let share = rules.flight.disabled.as_ref().map_or(1.0, |d| d.recovers_to);
     restart(s, share);
     s.repair_slow = 1.0;
+    let most = rules.flight.disabled.as_ref().map_or(0, |d| d.flees_after);
+    // Wingmen stay with their leader, and big ships do not run from a fight.
+    let free = matches!(&s.pilot, super::Pilot::Ai(a) if a.behaviour == super::ai::Behaviour::Enemy);
+    let small = rules.ship(s.class).kind != crate::content::rules::ShipKind::Capital;
+    s.fleeing = most > 0 && s.times_disabled >= most && free && small && !s.stands;
     w.events.push(SimEvent::Recovered { ship: id });
+}
+
+/// Somebody pulls at `id` to bring it home: with its engines shot to pieces it may blow up
+/// (`flight.breakdown.explodes`). Once it has held, it holds.
+pub fn try_wreck(w: &mut World, id: ShipId) {
+    let chance = w.rules.flight.breakdown.as_ref().map_or(0.0, |b| b.explodes);
+    let Some(s) = w.get_mut(id).filter(|s| s.broken_down && !s.tow_tried && !s.stays_disabled) else { return };
+    s.tow_tried = true;
+    if chance > 0.0 && w.random() < chance {
+        // (Nobody's kill.)
+        let before = w.striker.take();
+        super::combat::blow_up(w, id);
+        w.striker = before;
+    }
 }
 
 /// Gives a craft that was stopped the use of what moves it again, up to `share` of its hit points.

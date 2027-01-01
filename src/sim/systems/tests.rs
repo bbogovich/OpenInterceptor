@@ -651,8 +651,13 @@ fn interval_countermeasures_roll_once_each_interval() {
 fn stopped_raider(beaten: bool) -> (World, ShipId) {
     use crate::content::rules::DisabledRules;
     let mut w = world();
-    std::sync::Arc::make_mut(&mut w.rules).flight.disabled =
-        Some(DisabledRules { recovers: Some([2.0, 3.0]), recovers_to: 0.6, beaten, surrender: None, effect: None });
+    std::sync::Arc::make_mut(&mut w.rules).flight.disabled = Some(DisabledRules {
+        recovers: Some([2.0, 3.0]),
+        recovers_to: 0.6,
+        beaten,
+        surrender: None,
+        ..Default::default()
+    });
     let r = w.rules.ship_id("raider").unwrap();
     let crew = Pilot::Ai(crate::sim::ai::AiState::new(crate::sim::ai::Behaviour::Idle, None, Vec3::ZERO));
     let id = w.spawn(r, FactionId(1), "prey", Vec3::ZERO, Quat::IDENTITY, crew);
@@ -709,7 +714,7 @@ fn breaking(r: &mut Ruleset) {
     r.damage.broken_below = 0.25;
     r.damage.hull_share = 0.25;
     r.damage.rays_destroy = false;
-    r.flight.breakdown = Some(crate::content::rules::Breakdown { effect: None });
+    r.flight.breakdown = Some(crate::content::rules::Breakdown::default());
 }
 
 #[test]
@@ -755,7 +760,7 @@ fn a_craft_that_must_stay_stopped_never_recovers() {
         recovers_to: 0.6,
         beaten: true,
         surrender: None,
-        effect: None,
+        ..Default::default()
     });
     let mut stopped = |stays: bool| {
         let id = fighter(&mut w);
@@ -789,4 +794,36 @@ fn shield_points_are_paid_for_in_energy() {
     recharge(s, class, &rules.power, 1.0);
     let gained = s.shield_fore + s.shield_aft;
     assert!(gained > empty, "without energy the shields hardly charge: {empty} against {gained}");
+}
+
+#[test]
+fn stopped_often_enough_a_craft_runs_or_blows_itself_up() {
+    for (destructs, stands) in [(0, false), (0, true), (3, false)] {
+        let (mut w, id) = stopped_raider(true);
+        let r = std::sync::Arc::make_mut(&mut w.rules);
+        r.flight.disabled.as_mut().unwrap().flees_after = 2;
+        r.ships.iter_mut().for_each(|c| c.self_destruct_after = destructs);
+        let s = w.get_mut(id).unwrap();
+        s.stands = stands;
+        if let Pilot::Ai(a) = &mut s.pilot {
+            a.behaviour = crate::sim::ai::Behaviour::Enemy;
+        }
+        let recover = |w: &mut World| (0..(3.5 / TICK) as usize).for_each(|_| w.step());
+        recover(&mut w);
+        let s = w.get(id).unwrap();
+        assert_eq!((s.times_disabled, s.fleeing, s.disabled), (1, false, false));
+        let stop = |w: &mut World| {
+            for x in &mut w.get_mut(id).unwrap().systems {
+                if matches!(x.kind, SystemKind::Engines | SystemKind::Manoeuvring) {
+                    x.set_hp(0.0);
+                }
+            }
+            w.step();
+        };
+        stop(&mut w);
+        recover(&mut w);
+        assert_eq!(w.get(id).map(|s| s.fleeing), Some(!stands));
+        stop(&mut w);
+        assert_eq!(w.get(id).is_none(), destructs == 3, "the third time");
+    }
 }

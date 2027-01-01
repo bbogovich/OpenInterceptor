@@ -614,6 +614,8 @@ pub fn run(
 
 #[cfg(test)]
 mod gateway;
+#[cfg(test)]
+mod recovery;
 
 #[cfg(test)]
 mod tests {
@@ -1034,7 +1036,8 @@ mod tests {
             assert_eq!(run.debrief.as_ref().map(|d| d.result.as_str()), Some("win"), "guns gone: {guns_gone}");
             assert!(said.iter().any(|l| l.contains("gives up")), "{said:?}");
             assert_eq!(run.enemies_left(&w), 0);
-            assert!(run.prizes(&w).len() >= 3, "all of them are taken");
+            // (As many as somebody can fetch: the recovery team's one, without a tractor beam.)
+            assert_eq!(run.prizes(&w).len(), 1, "one is taken, the rest drift away");
         }
     }
 

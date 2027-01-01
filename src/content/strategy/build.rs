@@ -124,6 +124,10 @@ impl StrategyDef {
                 .as_ref()
                 .and_then(|n| Get(n).num("max_craft"))
                 .map_or(0, |v| v.max(0.0) as usize),
+            max_grapplers: global("launch")
+                .as_ref()
+                .and_then(|n| Get(n).num("max_grapplers"))
+                .map_or(3, |v| v.max(0.0) as usize),
             launch_empty: global("launch").as_ref().and_then(|n| Get(n).str("choose")) == Some("none"),
             order_limits: economy.as_ref().and_then(|n| Get(n).bool("order_limits")).unwrap_or(false),
             flights: economy::flight_rules(&src),

@@ -90,6 +90,8 @@ pub enum JumpWay {
     Other,
     /// The one nearest to the role `from:` names, else to the player's start.
     Nearest,
+    /// The one the player came by.
+    Entry,
     /// The mission's own (`jump_points:`) with this number, counted from 0.
     Own(usize),
 }
@@ -191,6 +193,10 @@ pub struct RoleDef {
     pub aim: Option<f32>,
     /// How the player inspects its members (`inspect: {range: 400m, time: 2s}`).
     pub inspect: Option<InspectDef>,
+    /// It is one of the player's grapplers, and waits to be called ([`MissionDef::with_grapplers`]).
+    pub grappler: bool,
+    /// Its members stay in the fight, however often they are disabled (`flees: no`).
+    pub stands: bool,
     /// Once disabled its members stay so (`stays_disabled:`): stopping them is the mission.
     pub stays_disabled: bool,
     /// The role whose members these keep running, one each (`powers: flak`): each stands
@@ -264,6 +270,8 @@ impl RoleDef {
             home: None,
             aim: None,
             inspect: None,
+            grappler: false,
+            stands: false,
             stays_disabled: false,
             powers: None,
             part_of: None,
@@ -733,10 +741,13 @@ fn arrival(g: Get, roles: &[String]) -> Result<Arrival, String> {
             Some("random") => Some(JumpWay::Random),
             Some("other") => Some(JumpWay::Other),
             Some("nearest") => Some(JumpWay::Nearest),
+            Some("entry") => Some(JumpWay::Entry),
             // One of the mission's own, by its number.
             Some(x) => match x.parse::<usize>() {
                 Ok(n) if n > 0 => Some(JumpWay::Own(n - 1)),
-                _ => return Err(format!("at.jump_point: '{x}' is not random, other, nearest or a number from 1")),
+                _ => {
+                    return Err(format!("at.jump_point: '{x}' is not random, other, nearest, entry or a number from 1"))
+                }
             },
         },
     })
@@ -965,6 +976,8 @@ impl MissionDef {
                         disabled: g.bool("disabled").unwrap_or(false),
                     }
                 }),
+                grappler: false,
+                stands: !r.bool("flees").unwrap_or(true),
                 stays_disabled: r.bool("stays_disabled").unwrap_or(false),
                 powers,
                 part_of,
@@ -1489,6 +1502,27 @@ impl MissionDef {
                     hangar: None,
                     jump_point: None,
                 },
+                ..RoleDef::empty()
+            });
+        }
+        m
+    }
+
+    /// The mission with the player's grapplers outside, by class, name and hull (0 to 1). Each is
+    /// a role of its own that no condition brings in: the battle calls it when there is something
+    /// to fetch (`mission::recovery`).
+    pub fn with_grapplers(&self, tugs: &[(String, String, f32)]) -> MissionDef {
+        let mut m = self.clone();
+        for (k, (class, name, hull)) in tugs.iter().enumerate() {
+            m.roles.push(RoleDef {
+                name: format!("recovery_{}", k + 1),
+                classes: vec![class.clone()],
+                named: Some(name.clone()),
+                hull: *hull,
+                grappler: true,
+                as_written: true,
+                arrive: Some(Expr::Bool(false)),
+                at: Arrival { spread: 0.0, jump_point: Some(JumpWay::Entry), ..Arrival::default() },
                 ..RoleDef::empty()
             });
         }

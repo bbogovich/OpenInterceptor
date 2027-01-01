@@ -441,6 +441,13 @@ debris:
     spin: [30, 120]
     life: 15s
     chunks: {models: [models/chunk2.obj, models/chunk3.obj], count: 4, speed: [30, 90]}
+  guard_grappler:
+    pieces: [models/guard_grappler_debris1.obj, models/guard_grappler_debris2.obj, models/guard_grappler_debris3.obj]
+    pick: [2, 3]
+    speed: [10, 40]
+    spin: [30, 120]
+    life: 15s
+    chunks: {models: [models/chunk2.obj, models/chunk3.obj], count: 4, speed: [30, 90]}
   dominion_prison:
     pieces: [models/dominion_prison_debris1.obj, models/dominion_prison_debris2.obj, models/dominion_prison_debris3.obj, models/dominion_prison_debris4.obj]
     pick: [3, 4]
@@ -989,6 +996,13 @@ modelsets:
       - {below: 66%, textures: {guard_hull: textures/guard_hull_scorched.png}}
       - {below: 33%, textures: {guard_hull: textures/guard_hull_burnt.png}}
     debris: rescue_transport
+    destroyed_effect: explosion_small
+  guard_grappler:
+    intact: models/guard_grappler.obj
+    damage:
+      - {below: 66%, textures: {guard_hull: textures/guard_hull_scorched.png}}
+      - {below: 33%, textures: {guard_hull: textures/guard_hull_burnt.png}}
+    debris: guard_grappler
     destroyed_effect: explosion_small
   dominion_prison:
     intact: models/dominion_prison.obj

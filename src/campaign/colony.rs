@@ -348,6 +348,21 @@ impl Campaign {
         self.craft.get(k).is_some_and(|c| def.hulls[c.hull].transport)
     }
 
+    /// Whether craft `k` is a grappler ([`crate::content::strategy::Hull::grappler`]).
+    pub fn is_grappler(&self, def: &StrategyDef, k: usize) -> bool {
+        self.craft.get(k).is_some_and(|c| def.hulls[c.hull].grappler)
+    }
+
+    /// Whether craft `k` carries people: a transport that is no grappler.
+    pub(super) fn carries_people(&self, def: &StrategyDef, k: usize) -> bool {
+        self.is_transport(def, k) && !self.is_grappler(def, k)
+    }
+
+    /// The grapplers that reached a contact with the squadron, as many as one mission takes.
+    pub fn grapplers_at(&self, def: &StrategyDef, contact: u32) -> Vec<usize> {
+        self.sent_to(contact).into_iter().filter(|&k| self.is_grappler(def, k)).take(def.max_grapplers).collect()
+    }
+
     /// Who flies craft `k`, for a list: its pilot, a transport's own crew, or `nobody`.
     pub fn flown_by(&self, def: &StrategyDef, k: usize, nobody: &str) -> String {
         match self.pilots.iter().find(|p| p.craft == Some(k)) {
@@ -382,7 +397,7 @@ impl Campaign {
 
     /// A transport at home, for a rescue at `to`: one that can get there, if there is one.
     pub fn free_transport(&self, def: &StrategyDef, to: [f32; 2]) -> Option<usize> {
-        let free = |k: &usize| self.is_transport(def, *k) && self.craft[*k].away.is_none();
+        let free = |k: &usize| self.carries_people(def, *k) && self.craft[*k].away.is_none();
         let all = || (0..self.craft.len()).filter(free);
         all().find(|&k| self.in_reach(def, &[k], to).is_ok()).or_else(|| all().next())
     }
@@ -391,7 +406,7 @@ impl Campaign {
     pub(super) fn lose_transports(&mut self, def: &StrategyDef, contact: u32, actions: &[String]) {
         for class in actions.iter().filter_map(|a| a.strip_prefix("lost(")).filter_map(|a| a.strip_suffix(')')) {
             let gone = (0..self.craft.len()).find(|&k| {
-                self.is_transport(def, k)
+                self.carries_people(def, k)
                     && def.hulls[self.craft[k].hull].id == class
                     && self.craft[k].away.is_some_and(|(id, _)| id == contact)
             });
@@ -523,6 +538,35 @@ mod tests {
         let events = run(&mut c, &d, 25, |c| c.colonies.captives.is_empty());
         assert_eq!((c.colonies.lost, c.colonies.held()), (3, 0));
         assert!(events.iter().any(|e| matches!(e, Event::Notice(t, _) if t.contains("prisoners are lost"))));
+    }
+
+    #[test]
+    fn a_grappler_goes_along_without_a_pilot_but_never_alone_and_is_no_transport() {
+        let (mut d, mut c, id) = known_prison();
+        let fighter = (0..c.craft.len())
+            .find(|&k| c.pilots.iter().any(|p| p.craft == Some(k) && p.state == PilotState::Ready))
+            .expect("the sample starts with a crewed craft");
+        let bus = d.hull("bus").unwrap();
+        d.hulls[bus].grappler = true;
+        let mut tug = c.craft[fighter].clone();
+        (tug.hull, tug.name) = (bus, "Tug".into());
+        c.craft.push(tug);
+        let k = c.craft.len() - 1;
+        assert!(c.is_grappler(&d, k) && !c.carries_people(&d, k));
+        assert!(c.intercept(&d, id, &[fighter, k]).unwrap_err().contains("transport"), "it carries nobody");
+        let other = c.contacts.iter().find(|x| x.id == id).cloned().map(|mut x| {
+            (x.id, x.raid) = (id + 1000, 0);
+            x
+        });
+        c.contacts.push(other.unwrap());
+        assert!(c.intercept(&d, id + 1000, &[k]).is_err(), "not alone");
+        // Named first, it still flies behind the fighter.
+        c.intercept(&d, id + 1000, &[k, fighter]).unwrap();
+        assert!(c.craft[k].away.is_some());
+        assert_eq!(c.battle_party(&d, id + 1000), [fighter], "and is never the player's");
+        assert_eq!(c.grapplers_at(&d, id + 1000), [k]);
+        d.max_grapplers = 0;
+        assert!(c.grapplers_at(&d, id + 1000).is_empty());
     }
 
     #[test]

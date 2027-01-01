@@ -33,6 +33,17 @@ pub struct Mate {
     pub missile_use: f32,
 }
 
+/// A grappler that waits outside the battle ([`crate::mission::recovery`]).
+#[derive(Debug, Clone, PartialEq)]
+pub struct Tug {
+    /// The campaign's index of the craft.
+    pub craft: usize,
+    pub name: String,
+    pub class: String,
+    /// What is left of its hull, 0 to 1.
+    pub hull: f32,
+}
+
 /// What became of one.
 #[derive(Debug, Clone, PartialEq)]
 pub struct MateReport {

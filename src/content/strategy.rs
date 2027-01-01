@@ -881,6 +881,10 @@ pub struct Hull {
     /// It carries people, not guns: it has its own crew, flies along on rescues and is
     /// never the player's own craft.
     pub transport: bool,
+    /// A grappler (`grappler: yes`): like a transport it has its own crew and is never the
+    /// player's, but it goes along to fight's end and brings home a disabled enemy
+    /// (`crate::mission::recovery`).
+    pub grappler: bool,
     /// How many systems from its base it reaches by itself, if more than `launch.range`.
     pub range: u32,
     /// Hours it can fly by itself, if more than `launch.endurance`.
@@ -1494,6 +1498,8 @@ pub struct StrategyDef {
     pub pilots: Option<PilotRules>,
     /// The most craft one mission takes (`launch: {max_craft: 5}`); 0: no limit.
     pub max_launch: usize,
+    /// And the most grapplers that go along besides (`launch: {max_grapplers: 3}`).
+    pub max_grapplers: usize,
     /// The launch dialog opens with no craft chosen (`launch: {choose: none}`), rather than
     /// with all that are ready.
     pub launch_empty: bool,

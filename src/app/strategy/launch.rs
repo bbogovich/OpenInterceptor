@@ -17,11 +17,35 @@ pub(super) fn ready(c: &Campaign, def: &StrategyDef, base: usize) -> Vec<usize> 
     (0..c.craft.len()).filter(|&k| c.craft[k].base == base && can_fly(c, k)).take(most).collect()
 }
 
+/// [`ready`], and the grapplers that go along.
+pub(super) fn ready_all(c: &Campaign, def: &StrategyDef, base: usize) -> Vec<usize> {
+    with_tugs(ready(c, def, base), c, def, base)
+}
+
 /// Those of [`ready`] that can fight: a transport carries people, not weapons.
 fn ready_fighters(c: &Campaign, def: &StrategyDef, base: usize) -> Vec<usize> {
     let most = if def.max_launch == 0 { usize::MAX } else { def.max_launch };
     let fights = |k: &usize| c.craft[*k].base == base && can_fly(c, *k) && !c.is_transport(def, *k);
     (0..c.craft.len()).filter(fights).take(most).collect()
+}
+
+/// The grapplers of `base` in their hangar, as many as one mission takes: nobody has to be found
+/// to fly them.
+fn tugs(c: &Campaign, def: &StrategyDef, base: usize) -> Vec<usize> {
+    let here = |k: &usize| c.craft[*k].base == base && tug_ready(c, def, *k);
+    (0..c.craft.len()).filter(here).take(def.max_grapplers).collect()
+}
+
+fn tug_ready(c: &Campaign, def: &StrategyDef, k: usize) -> bool {
+    c.is_grappler(def, k) && c.craft[k].away.is_none() && !c.craft[k].adrift
+}
+
+/// `craft` with the base's grapplers behind them, if anybody goes.
+fn with_tugs(mut craft: Vec<usize>, c: &Campaign, def: &StrategyDef, base: usize) -> Vec<usize> {
+    if !craft.is_empty() {
+        craft.extend(tugs(c, def, base));
+    }
+    craft
 }
 
 fn can_fly(c: &Campaign, k: usize) -> bool {
@@ -63,11 +87,13 @@ impl StrategyScreen {
                 let shown = self.history.is_some() && !self.testbed;
                 let Some(screen) = self.launch_screen.clone().filter(|_| shown) else {
                     let Act::Assignment(i) = act else { return false };
-                    self.depart(i, ready(&self.campaign, def, self.base));
+                    let craft = ready(&self.campaign, def, self.base);
+                    self.depart(i, with_tugs(craft, &self.campaign, def, self.base));
                     return true;
                 };
                 let ready = ready(&self.campaign, def, self.base);
                 let none = ready.is_empty();
+                let ready = with_tugs(ready, &self.campaign, def, self.base);
                 self.picked = if def.launch_empty { Vec::new() } else { ready };
                 if none {
                     Err("No ready craft with a pilot at this base".to_string())
@@ -79,10 +105,11 @@ impl StrategyScreen {
                     Ok(None)
                 }
             }
+            Act::Pick(k) if tug_ready(&self.campaign, def, k) => self.pick_kind(def, k, true).map(|_| None),
             Act::Pick(k) if self.defending() && self.campaign.is_transport(def, k) => {
                 Err("A transport cannot fight".into())
             }
-            Act::Pick(k) if can_fly(&self.campaign, k) => toggle(&mut self.picked, k, def.max_launch).map(|_| None),
+            Act::Pick(k) if can_fly(&self.campaign, k) => self.pick_kind(def, k, false).map(|_| None),
             Act::Pick(_) => Err("It cannot fly now".into()),
             Act::Recall(k, slow) => self.campaign.recall(def, k).map(|_| {
                 if slow {
@@ -113,9 +140,29 @@ impl StrategyScreen {
         true
     }
 
+    /// Takes craft `k` along or leaves it here. Grapplers and the others each have their own
+    /// limit; the grapplers stand last, so that the first is always somebody who can lead.
+    fn pick_kind(&mut self, def: &StrategyDef, k: usize, tug: bool) -> Result<(), String> {
+        let c = &self.campaign;
+        let (mut tugs, mut others): (Vec<usize>, Vec<usize>) =
+            self.picked.iter().partition(|&&j| c.is_grappler(def, j));
+        let done = match tug {
+            true if def.max_grapplers == 0 => Err("No grapplers on this mission".into()),
+            true => toggle(&mut tugs, k, def.max_grapplers)
+                .map_err(|_| format!("At most {} grapplers go along", def.max_grapplers)),
+            false => toggle(&mut others, k, def.max_launch),
+        };
+        others.extend(tugs);
+        self.picked = others;
+        done
+    }
+
     /// Whether craft `k` can be the player's on the mission being launched: it carries the
     /// missile the mission needs, if it needs one.
     fn may_lead(&self, def: &StrategyDef, k: usize) -> bool {
+        if self.campaign.is_grappler(def, k) {
+            return false;
+        }
         let Some(missile) = &self.must_carry else { return true };
         self.campaign.loadout(def, k).missiles.iter().any(|(id, rounds)| id == missile && *rounds > 0)
     }
@@ -131,6 +178,9 @@ impl StrategyScreen {
         let mut picked = std::mem::take(&mut self.picked);
         let before = picked.iter().copied().find(|&k| self.may_lead(def, k));
         let now = turn_to_next(&mut picked, |k| self.may_lead(def, k));
+        // (The grapplers behind the others again.)
+        let c = &self.campaign;
+        picked.sort_by_key(|&k| c.is_grappler(def, k));
         self.picked = picked;
         match now {
             None => self.say("Choose at least one craft"),
@@ -143,7 +193,7 @@ impl StrategyScreen {
 
     /// `mission(launch)`: sends the chosen craft and closes the dialog.
     pub(super) fn launch_mission(&mut self, def: &StrategyDef) {
-        if self.picked.is_empty() {
+        if self.picked.iter().all(|&k| self.campaign.is_grappler(def, k)) {
             // (With an empty dialog this is an easy slip: a box says so, not a passing line.)
             match def.launch_empty {
                 true => self.waiting.push_back((def.words.none_chosen.clone(), NoticeKind::Other, None)),
@@ -200,10 +250,10 @@ impl StrategyScreen {
             (Some(screen), Some(h)) => {
                 h.open_dialog(&screen);
                 self.base = base;
-                self.picked = craft;
+                self.picked = with_tugs(craft, &self.campaign, def, base);
                 self.launching = Some(Act::Defend(pending));
             }
-            _ => self.departing = Some((mission, craft, pending)),
+            _ => self.departing = Some((mission, with_tugs(craft, &self.campaign, def, base), pending)),
         }
         true
     }
@@ -322,7 +372,8 @@ impl StrategyScreen {
         let leader = self.leader(def);
         let row = |(k, cr): (usize, &crate::campaign::Craft)| {
             let pilot = c.pilots.iter().find(|p| p.craft == Some(k));
-            let state = match (cr.away.is_some(), pilot.map(|p| p.state)) {
+            let tug = c.is_grappler(def, k);
+            let state = match (cr.away.is_some(), pilot.map(|p| p.state).or(tug.then_some(PilotState::Ready))) {
                 (true, _) => "On a mission".to_string(),
                 _ if cr.adrift => "Engine out".into(),
                 (_, None) => "No pilot".into(),
@@ -337,7 +388,10 @@ impl StrategyScreen {
                 },
                 (_, Some(_)) => "Pilot unfit".into(),
             };
-            let name = pilot.map_or("-".to_string(), |p| p.name.clone());
+            let name = match tug {
+                true => c.flown_by(def, k, "-"),
+                false => pilot.map_or("-".to_string(), |p| p.name.clone()),
+            };
             let mut row = Row::new(cr.name.clone(), Act::Pick(k)).cells(vec![cr.name.clone(), name, state]);
             row.marked = Some(self.picked.contains(&k));
             row.about = Some(Act::AssignPilot(k));
@@ -385,7 +439,11 @@ impl StrategyScreen {
                 Some(Act::Attack(AlienPlace::Outpost(_))) => "Attack on an enemy outpost".into(),
                 _ => String::new(),
             },
-            "chosen" if def.max_launch > 0 => format!("{} of {}", self.picked.len(), def.max_launch),
+            "chosen" if def.max_launch > 0 => {
+                let tugs = self.picked.iter().filter(|&&k| c.is_grappler(def, k)).count();
+                let more = if tugs > 0 { format!(" + {tugs}") } else { String::new() };
+                format!("{} of {}{more}", self.picked.len() - tugs, def.max_launch)
+            }
             "chosen" => self.picked.len().to_string(),
             "you_fly" => self.leader(def).map_or("-".into(), |k| c.craft[k].name.clone()),
             _ => return None,

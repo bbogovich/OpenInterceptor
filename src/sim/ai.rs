@@ -227,6 +227,9 @@ pub struct AiState {
     /// `do: hangar`: the group of the world its own ship is in, and whether it has got there.
     pub port: Option<usize>,
     pub housed: bool,
+    /// It brings home what its mission points out to it, and nothing else; and what that is now.
+    pub fetcher: bool,
+    pub fetch: Option<ShipId>,
     /// How well it shoots, instead of its behaviour's `skill.aim` (a mission role's `aim:`).
     pub aim: Option<f32>,
 }
@@ -291,6 +294,8 @@ impl AiState {
             exit: None,
             port: None,
             housed: false,
+            fetcher: false,
+            fetch: None,
             aim: None,
             bomb: None,
         }
@@ -551,6 +556,7 @@ pub fn think(w: &mut World) {
             Behaviour::Idle => (Controls::default(), ship.target),
             Behaviour::Target => (circle(w, ship), None),
             Behaviour::Wingman => wingman(w, id, &mut state),
+            Behaviour::Enemy if ship.fleeing => (flee(w, id, &mut state), None),
             Behaviour::Enemy => match behaviour_of(w, ship, &state) {
                 Some(def) => run_behaviour(w, id, &mut state, def, &mut said),
                 None => (Controls::default(), None),
@@ -1859,6 +1865,13 @@ fn tow(w: &World, me: ShipId, st: &mut AiState, p: &Params) -> (Controls, Option
         return (c, ship.towing);
     }
     st.anchor = None;
+    if st.fetcher {
+        // Nothing to fetch just now: it waits where it is.
+        let Some(id) = st.fetch.filter(|m| w.get(*m).is_some()) else {
+            return (Controls { hold_speed: Some(0.0), ..Default::default() }, None);
+        };
+        return (pull(w, ship, id), Some(id));
+    }
     // One sent for something in particular waits near it until it has been stopped.
     if let Some(g) = st.goal.filter(|g| g.kind == super::tactics::GoalKind::Take) {
         let Some((id, o)) = super::tactics::objective(w, me, &g).and_then(|o| w.get(o).map(|s| (o, s))) else {
@@ -2153,16 +2166,21 @@ fn dock(w: &World, me: ShipId, st: &mut AiState, p: &Params) -> Controls {
 /// Home: round to the mouth of its own ship's hangar and in ([`super::docking`]). Without that
 /// ship it leaves by hyperspace.
 fn go_home(w: &World, me: ShipId, st: &mut AiState, p: &Params) -> Controls {
-    let ship = w.get(me).expect("think only visits live ships");
     let ports = st.port.and_then(|g| w.groups.get(g)).map_or(&[][..], |g| g.as_slice());
-    let home = ports.iter().find_map(|&id| {
-        let o = w.get(id)?;
-        Some((id, o, super::docking::hangar(&w.shapes[o.class.0 as usize])?))
-    });
-    let Some((id, o, (at, out))) = home else {
+    let open =
+        |id: &ShipId| w.get(*id).is_some_and(|o| super::docking::hangar(&w.shapes[o.class.0 as usize]).is_some());
+    let Some(id) = ports.iter().copied().find(open) else {
         st.docking = None;
         return retreat(w, me, true);
     };
+    board(w, me, st, id, p.speed)
+}
+
+/// Flies `me` into the hangar of `id`, at up to `speed` of its top speed.
+fn board(w: &World, me: ShipId, st: &mut AiState, id: ShipId, speed: f32) -> Controls {
+    let ship = w.get(me).expect("think only visits live ships");
+    let hangar = w.get(id).and_then(|o| Some((o, super::docking::hangar(&w.shapes[o.class.0 as usize])?)));
+    let Some((o, (at, out))) = hangar else { return retreat(w, me, true) };
     let (mouth, out) = (o.position + o.rotation * at, o.rotation * out);
     let mine = w.shapes[ship.class.0 as usize].radius;
     let from = ship.position - mouth;
@@ -2175,10 +2193,42 @@ fn go_home(w: &World, me: ShipId, st: &mut AiState, p: &Params) -> Controls {
     st.housed = lined_up && from.length() < mine + 30.0;
     let top = top_speed(w, ship);
     let to = aim - ship.position;
-    let want = (o.velocity + to.clamp_length_max((to.length() * 0.4).clamp(15.0, (top * p.speed).max(15.0))))
+    let want = (o.velocity + to.clamp_length_max((to.length() * 0.4).clamp(15.0, (top * speed).max(15.0))))
         .clamp_length_max(top);
     let (pitch, yaw, roll, facing) = steer_towards(ship, ship.position + want * 100.0);
     Controls { pitch, yaw, roll, hold_speed: Some(want.length() * facing.max(0.0)), ..Default::default() }
+}
+
+/// Flying home for good (`flight.disabled.flees_after`): to the hangar of a friend, if one is
+/// nearer than the nearest jump point, or else out by that.
+fn flee(w: &World, me: ShipId, st: &mut AiState) -> Controls {
+    let ship = w.get(me).expect("think only visits live ships");
+    let far = |at: Vec3| at.distance(ship.position);
+    let berth = refuge(w, me);
+    let way = w.way_out(me, ship.position).map(far);
+    let engine = ship.efficiency(SystemKind::Hyperdrive) > 0.0;
+    match berth {
+        // (No jump point needed: it jumps from where it is, if it can.)
+        Some(host) if !engine || way.is_some_and(|d| far(w.ships[host.index as usize].position) < d) => {
+            board(w, me, st, host, 1.0)
+        }
+        _ => {
+            (st.docking, st.housed) = (None, false);
+            retreat(w, me, true)
+        }
+    }
+}
+
+/// The nearest ship of `me`'s side with a hangar that takes in craft.
+pub fn refuge(w: &World, me: ShipId) -> Option<ShipId> {
+    let ship = w.get(me)?;
+    let takes = |id: &ShipId| {
+        w.get(*id).is_some_and(|o| {
+            o.faction == ship.faction && !o.disabled && super::docking::hangar(&w.shapes[o.class.0 as usize]).is_some()
+        })
+    };
+    let far = |id: &ShipId| w.ships[id.index as usize].position.distance_squared(ship.position);
+    w.live_ids().into_iter().filter(|id| *id != me).filter(takes).min_by(|a, b| far(a).total_cmp(&far(b)))
 }
 
 /// Weaving flight around `centre`: hard, changing turns at full speed, so a pursuer's

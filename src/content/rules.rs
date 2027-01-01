@@ -438,6 +438,8 @@ pub struct ShipClass {
     pub hidden_guns: bool,
     /// Disabled, it blows itself up (`self_destruct: true`).
     pub self_destruct: bool,
+    /// Or only the so-many-th time it is disabled (`self_destruct_after: 3`); 0 = never.
+    pub self_destruct_after: u32,
     /// It leaves a battle from anywhere, not only from jump points (`free_jump: true`).
     pub free_jump: bool,
     /// A gun that charges for minutes and fires once (`superweapon:`).

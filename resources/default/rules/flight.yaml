@@ -35,15 +35,23 @@ flight:
   # it has to be stopped once more. When only disabled enemies are left they are beaten: those
   # that can be captured are.
   disabled:
-    recovers: [120s, 180s]
+    recovers: [4min, 6min]
     recovers_to: 60%
     beaten: yes
     # One that can neither fight nor get away any more (no gun and no missile left, or running
     # with a dead hyperdrive) gives up, and is as good as disabled.
     surrender: "{name} gives up!"
+    # Stopped twice, a pilot has had enough: under way again, it runs for the nearest jump point
+    # or a friend's hangar. (Stopped three times, a saucer blows itself up: its class says so.)
+    flees_after: 2
+    # Who brings them home after the battle: one for each grappler that is left, one for each
+    # craft with a tractor beam, and this many more. The most valuable go first.
+    recovery_team: 1
     effect: {texture: textures/disabled_arcs.png, color: [0.55, 0.85, 1.0], size: 1.08, repeat: 0.8}
   # Ordinary damage can break the engines too: that craft burns instead of sparking.
   breakdown:
+    # Its engines are wreckage: one in four blows up when somebody tries to tow it home.
+    explodes: 25%
     effect: {texture: textures/breakdown_fire.png, color: [1.0, 0.8, 0.6], size: 1.06, repeat: 0.7}
   # A hit throws the view about, fills the screens with static, makes the needles jump and lights
   # up the side it came from. A blow of 40 points is felt in full; the shields take most of it.

@@ -97,7 +97,8 @@ pub(super) fn hulls(src: &Source, scale: f32, errors: &mut Vec<String>) -> Vec<H
                     .unwrap_or_default(),
                 requires: src.cond(src.req_text(g, &TECH).as_deref(), &format!("hulls.{id}.requires"), errors),
                 mass: g.num("mass").unwrap_or(0.0),
-                transport: g.bool("transport").unwrap_or(false),
+                transport: g.bool("transport").unwrap_or(false) || g.bool("grappler").unwrap_or(false),
+                grappler: g.bool("grappler").unwrap_or(false),
                 range: g.num("range").unwrap_or(0.0).max(0.0) as u32,
                 endurance: hours(g, "endurance").unwrap_or(0.0).max(0.0),
             }

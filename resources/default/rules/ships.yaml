@@ -125,6 +125,7 @@ ships:
     engine_color: [1.0, 0.6, 0.2]
   # --- Umbral Dominion saucers and robots -----------------------------------------------
   scout_saucer:
+    self_destruct_after: 3
     hover: true                # in an atmosphere: hovers on its drive (no wings)
     lift: 0
     name: "@ship.scout_saucer.name"
@@ -158,6 +159,7 @@ ships:
     personalities: {saucer_scout: 3, saucer_shy_scout: 2, saucer_bold: {per_level: [0, 1, 1, 2]}}
     engine_color: [0.5, 1.0, 0.3]
   raider_saucer:
+    self_destruct_after: 3     # its crew would rather not be stopped a third time
     crew_label: Raider
     hover: true                # in an atmosphere: hovers on its drive (no wings)
     lift: 0

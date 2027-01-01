@@ -44,6 +44,7 @@ mod jump;
 mod orders;
 mod passenger;
 pub mod plan;
+mod recovery;
 mod report;
 mod superweapon;
 pub use report::{GroupNow, WaveNow};
@@ -67,6 +68,8 @@ pub struct RoleRun {
     pub inspecting: Option<(ShipId, f64)>,
     /// The modules its members came with, in order: `(member, module)`.
     pub mounts: Vec<(ShipId, ShipId)>,
+    /// Enemies among them that were towed away or fled for good: as good as destroyed.
+    pub beaten_off: u32,
     /// Their modules an enemy has carried off.
     pub taken: u32,
     /// Members in enemy hands (`boarding:`), and those won back.
@@ -171,6 +174,8 @@ pub struct MissionRun {
     pub secured: bool,
     /// The player gives the battle up although it goes on ([`MissionRun::leave`]).
     leaving: bool,
+    /// The enemy craft the player's side has towed out of the battle.
+    pub taken: Vec<ShipId>,
     /// While a win is looked for: disabled enemies count as destroyed (`helpless.rs`).
     beaten: bool,
     /// Somebody aboard one of the craft (`passenger:`).
@@ -222,7 +227,8 @@ impl Context for BattleCx<'_> {
         // Helpless with nobody left to help it, a craft is as good as shot down.
         let beaten = |m: &ShipId| self.run.beaten && self.run.helpless(w, *m);
         let alive = |r: &RoleRun| r.members.iter().filter(|m| w.get(**m).is_some() && !beaten(m)).count();
-        let destroyed = |r: &RoleRun| r.destroyed as usize + r.members.iter().filter(|m| beaten(m)).count();
+        let destroyed =
+            |r: &RoleRun| (r.destroyed + r.beaten_off) as usize + r.members.iter().filter(|m| beaten(m)).count();
         let player = w.get(self.run.player);
         let n = Value::Num;
         let b = Value::Bool;
@@ -599,6 +605,7 @@ impl MissionRun {
             jumped: false,
             secured: false,
             leaving: false,
+            taken: Vec::new(),
             beaten: false,
             passenger: Default::default(),
             boarding: Default::default(),
@@ -840,6 +847,10 @@ impl MissionRun {
                     Some(at) => return *at,
                     None => 0, // (after `jump:` into another place the mission's own are gone)
                 },
+                JumpWay::Entry => {
+                    let far = |k: &usize| w.jump_points[*k].at.distance_squared(self.def.player_position);
+                    (0..w.jump_points.len()).min_by(|a, b| far(a).total_cmp(&far(b))).unwrap_or(0)
+                }
                 JumpWay::Nearest => {
                     let far = |k: &usize| w.jump_points[*k].at.distance_squared(near);
                     (0..w.jump_points.len()).min_by(|a, b| far(a).total_cmp(&far(b))).unwrap_or(0)
@@ -1066,12 +1077,14 @@ impl MissionRun {
                 port.map(|(by, _, out)| (by, w.get(by).map_or(Vec3::ZERO, |h| h.velocity) + out * LAUNCH_SPEED));
             if let Some(s) = w.get_mut(id) {
                 s.stays_disabled = role.stays_disabled;
+                s.stands = role.stands;
                 if let Some((by, velocity)) = launch {
                     s.velocity = velocity;
                     s.hold = Some(crate::sim::docking::Hold::launched(by));
                 }
                 if let Pilot::Ai(a) = &mut s.pilot {
                     a.port = role.home;
+                    a.fetcher = role.grappler;
                 }
             }
             let on_it = |m: &ShipId| w.get(*m).is_some_and(|s| s.mount.is_some_and(|(hub, _, _)| hub == id));
@@ -1212,7 +1225,11 @@ impl MissionRun {
                     self.mines.push(class.id.clone());
                 }
             }
-            if let SimEvent::Captured { prize, .. } = e {
+            if let SimEvent::Captured { captor, prize } = e {
+                let ours = w.ships[captor.index as usize].faction == me;
+                if ours && w.rules.hostile(me, w.ships[prize.index as usize].faction) {
+                    self.taken.push(*prize);
+                }
                 if let Some(r) = self.roles.iter_mut().find(|r| r.members.contains(prize)) {
                     r.captured += 1;
                 }
@@ -1225,7 +1242,8 @@ impl MissionRun {
         let mut destroyed_classes = Vec::new();
         let mut lost_classes = Vec::new();
         for r in &mut self.roles {
-            let (mut destroyed, mut departed) = (0u32, 0u32);
+            let (mut destroyed, mut departed, mut beaten_off) = (0u32, 0u32, 0u32);
+            let rule = w.rules.flight.disabled.as_ref().is_some_and(|d| d.beaten);
             for m in &r.members {
                 let s = &w.ships[m.index as usize];
                 let gone = w.get(*m).is_none();
@@ -1234,6 +1252,8 @@ impl MissionRun {
                 }
                 if w.same_slot(*m) && s.departed {
                     departed += 1;
+                    let for_good = s.fleeing || self.taken.contains(m);
+                    beaten_off += u32::from(rule && for_good && w.rules.hostile(me, s.faction));
                 } else {
                     destroyed += 1;
                     if r.stolen.contains(m) {
@@ -1249,6 +1269,7 @@ impl MissionRun {
                 }
             }
             r.destroyed = destroyed;
+            r.beaten_off = beaten_off;
             r.retreated = departed.saturating_sub(r.captured);
         }
         (self.kills, self.losses) = (kills, losses);
@@ -1282,6 +1303,8 @@ impl MissionRun {
         self.board(w, &mut lines);
         self.note_docked(w);
         self.turn_coats(w);
+        self.stand_or_run(w);
+        self.send_grapplers(w);
         // 2. Arrivals, waves, chatter and optional objectives.
         self.second_part(w, &mut lines);
         let check = MissionRun::holds;

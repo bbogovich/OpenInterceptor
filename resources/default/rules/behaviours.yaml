@@ -231,6 +231,12 @@ behaviours:
       work: {do: tow, range: 16km, escape: 3km, speed: 48%}   # slow enough to be caught
     skill: {aim: 0.3, reaction: 1s}
 
+  # The Guard's own grappler: the battle tells it what to fetch.
+  guard_tug:
+    states:
+      work: {do: tow, range: 30km, escape: 2km, speed: 100%}
+    skill: {aim: 0.3, reaction: 1s}
+
   # A frigate hunting somebody: after them, but out of the way of their escort. Its guns are its
   # turrets, which aim for themselves.
   frigate_hunt:

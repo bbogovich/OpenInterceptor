@@ -157,6 +157,7 @@ impl FlightSession {
                 wear: super::squadron::wear(&self.world, self.player),
                 condition: self.condition(),
                 squadron: self.squadron_report(),
+                grapplers: self.grapplers_report(),
                 ..Default::default()
             });
             return Some(Next::Strategy);
@@ -204,7 +205,10 @@ impl FlightSession {
             let mut actions = d.campaign.clone();
             // Those left helpless with nobody to fight for them are fetched after the battle.
             let left = self.mission.as_ref().map(|m| m.prizes(&self.world)).unwrap_or_default();
-            let taken = self.captured_ids.iter().chain(&left);
+            // (What the wingmen and the grapplers took out is ours as well.)
+            let ours = self.mission.as_ref().map(|m| m.taken.clone()).unwrap_or_default();
+            let ours = ours.into_iter().filter(|m| !self.captured_ids.contains(m)).collect::<Vec<_>>();
+            let taken = self.captured_ids.iter().chain(&ours).chain(&left);
             let captures: Vec<_> = taken.map(|m| super::squadron::captured(&self.world, *m)).collect();
             actions.extend(captures.iter().map(|c| format!("captured({})", c.class)));
             // And each enemy destroyed, by class (salvage and research triggers).
@@ -235,6 +239,7 @@ impl FlightSession {
                 wear: super::squadron::wear(&self.world, self.player),
                 condition: self.condition().filter(|_| !d.player_lost),
                 squadron: self.squadron_report(),
+                grapplers: self.grapplers_report(),
                 ships: d.ships.clone(),
                 prisoners: d.prisoners,
                 captures,

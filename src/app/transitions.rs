@@ -321,9 +321,10 @@ fn prepare_battle(
     stances: &[(String, bool)],
     carry: CampaignCarry,
 ) {
-    let CampaignCarry { pilot, month, condition, fits, squadron, .. } = carry;
+    let CampaignCarry { pilot, month, condition, fits, squadron, grapplers, .. } = carry;
     f.campaign_battle = true;
     f.bring_squadron(squadron);
+    f.grapplers = grapplers.iter().map(|t| t.craft).collect();
     f.apply_loadout(loadout);
     f.take_stances(stances);
     f.world.campaign_month(month);

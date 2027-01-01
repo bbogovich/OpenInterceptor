@@ -140,6 +140,8 @@ pub struct CampaignCarry {
     pub escorts: Vec<crate::content::mission::ShipInBattle>,
     /// The other craft of the squadron, which fly as the player's wingmen.
     pub squadron: Vec<flight::Mate>,
+    /// The grapplers that come along.
+    pub grapplers: Vec<flight::Tug>,
     /// The seed the briefing settled the mission's numbers with ([`crate::content::mission::MissionDef::settled`]);
     /// `None`: the battle throws its own dice.
     pub roll: Option<u64>,

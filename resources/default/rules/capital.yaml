@@ -241,6 +241,32 @@ ships:
     lock_speed: 600
     behaviour: rescue_pilot
     engine_color: [1.0, 0.7, 0.3]
+  # Comes in when an enemy drifts helpless, and tows it out of the battle.
+  guard_grappler:
+    name: "@ship.guard_grappler.name"
+    description: "@ship.guard_grappler.desc"
+    model_set: guard_grappler
+    hover: true                # in an atmosphere: comes down on its jets
+    lift: 0
+    faction: guard
+    kind: freighter
+    mass: 26000
+    playable: false
+    hit_points: 1400
+    shields: 900
+    armor: 500
+    max_speed: 420
+    acceleration: 90
+    roll_rate: 70
+    pitch_rate: 45
+    yaw_rate: 45
+    angular_damp: 4
+    lock_speed: 600
+    energy: 900
+    energy_recharge: 60
+    systems+: [tractor]
+    behaviour: guard_tug
+    engine_color: [1.0, 0.7, 0.3]
   # A stolen hauler full of Black Comet cut-throats.
   comet_boarder:
     name: "@ship.comet_boarder.name"

@@ -303,6 +303,7 @@ fn ship_class(
         glide: g.bool("glide").unwrap_or(false),
         hidden_guns: g.bool("hidden_guns").unwrap_or(false),
         self_destruct: g.bool("self_destruct").unwrap_or(false),
+        self_destruct_after: g.num("self_destruct_after").map_or(0, |n| n.max(0.0) as u32),
         free_jump: g.bool("free_jump").unwrap_or(false),
         superweapon: match g.node("superweapon") {
             None => None,

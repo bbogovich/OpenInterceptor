@@ -121,6 +121,8 @@ pub fn mission_of(
     let m = m.with_ships(attacked, &carry.escorts, None)?;
     let mates: Vec<(String, String)> = carry.squadron.iter().map(|m| (m.class.clone(), m.name.clone())).collect();
     let m = m.with_squadron(&mates, rules.flight.squadron_spacing);
+    let tugs: Vec<_> = carry.grapplers.iter().map(|t| (t.class.clone(), t.name.clone(), t.hull)).collect();
+    let m = m.with_grapplers(&tugs);
     let mut m = match &carry.help {
         Some(help) => m.with_help(help),
         None => m,

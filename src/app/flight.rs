@@ -28,7 +28,7 @@ pub mod radio_menu;
 mod squadron;
 mod ticks;
 
-pub use squadron::{Mate, MateReport};
+pub use squadron::{Mate, MateReport, Tug};
 
 use super::view3d::Portrait;
 use super::{AppContext, Next};
@@ -573,6 +573,8 @@ pub struct FlightSession {
     captured: Vec<String>,
     /// Their class ids, reported to the campaign as `captured(<class>)`.
     captured_ids: Vec<ShipId>,
+    /// The campaign's grapplers in this battle, as craft, in the order of their roles.
+    pub grapplers: Vec<usize>,
     /// The cockpit's id (for saving its layout).
     cockpit_id: Option<String>,
     /// A 3D cockpit's instruments placed on its surface (drawn in perspective).
@@ -671,6 +673,12 @@ impl FlightSession {
     /// How the squadron's craft came through.
     fn squadron_report(&self) -> Vec<MateReport> {
         self.mission.as_ref().map_or(Vec::new(), |run| squadron::report(&self.world, run, &self.squadron))
+    }
+
+    /// How the grapplers came through: each craft, and the hull it has left.
+    fn grapplers_report(&self) -> Vec<(usize, Option<f32>)> {
+        let hulls = self.mission.as_ref().map_or(Vec::new(), |run| run.grapplers(&self.world));
+        self.grapplers.iter().copied().zip(hulls).collect()
     }
 
     /// Whether leaving through the pause menu now leaves the craft behind: a campaign battle
@@ -932,6 +940,7 @@ impl FlightSession {
             controls: None,
             captured: Vec::new(),
             captured_ids: Vec::new(),
+            grapplers: Vec::new(),
             cockpit_id,
             anchors,
             surfaces,

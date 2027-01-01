@@ -505,6 +505,14 @@ pub struct Ship {
     /// It has been disabled before, so it is wanted whole: wingmen stop it again rather than
     /// destroy it, until it fires at one of them (`flight.disabled`).
     pub wanted_whole: bool,
+    /// How often it has been disabled in this battle.
+    pub times_disabled: u32,
+    /// Its pilot has had enough and only wants to get away (`flight.disabled.flees_after`).
+    pub fleeing: bool,
+    /// Somebody has tried to fetch it with its engines broken, and it held (`try_wreck`).
+    pub tow_tried: bool,
+    /// Its mission says what it does to the end: it never flees of its own accord.
+    pub stands: bool,
     /// Its mission wants it left alone from now on: wingmen do not shoot at it or its modules
     /// of their own accord (a mission role's `spare:`).
     pub spared: bool,
@@ -1291,6 +1299,10 @@ impl World {
             shield_floor: 0.0,
             recovers_in: None,
             wanted_whole: false,
+            times_disabled: 0,
+            fleeing: false,
+            stands: false,
+            tow_tried: false,
             spared: false,
             pilot_health: None,
             mind: None,

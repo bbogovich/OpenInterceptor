@@ -723,7 +723,7 @@ screens:
       ships: {kind: list, source: launch, rect: [150, 104, 322, 130], font: body, style: compact, bar: [0.62, 0.20, 0.12], header: 14, title_font: body, columns: "ROCKET         ~ROCKETEER           ~STATE",
               up: {rect: [478, 118, 14, 14], images: [textures/ui_arrow_up.png, textures/ui_arrow_up_on.png]}, down: {rect: [478, 220, 14, 14], images: [textures/ui_arrow_down.png, textures/ui_arrow_down_on.png]}}
       chosen_title: {kind: text, text: "CHOSEN", rect: [150, 246, 60, 10], font: body}
-      chosen: {kind: value, value: chosen, rect: [200, 246, 60, 10], font: body}
+      chosen: {kind: value, value: chosen, rect: [200, 246, 88, 10], font: body}
       lead_title: {kind: text, text: "YOU FLY", rect: [290, 246, 60, 10], font: body}
       lead: {kind: value, value: you_fly, rect: [346, 246, 140, 10], font: body}
       launch: {kind: button, rect: [142, 268, 112, 22], images: {up: textures/ui_bar_up.png, hover: textures/ui_bar_hover.png, down: textures/ui_bar_on.png}, label: LAUNCH, font: body, action: mission(launch)}

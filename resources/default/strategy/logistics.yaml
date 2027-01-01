@@ -227,6 +227,7 @@ hulls:
   thunderbolt: {labour: 220000, components: {hull_plating: 16, rocket_motor: 3, ray_emitter: 3}}
   victory: {labour: 380000, components: {hull_plating: 24, rocket_motor: 4, ray_emitter: 4}}
   rescue_transport: {labour: 130000, components: {hull_plating: 10, rocket_motor: 2}}
+  guard_grappler: {labour: 120000, components: {hull_plating: 9, rocket_motor: 2, ray_emitter: 1}}
 
 # Station-only branches: researched at a research station on the right site, once their
 # start materials have been delivered.

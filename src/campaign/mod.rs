@@ -2521,9 +2521,10 @@ impl Campaign {
         self.in_reach(def, &squad, target)?;
         let straight = self.flies_straight(def, &squad);
         let mut sent = 0;
-        for &k in craft.iter().chain(&transport) {
-            // (The transport comes last, and does not go alone.)
-            let crewed = transport == Some(k) && sent > 0;
+        // (Transports and grapplers come last, and do not go alone.)
+        let (tugs, fighters): (Vec<usize>, Vec<usize>) = craft.iter().partition(|&&k| self.is_grappler(def, k));
+        for &k in fighters.iter().chain(&tugs).chain(&transport) {
+            let crewed = (transport == Some(k) || tugs.contains(&k)) && sent > 0;
             if self.craft.get(k).is_some_and(|c| c.away.is_none())
                 && !self.craft[k].adrift
                 && (crewed || self.pilots.iter().any(|p| p.craft == Some(k) && p.state == PilotState::Ready))
@@ -2580,7 +2581,7 @@ impl Campaign {
         let target = self.meeting_point(def, c);
         self.in_reach(def, &squad, target)?;
         let needs = self.is_prison(contact) || def.raids[c.raid].transport;
-        if needs && !squad.iter().any(|&j| self.is_transport(def, j)) {
+        if needs && !squad.iter().any(|&j| self.carries_people(def, j)) {
             return Err("this needs a transport: send one from its hangar".into());
         }
         for j in squad {
@@ -3180,7 +3181,7 @@ impl Campaign {
     }
 
     /// Every craft flying to `contact`, transports too.
-    fn sent_to(&self, contact: u32) -> Vec<usize> {
+    pub(super) fn sent_to(&self, contact: u32) -> Vec<usize> {
         (0..self.craft.len()).filter(|&k| matches!(self.craft[k].away, Some((id, _)) if id == contact)).collect()
     }
 

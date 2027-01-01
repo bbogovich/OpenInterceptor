@@ -106,7 +106,8 @@ goodies:
 
 # The most rockets one mission takes, how long their fuel lasts (they go only where it takes
 # them there and back), and how far their pilots see on the way or on patrol.
-launch: {max_craft: 4, endurance: 18h, round_trip: yes, empty_speed: 75%, sensors: 800}
+# (Up to three grapplers go along besides.)
+launch: {max_craft: 4, max_grapplers: 3, endurance: 18h, round_trip: yes, empty_speed: 75%, sensors: 800}
 
 # Raiders with a target do not stop for whoever comes to meet them. Now and then a squadron
 # catches them at the first meeting; otherwise they run for it a little faster than the rockets
