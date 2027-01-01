@@ -1852,7 +1852,11 @@ fn sight_clear(w: &World, me: ShipId, ship: &Ship, target: ShipId, dir: Vec3) ->
 /// Tugs: close on a disabled enemy, tractor it, then jump out with it.
 fn tow(w: &World, me: ShipId, st: &mut AiState, p: &Params) -> (Controls, Option<ShipId>) {
     let ship = w.get(me).expect("think only visits live ships");
-    if ship.towing.is_some() {
+    if let Some(load) = ship.towing {
+        if w.get(load).is_some_and(|o| o.tugs_needed > 0) && !super::systems::enough_tugs(w, load, ship.faction) {
+            // Too big for those who have hold of it so far: it holds on and waits for the others.
+            return (Controls { hold_speed: Some(0.0), ..Default::default() }, ship.towing);
+        }
         // Somebody is waiting for it (`goal: {take: …, to: …}`): there, and wait beside them.
         let home = st.goal.and_then(|g| Some(super::tactics::Goal { group: g.to?, ..g }));
         if let Some(home) = home.and_then(|g| super::tactics::objective(w, me, &g)).and_then(|h| w.get(h)) {
@@ -1927,7 +1931,11 @@ fn pull(w: &World, ship: &Ship, prize: ShipId) -> Controls {
     let dist = to.distance(ship.position);
     let (pitch, yaw, roll, _) = steer_towards(ship, to);
     let max = top_speed(w, ship);
-    let mut speed = (dist - reach * 0.4).max(0.0);
+    // (A ship as big as its beam is long is held from just outside its hull.)
+    let big = w.ships[prize.index as usize].tugs_needed > 0;
+    let radius = |s: &Ship| w.shapes[s.class.0 as usize].radius;
+    let near = if big { radius(&w.ships[prize.index as usize]) + radius(ship) + 40.0 } else { reach * 0.4 };
+    let mut speed = (dist - near).max(0.0);
     if w.rules.flight.collision.crash > 0.0 {
         // Ramming it would be the end of it: no faster than the engines can still stop (v² = 2·a·s,
         // with a third of them in hand), and on top of that as fast as it drifts away.
@@ -2282,7 +2290,8 @@ pub(super) fn retreat(w: &World, me: ShipId, jump: bool) -> Controls {
     if let Some(there) = jump.then(|| w.way_out(me, ship.position)).flatten() {
         let mut c = Controls { hold_speed: Some(top_speed(w, ship)), ..Default::default() };
         make_for(w, me, there, &mut c);
-        c.afterburner = !w.may_jump(me) && ship.energy > 0.2 * class.energy;
+        // (A capital ship that burns would only swing round its way out in wide circles.)
+        c.afterburner = !w.may_jump(me) && ship.energy > 0.2 * class.energy && ship.tugs_needed == 0;
         if ship.towing.is_some() {
             // Gently, or it swings wide round its load and never gets there.
             c.afterburner = false;
@@ -2298,7 +2307,7 @@ pub(super) fn retreat(w: &World, me: ShipId, jump: bool) -> Controls {
     };
     let (pitch, yaw, roll, _) = steer_towards(ship, away);
     let mut c = Controls { pitch, yaw, roll, hold_speed: Some(top_speed(w, ship)), ..Default::default() };
-    c.afterburner = ship.energy > 0.2 * class.energy;
+    c.afterburner = ship.energy > 0.2 * class.energy && ship.tugs_needed == 0;
     c.requests.hyperspace = jump && ship.hyperspace.is_none() && ship.efficiency(SystemKind::Hyperdrive) > 0.0;
     c
 }

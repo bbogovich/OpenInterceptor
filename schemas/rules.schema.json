@@ -1310,6 +1310,28 @@
               "stopped": {"description": "the message when a stolen one gives up; {name}: the ship", "type": "string"},
               "retaken": {"description": "the message when it is won back; {name}: the ship", "type": "string"}
             }},
+          "claim": {"description": "a big ship that drifts disabled, and the sides that race to dock with it and bring it home", "type": "object", "additionalProperties": false, "properties": {
+              "ship": {"description": "the role of the ship, one craft; it is disabled from the start", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+              "sides": {"description": "who wants it, by faction, the one it belongs to first; their roles need arrive: \"false\" and come in turn: rescue, shuttles, tugs", "type": "object", "additionalProperties": {"type": "object", "additionalProperties": false, "properties": {
+                    "rescue": {"description": "the role of a rescue ship: docking once it takes the ship over and repairs it", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+                    "shuttles": {"description": "the role of shuttles: the first to dock takes the ship over, the second repairs it", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+                    "tugs": {"description": "the role of tugs (do: tow), which drag the ship out if there are enough", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+                    "grapplers": {"description": "the grapplers the player has brought are tugs of this side too (no)", "type": "boolean"},
+                    "first": {"description": "how long after the start its first craft come (the first: below)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h|d)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h|d)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+                    "taken": {"description": "the message when the ship becomes theirs; {name}: the ship", "type": "string"},
+                    "repaired": {"description": "the message when they have its engines running; {name}: the ship", "type": "string"}
+                  }}},
+              "tugs": {"description": "how many tugs it takes to move the ship (2)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+              "tugs_for": {"description": "the same for certain classes: {dominion_carrier: 3}", "type": "object", "additionalProperties": {"anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}},
+              "first": {"description": "how long after the start the first recovery craft come (30s)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h|d)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h|d)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+              "next": {"description": "how long after one kind is lost the next comes (15s)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h|d)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h|d)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+              "repair": {"description": "the share of their hit points its engines get back (60%)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+              "flees": {"description": "the behaviour that flies the repaired ship out of the battle", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+              "leaves": {"description": "the behaviour that takes the recovery craft home when the race is over", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+              "fuse": {"description": "from the moment its owners give it up until it blows itself up (60s)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h|d)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h|d)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+              "pods": {"description": "the role of its escape pods, launched at that moment", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+              "abandoned": {"description": "the message when they give it up; {name}: the ship", "type": "string"}
+            }},
           "hostile": {"description": "pairs of factions that are enemies in this battle, whatever they are elsewhere: [[dominion, raiders]]", "type": "array", "items": {"type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}}},
           "friendly": {"description": "pairs of factions that leave each other alone in this battle: [[guard, raiders]]", "type": "array", "items": {"type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}}},
           "waves": {"description": "reinforcements", "type": "array", "items": {"type": "object", "additionalProperties": false, "properties": {
@@ -1681,6 +1703,28 @@
                       "taken": {"description": "the message when a ship is taken over; {name}: the ship", "type": "string"},
                       "stopped": {"description": "the message when a stolen one gives up; {name}: the ship", "type": "string"},
                       "retaken": {"description": "the message when it is won back; {name}: the ship", "type": "string"}
+                    }},
+                  "claim": {"description": "a big ship that drifts disabled, and the sides that race to dock with it and bring it home", "type": "object", "additionalProperties": false, "properties": {
+                      "ship": {"description": "the role of the ship, one craft; it is disabled from the start", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+                      "sides": {"description": "who wants it, by faction, the one it belongs to first; their roles need arrive: \"false\" and come in turn: rescue, shuttles, tugs", "type": "object", "additionalProperties": {"type": "object", "additionalProperties": false, "properties": {
+                            "rescue": {"description": "the role of a rescue ship: docking once it takes the ship over and repairs it", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+                            "shuttles": {"description": "the role of shuttles: the first to dock takes the ship over, the second repairs it", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+                            "tugs": {"description": "the role of tugs (do: tow), which drag the ship out if there are enough", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+                            "grapplers": {"description": "the grapplers the player has brought are tugs of this side too (no)", "type": "boolean"},
+                            "first": {"description": "how long after the start its first craft come (the first: below)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h|d)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h|d)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+                            "taken": {"description": "the message when the ship becomes theirs; {name}: the ship", "type": "string"},
+                            "repaired": {"description": "the message when they have its engines running; {name}: the ship", "type": "string"}
+                          }}},
+                      "tugs": {"description": "how many tugs it takes to move the ship (2)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+                      "tugs_for": {"description": "the same for certain classes: {dominion_carrier: 3}", "type": "object", "additionalProperties": {"anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}},
+                      "first": {"description": "how long after the start the first recovery craft come (30s)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h|d)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h|d)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+                      "next": {"description": "how long after one kind is lost the next comes (15s)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h|d)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h|d)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+                      "repair": {"description": "the share of their hit points its engines get back (60%)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+                      "flees": {"description": "the behaviour that flies the repaired ship out of the battle", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+                      "leaves": {"description": "the behaviour that takes the recovery craft home when the race is over", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+                      "fuse": {"description": "from the moment its owners give it up until it blows itself up (60s)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h|d)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h|d)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+                      "pods": {"description": "the role of its escape pods, launched at that moment", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+                      "abandoned": {"description": "the message when they give it up; {name}: the ship", "type": "string"}
                     }},
                   "hostile": {"description": "pairs of factions that are enemies in this battle, whatever they are elsewhere: [[dominion, raiders]]", "type": "array", "items": {"type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}}},
                   "friendly": {"description": "pairs of factions that leave each other alone in this battle: [[guard, raiders]]", "type": "array", "items": {"type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}}},
@@ -3697,6 +3741,8 @@
               "mission": {"description": "the mission flown when it is attacked (the raid's own)", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
               "safe": {"description": "raids never go for it (no)", "type": "boolean"},
               "upkeep": {"description": "money a month", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+              "faction": {"description": "whose colours it flies in battle (its ship class's own)", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+              "as_built": {"description": "it fights with its ship class's own guns, not with modules built at a base (no)", "type": "boolean"},
               "names": {"description": "names for new ships, in order", "type": "array", "items": {"type": "string"}}
             }},
           "inherit": {"type": "string", "description": "copy another definition of this kind first, or original:<file>/<section>"},
@@ -3895,6 +3941,24 @@
         "missile_use": {"description": "how many of their usual missiles wingmen fire there (100%)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
         "title": {"description": "the prompt's title", "type": "string"},
         "text": {"description": "the prompt; {craft}, {enemy} and {place} are filled in", "type": "string"}
+      }},
+    "hulks": {"description": "capital ships whose engines are shot out stay on the map, and whoever brings a crew first has them", "type": "object", "additionalProperties": false, "properties": {
+        "classes": {"description": "the enemy's ships that can be won, by ship class", "type": "object", "additionalProperties": {"type": "object", "additionalProperties": false, "properties": {
+              "raid": {"description": "the raid whose contact she is: its mission is the race for her (claim:), its stays: how long she lies there", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+              "rivals": {"description": "the mission when the rival wants her too", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+              "helped": {"description": "the mission when the rival comes as a friend", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+              "joins": {"description": "the base type (with capital:) she becomes once she is won; none: nobody can use her", "type": "string", "pattern": "^[a-z0-9_.-]+$"}
+            }}},
+        "own": {"description": "the player's own capital ships", "type": "object", "additionalProperties": false, "properties": {
+            "raid": {"description": "the raid whose contact she is: its mission is the race for her (claim:), its stays: how long she lies there", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+            "rivals": {"description": "the mission when the rival wants her too", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+            "helped": {"description": "the mission when the rival comes as a friend", "type": "string", "pattern": "^[a-z0-9_.-]+$"}
+          }},
+        "rival": {"description": "a third faction that may come too", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+        "friend": {"description": "the standing with it from which it comes to help (60)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+        "chance": {"description": "the chance that it comes for her itself when it is no friend (0%)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+        "text": {"description": "what the map says of her; {ship}, {hull} and {days} are filled in", "type": "string"},
+        "own_text": {"description": "the same for one of the player's own", "type": "string"}
       }},
     "veiled": {"description": "a faction that is a secret when the campaign begins", "type": "object", "additionalProperties": false, "properties": {
         "faction": {"description": "who has not been seen yet: none of its raids fly", "type": "string", "pattern": "^[a-z0-9_.-]+$"},

@@ -119,6 +119,10 @@ pub fn mission_of(
     // (A battle over a base that is not about the base itself has no place for it.)
     let attacked = carry.attacked.as_ref().filter(|s| m.takes_ship(rules, &s.class));
     let m = m.with_ships(attacked, &carry.escorts, None)?;
+    let m = match &carry.hulk {
+        Some(h) => m.with_hulk(carry.attacked.is_none().then_some(h.hull), h.rescue),
+        None => m,
+    };
     let mates: Vec<(String, String)> = carry.squadron.iter().map(|m| (m.class.clone(), m.name.clone())).collect();
     let m = m.with_squadron(&mates, rules.flight.squadron_spacing);
     let tugs: Vec<_> = carry.grapplers.iter().map(|t| (t.class.clone(), t.name.clone(), t.hull)).collect();
@@ -442,6 +446,7 @@ impl StrategyScreen {
         let names = [
             ("system", system.map(|s| c.systems[s].name.clone())),
             ("base", base.map(|b| b.name.clone())),
+            ("ship", base.filter(|b| b.ship.is_some()).map(|b| b.name.clone())),
             ("raid", contact.map(|x| def.raids[x.raid].name.clone())),
             ("corporation", owner),
         ];

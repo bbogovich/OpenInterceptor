@@ -1039,6 +1039,11 @@ fn mission_fields() -> Vec<Field> {
             "ships that enemy craft take over by docking with them, and how they are won back",
         ),
         f(
+            "claim",
+            Ty::Struct(super::mission::ClaimDef::schema()),
+            "a big ship that drifts disabled, and the sides that race to dock with it and bring it home",
+        ),
+        f(
             "hostile",
             Ty::List(Box::new(names())),
             "pairs of factions that are enemies in this battle, whatever they are elsewhere: [[dominion, raiders]]",

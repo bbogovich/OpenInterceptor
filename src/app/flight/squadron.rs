@@ -182,6 +182,21 @@ pub fn foes(w: &World, player: ShipId) -> Vec<String> {
     ids.into_iter().map(str::to_string).collect()
 }
 
+/// The enemy's capital ships that are helpless at the end of the battle: class, and the hull they
+/// have left.
+pub fn adrift(w: &World, player: ShipId) -> Vec<(String, f32)> {
+    let Some(me) = w.ships.get(player.index as usize).map(|s| s.faction) else { return Vec::new() };
+    let lies = |s: &&crate::sim::Ship| {
+        let big = w.rules.ship(s.class).kind == crate::content::rules::ShipKind::Capital;
+        big && s.alive && s.disabled && s.mount.is_none() && w.rules.hostile(me, s.faction)
+    };
+    let of = |s: &crate::sim::Ship| {
+        let class = w.rules.ship(s.class);
+        (class.id.clone(), (s.hull / class.hull.max(1.0)).clamp(0.0, 1.0))
+    };
+    w.ships.iter().filter(lies).map(of).collect()
+}
+
 /// The ship that mate `k` flies.
 fn ship_of(run: &MissionRun, k: usize) -> Option<ShipId> {
     let name = squadron_role(k);

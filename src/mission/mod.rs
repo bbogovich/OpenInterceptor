@@ -37,6 +37,7 @@ use std::sync::Arc;
 
 mod after;
 mod boarding;
+mod claim;
 mod gates;
 mod helpless;
 mod inspect;
@@ -47,6 +48,7 @@ pub mod plan;
 mod recovery;
 mod report;
 mod superweapon;
+pub use claim::{ClaimEnd, ClaimReport};
 pub use report::{GroupNow, WaveNow};
 
 /// One role during the battle.
@@ -86,6 +88,8 @@ pub struct ShipReport {
     /// Destroyed (or carried off).
     pub lost: bool,
     pub hull: f32,
+    /// It was left without engines.
+    pub disabled: bool,
     /// The modules shot off, as indices into `Base::modules`.
     pub wrecked: Vec<usize>,
 }
@@ -109,6 +113,8 @@ pub struct Debrief {
     pub ward: Option<f32>,
     /// People the enemy carried off, in containers of that role (`prisoners: true`).
     pub prisoners: u32,
+    /// How the race for a disabled ship stands (`claim:`).
+    pub claim: Option<ClaimReport>,
     /// How the campaign's capital ships came through.
     pub ships: Vec<ShipReport>,
     /// Enemy craft destroyed, the player's side's craft lost, seconds.
@@ -182,6 +188,8 @@ pub struct MissionRun {
     pub passenger: passenger::Passenger,
     /// Ships taken over by boarders (`boarding:`).
     boarding: boarding::Boarding,
+    /// The race for a disabled ship (`claim:`).
+    claim: claim::Claim,
     /// Set when the battle ends.
     pub debrief: Option<Debrief>,
     /// Who says the lines the last [`MissionRun::update`] returned, for those of the mission's
@@ -343,6 +351,11 @@ impl Context for BattleCx<'_> {
                 (r.members.len() - r.members.iter().filter(sound).count()) as f32
             })),
             id::FIRED => b(role(args[0]).is_some_and(|r| superweapon::fired(w, r))),
+            id::SALVAGED | id::CARRIED_OFF => {
+                let ours = self.run.hulk_away(w).filter(|_| self.run.is_claimed(args[0] as usize));
+                b(ours == Some(q == id::SALVAGED))
+            }
+            id::ABANDONED => b(self.run.is_claimed(args[0] as usize) && self.run.hulk_abandoned()),
             id::TIME_TO_FIRE => n(role(args[0]).map_or(superweapon::NEVER, |r| superweapon::time_to_fire(w, r))),
             id::STOLEN => n(role(args[0]).map_or(0.0, |r| r.stolen.len() as f32)),
             id::STRANDED => n(role(args[0]).map_or(0.0, |r| r.stranded(w).len() as f32)),
@@ -455,11 +468,17 @@ impl MissionRun {
         let one = |(def, run): (&RoleDef, &RoleRun)| {
             let ((base, modules), id) = (def.ship.as_ref()?, *run.members.first()?);
             let s = &w.ships[id.index as usize];
-            let here = w.same_slot(id) && (s.alive || s.departed) && run.captured == 0;
+            // (One that was raced for is ours or not by how the race ended, whoever towed it.)
+            let raced = self.claim_report(w).filter(|_| self.hulk() == Some(id)).map(|r| r.end);
+            let here = match raced {
+                Some(end) => matches!(end, ClaimEnd::Ours | ClaimEnd::Adrift),
+                None => w.same_slot(id) && (s.alive || s.departed) && run.captured == 0,
+            };
             Some(ShipReport {
                 base: *base,
                 lost: !here,
                 hull: if here { s.hull / w.rules.ship(s.class).hull.max(1.0) } else { 0.0 },
+                disabled: here && raced.is_none() && s.alive && s.disabled,
                 wrecked: lost_modules(w, run).into_iter().filter_map(|k| modules.get(k).copied()).collect(),
             })
         };
@@ -532,6 +551,7 @@ impl MissionRun {
                 run.spawn_role(&mut w, i, None, None)?;
             }
         }
+        run.lay_hulk(&mut w);
         run.jump_points(&mut w);
         run.place_objects(&mut w)?;
         // Hazards last, so the asteroids and mines keep clear of every craft placed.
@@ -609,6 +629,7 @@ impl MissionRun {
             beaten: false,
             passenger: Default::default(),
             boarding: Default::default(),
+            claim: Default::default(),
             debrief: None,
             voices: Vec::new(),
         };
@@ -656,6 +677,7 @@ impl MissionRun {
             w.groups.resize(run.passenger_groups().1 + 2, Vec::new());
         }
         run.prepare_boarding(&mut w);
+        run.prepare_claim(&mut w);
         let goals = def.roles.iter().flat_map(|r| r.goal.iter().chain(r.change.iter().filter_map(|c| c.goal.as_ref())));
         if goals.flat_map(|g| &g.names).any(|n| n == crate::content::mission::PLAYER) {
             // After the groups with fixed places: the roles', the passenger's and the boarders'.
@@ -1227,7 +1249,9 @@ impl MissionRun {
             }
             if let SimEvent::Captured { captor, prize } = e {
                 let ours = w.ships[captor.index as usize].faction == me;
-                if ours && w.rules.hostile(me, w.ships[prize.index as usize].faction) {
+                // (A ship that was raced for goes home as a ship, not as a prize.)
+                let raced = self.def.claim.is_some() && self.hulk() == Some(*prize);
+                if ours && !raced && w.rules.hostile(me, w.ships[prize.index as usize].faction) {
                     self.taken.push(*prize);
                 }
                 if let Some(r) = self.roles.iter_mut().find(|r| r.members.contains(prize)) {
@@ -1241,7 +1265,8 @@ impl MissionRun {
         let (mut kills, mut losses) = (0, 0);
         let mut destroyed_classes = Vec::new();
         let mut lost_classes = Vec::new();
-        for r in &mut self.roles {
+        let pods = self.def.claim.as_ref().and_then(|c| c.pods);
+        for (i, r) in self.roles.iter_mut().enumerate() {
             let (mut destroyed, mut departed, mut beaten_off) = (0u32, 0u32, 0u32);
             let rule = w.rules.flight.disabled.as_ref().is_some_and(|d| d.beaten);
             for m in &r.members {
@@ -1258,6 +1283,9 @@ impl MissionRun {
                     destroyed += 1;
                     if r.stolen.contains(m) {
                         continue; // ours, whoever flew it: no kill
+                    }
+                    if pods == Some(i) {
+                        continue; // nobody is proud of that
                     }
                     if w.rules.hostile(me, s.faction) {
                         kills += 1;
@@ -1301,10 +1329,12 @@ impl MissionRun {
         self.deliver(w);
         self.carry_passenger(w, &mut lines);
         self.board(w, &mut lines);
+        self.race(w, &mut lines);
         self.note_docked(w);
         self.turn_coats(w);
         self.stand_or_run(w);
         self.send_grapplers(w);
+        self.hold_pods(w);
         // 2. Arrivals, waves, chatter and optional objectives.
         self.second_part(w, &mut lines);
         let check = MissionRun::holds;
@@ -1514,6 +1544,7 @@ impl MissionRun {
                 cargo,
                 ward: self.ward_hull(w),
                 prisoners,
+                claim: self.claim_report(w),
                 ships: self.ship_reports(w),
                 result,
                 text,

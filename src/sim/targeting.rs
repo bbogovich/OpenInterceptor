@@ -112,6 +112,11 @@ fn fair_game(w: &World, me: FactionId, s: &super::Ship) -> bool {
     if s.scenery {
         return false;
     }
+    // A disabled ship that several sides want to drag home is no use to anybody in pieces.
+    let wanted = |s: &super::Ship| s.tugs_needed > 0 && s.disabled;
+    if wanted(s) || s.mount.and_then(|(hub, _, _)| w.get(hub)).is_some_and(wanted) {
+        return false;
+    }
     w.rules.hostile(me, s.faction) && s.protected_by != Some(me)
 }
 

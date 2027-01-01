@@ -38,6 +38,10 @@ pub struct CapitalDef {
     pub safe: bool,
     /// Money a month.
     pub upkeep: f32,
+    /// Whose colours it flies in battle (none: its ship class's own), and whether it fights with the
+    /// modules its class has rather than with those of the campaign: a ship taken from the enemy.
+    pub faction: Option<String>,
+    pub as_built: bool,
     /// Names given to new ships, in order; then the type's name and a number.
     pub names: Vec<String>,
 }
@@ -61,6 +65,8 @@ impl CapitalDef {
             mission: c.str("mission").map(str::to_string),
             safe: c.bool("safe").unwrap_or(false),
             upkeep: c.num("upkeep").unwrap_or(0.0),
+            faction: c.str("faction").map(str::to_string),
+            as_built: c.bool("as_built").unwrap_or(false),
             names: c.list("names"),
         })
     }
@@ -87,6 +93,8 @@ impl CapitalDef {
             f("mission", Ty::Name, "the mission flown when it is attacked (the raid's own)"),
             f("safe", Ty::Bool, "raids never go for it (no)"),
             f("upkeep", Ty::Num, "money a month"),
+            f("faction", Ty::Name, "whose colours it flies in battle (its ship class's own)"),
+            f("as_built", Ty::Bool, "it fights with its ship class's own guns, not with modules built at a base (no)"),
             f("names", Ty::List(Box::new(Ty::Text)), "names for new ships, in order"),
         ]
     }

@@ -1763,6 +1763,34 @@ def guard_grappler():
     return m
 
 
+def escape_pod(name, palette, body, trim, dark, glass):
+    """An escape pod, ~7 m: a riveted ball of a cabin with a round window, a heat shield behind
+    it, four stub nozzles and a hoop on top for somebody to catch hold of."""
+    m = Model(name, palette, FIGHTER)
+    prof = ogive(-3.4, -1.2, 1.7, 5, body) + [(-0.9, 1.85, trim), (-0.4, 1.85, trim), (-0.4, 1.7, "hull"),
+                                            (1.4, 1.7, "hull"), (1.9, 2.1, "chrome"), (2.4, 1.9, dark)]
+    m.add(lathe("body", prof, "hull", 16, uv=(0, 1, 0, 1), uv_mode="around", u_repeat=2))
+    m.add(ellipsoid("window", (0, 0.9, -2.0), (0.8, 0.6, 0.9), glass))
+    m.add(torus("hoop", 0.7, 0.12, "chrome", 12, 5).transformed(IDENTITY, (0, 2.3, 0.2)))
+    for a in (45, 135, 225, 315):
+        r = math.radians(a)
+        at = (math.sin(r) * 1.1, math.cos(r) * 1.1, 0)
+        m.add(bell(f"nozzle{a}", 2.3, 0.9, 0.25, 0.5, 8, "chrome", "dark", "exhaust").transformed(IDENTITY, at))
+    return m
+
+
+def guard_escape_pod():
+    return escape_pod("guard_escape_pod", GUARD, "cream", "red", "dark", "glass")
+
+
+def dominion_escape_pod():
+    return escape_pod("dominion_escape_pod", dict(DOMINION, exhaust=(GLOW_GREEN, None)), "violet", "black", "black", "dome")
+
+
+def raider_escape_pod():
+    return escape_pod("raider_escape_pod", RAIDER, "black", "flame", "dark", "glass")
+
+
 def dominion_prison_ship():
     """Dominion prison ship, ~85 m: a dreadnought's hull with its guns taken out, cell
     blocks around the crown and four mounts for turret pods."""
@@ -2765,6 +2793,8 @@ SHIPS = [
     (senate_scout, 3), (senate_heavy, 4),
     # The Guard's tug for disabled enemies.
     (guard_grappler, 3),
+    # What the crew of a lost capital ship leaves in, in each side's colours.
+    (guard_escape_pod, 2), (dominion_escape_pod, 2), (raider_escape_pod, 2),
 ]
 
 

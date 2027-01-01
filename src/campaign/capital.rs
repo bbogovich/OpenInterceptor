@@ -156,7 +156,7 @@ impl Campaign {
     }
 
     /// Puts a new ship of a type at a system, in commission from `ready_at` on; its name.
-    fn commission(&mut self, def: &StrategyDef, base_type: usize, system: usize, ready_at: f64) -> String {
+    pub(super) fn commission(&mut self, def: &StrategyDef, base_type: usize, system: usize, ready_at: f64) -> String {
         let bt = &def.base_types[base_type];
         let mut names = bt.capital.iter().flat_map(|c| &c.names);
         let taken = |n: &str| self.bases.iter().any(|b| b.name == n);
@@ -204,7 +204,7 @@ impl Campaign {
     /// Raids may go for base `b`.
     pub(super) fn can_be_raided(&self, def: &StrategyDef, b: usize) -> bool {
         match self.capital(def, b) {
-            Some(cap) => !cap.safe && !self.under_way(b) && self.bases[b].ready_at <= self.hours,
+            Some(cap) => !cap.safe && !self.under_way(b) && self.bases[b].ready_at <= self.hours && !self.is_adrift(b),
             None => true,
         }
     }
@@ -236,6 +236,9 @@ impl Campaign {
         let dest = self.systems.get(system).filter(|s| !s.hidden).ok_or("no such system")?.pos;
         if self.offscreen.iter().any(|o| self.contacts.iter().any(|c| c.id == o.contact && c.target_base == Some(b))) {
             return Err(format!("{} is in battle", self.bases[b].name));
+        }
+        if self.is_adrift(b) {
+            return Err(format!("{} has no engines: somebody has to go and get her", self.bases[b].name));
         }
         let mut route = Vec::new();
         if def.map.travel == Travel::Lanes {
@@ -449,7 +452,9 @@ impl Campaign {
             modules.extend(v.fixed.iter().map(|(slot, class)| (slot.clone(), class.clone(), usize::MAX)));
         }
         let hull = if bt.hull > 0.0 { (base.hull / bt.hull).clamp(0.05, 1.0) } else { 1.0 };
-        Some(ShipInBattle { base: b, name: base.name.clone(), class, modules, hull })
+        let cap = self.capital(def, b);
+        let (faction, as_built) = (cap.and_then(|c| c.faction.clone()), cap.is_some_and(|c| c.as_built));
+        Some(ShipInBattle { base: b, name: base.name.clone(), class, modules, hull, faction, as_built })
     }
 
     /// Whether base `b` is itself in a battle over it: a capital ship, or a base whose `view`
@@ -462,7 +467,7 @@ impl Campaign {
     /// The mission that fights contact `id`: its raid's, or that of the capital ship it is
     /// after (`capital.mission`).
     pub fn battle_mission(&self, def: &StrategyDef, id: u32) -> Option<String> {
-        if let Some(m) = self.visitor_mission(def, id) {
+        if let Some(m) = self.visitor_mission(def, id).or_else(|| self.hulk_mission(def, id)) {
             return Some(m);
         }
         // Raiders at what they came for: the battle is over that.
@@ -495,6 +500,7 @@ impl Campaign {
             let d = distance(self.base_pos(b), pos);
             ship.is_some_and(|s| s.duty == Duty::Escort)
                 && self.bases[b].ready_at <= self.hours
+                && !self.is_adrift(b)
                 && (d < 1.0 || convoy && d <= cap.escort_range)
         };
         (0..self.bases.len()).filter(|&b| reaches(b)).collect()
@@ -833,7 +839,7 @@ mod tests {
         c.contacts = vec![contact(1, b), contact(2, b + 1)];
         c.craft[0].base = b;
         c.craft[0].away = Some((u32::MAX, [9.0, 9.0]));
-        let report = |base, lost| ShipReport { base, lost, hull: 0.5, wrecked: vec![] };
+        let report = |base, lost| ShipReport { base, lost, hull: 0.5, disabled: false, wrecked: vec![] };
         c.ships_result(&def, &[report(b, true), report(b + 1, false)]);
         assert_eq!(c.bases[b].name, "Frigate 1");
         assert_eq!(c.bases[b].hull, 25.0, "the frigate's own report reached the frigate");
@@ -914,7 +920,7 @@ mod tests {
         c.hours = 1.0;
         let n = c.ship_in_battle(&def, 0).unwrap().modules.len();
         assert!(n > 0);
-        let report = |lost| ShipReport { base: 0, lost, hull: 0.25, wrecked: vec![0, usize::MAX] };
+        let report = |lost| ShipReport { base: 0, lost, hull: 0.25, disabled: false, wrecked: vec![0, usize::MAX] };
         c.ships_result(&def, &[report(false)]);
         assert!((c.bases[0].hull - 50.0).abs() < 1e-3 && c.bases[0].modules[0].wrecked);
         assert_eq!(c.ship_in_battle(&def, 0).unwrap().modules.len(), n - 1);

@@ -448,6 +448,24 @@ debris:
     spin: [30, 120]
     life: 15s
     chunks: {models: [models/chunk2.obj, models/chunk3.obj], count: 4, speed: [30, 90]}
+  guard_escape_pod:
+    pieces: [models/guard_escape_pod_debris1.obj, models/guard_escape_pod_debris2.obj]
+    pick: [1, 2]
+    speed: [10, 40]
+    spin: [30, 120]
+    life: 12s
+  dominion_escape_pod:
+    pieces: [models/dominion_escape_pod_debris1.obj, models/dominion_escape_pod_debris2.obj]
+    pick: [1, 2]
+    speed: [10, 40]
+    spin: [30, 120]
+    life: 12s
+  raider_escape_pod:
+    pieces: [models/raider_escape_pod_debris1.obj, models/raider_escape_pod_debris2.obj]
+    pick: [1, 2]
+    speed: [10, 40]
+    spin: [30, 120]
+    life: 12s
   dominion_prison:
     pieces: [models/dominion_prison_debris1.obj, models/dominion_prison_debris2.obj, models/dominion_prison_debris3.obj, models/dominion_prison_debris4.obj]
     pick: [3, 4]
@@ -1003,6 +1021,24 @@ modelsets:
       - {below: 66%, textures: {guard_hull: textures/guard_hull_scorched.png}}
       - {below: 33%, textures: {guard_hull: textures/guard_hull_burnt.png}}
     debris: guard_grappler
+    destroyed_effect: explosion_small
+  guard_escape_pod:
+    intact: models/guard_escape_pod.obj
+    damage:
+      - {below: 50%, textures: {guard_hull: textures/guard_hull_burnt.png}}
+    debris: guard_escape_pod
+    destroyed_effect: explosion_small
+  dominion_escape_pod:
+    intact: models/dominion_escape_pod.obj
+    damage:
+      - {below: 50%, textures: {dominion_hull: textures/dominion_hull_burnt.png}}
+    debris: dominion_escape_pod
+    destroyed_effect: explosion_small
+  raider_escape_pod:
+    intact: models/raider_escape_pod.obj
+    damage:
+      - {below: 50%, textures: {raider_hull: textures/raider_hull_burnt.png}}
+    debris: raider_escape_pod
     destroyed_effect: explosion_small
   dominion_prison:
     intact: models/dominion_prison.obj

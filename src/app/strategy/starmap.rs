@@ -155,8 +155,14 @@ impl StrategyScreen {
                     true => [kind("visitor"), Err(def.raids[k.raid].name.clone()), kind("unknown")],
                     false => {
                         let raid = &def.raids[k.raid];
-                        let what = if raid.capital { "strike_force" } else { "rival_squadron" };
-                        [kind(what), Err(raid.name.clone()), kind("rival")]
+                        // (A ship adrift is no strike force, and may be one of the player's.)
+                        let what = match (c.hulk(id), raid.capital) {
+                            (Some(_), _) => "ship",
+                            (None, true) => "strike_force",
+                            (None, false) => "rival_squadron",
+                        };
+                        let whose = if c.hulk(id).is_some_and(|h| h.own) { "own" } else { "rival" };
+                        [kind(what), Err(raid.name.clone()), kind(whose)]
                     }
                 }
             }

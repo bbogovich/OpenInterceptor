@@ -75,6 +75,9 @@ pub mod id {
     pub const HURT: u16 = 48;
     pub const FIRED: u16 = 49;
     pub const TIME_TO_FIRE: u16 = 50;
+    pub const SALVAGED: u16 = 51;
+    pub const CARRIED_OFF: u16 = 52;
+    pub const ABANDONED: u16 = 53;
 }
 
 /// The battle context's queries (index = id above).
@@ -335,6 +338,24 @@ pub static QUERIES: &[QueryDef] = &[
         result: Type::Num,
         doc: "seconds until one of the role fires its superweapon (very large while none charges, 0 once one has)",
     },
+    QueryDef {
+        name: "salvaged",
+        args: &[Arg::Num],
+        result: Type::Bool,
+        doc: "the ship of the mission's claim: (its role) has left the battle in the hands of the player's side",
+    },
+    QueryDef {
+        name: "carried_off",
+        args: &[Arg::Num],
+        result: Type::Bool,
+        doc: "the ship of the mission's claim: (its role) has left the battle in somebody else's hands",
+    },
+    QueryDef {
+        name: "abandoned",
+        args: &[Arg::Num],
+        result: Type::Bool,
+        doc: "the owners of the ship of the mission's claim: (its role) have given it up and taken to the pods",
+    },
 ];
 
 /// The battle schema for a mission: its role names and the campaign's difficulty level
@@ -405,6 +426,9 @@ mod tests {
             (id::HURT, "hurt"),
             (id::FIRED, "fired"),
             (id::TIME_TO_FIRE, "time_to_fire"),
+            (id::SALVAGED, "salvaged"),
+            (id::CARRIED_OFF, "carried_off"),
+            (id::ABANDONED, "abandoned"),
         ];
         assert_eq!(names.len(), QUERIES.len());
         for (i, n) in names {

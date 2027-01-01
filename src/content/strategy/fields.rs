@@ -898,6 +898,11 @@ fn rule_fields() -> Vec<Field> {
             "attacks on the player's squadrons between systems, without a contact or a warning",
         ),
         f(
+            "hulks",
+            Ty::Struct(super::hulks::schema()),
+            "capital ships whose engines are shot out stay on the map, and whoever brings a crew first has them",
+        ),
+        f(
             "veiled",
             Ty::Struct(vec![
                 f("faction", Ty::Name, "who has not been seen yet: none of its raids fly"),

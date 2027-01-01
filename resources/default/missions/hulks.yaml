@@ -1,0 +1,353 @@
+# yaml-language-server: $schema=../../../schemas/rules.schema.json
+# A capital ship lies disabled, and everybody wants her (`claim:`; the campaign's side of it is
+# `hulks:` in strategy/hulks.yaml). Each side sends a rescue ship, which does the whole job in one
+# visit; then shuttles, of which the first takes her over and the second gets her going; then tugs.
+# When her own side has nobody left to send she blows herself up, and her crew take to the pods.
+#
+# Three ships of the Dominion's and the Guard's own, each in three forms: the Guard and the
+# Dominion alone, with the Black Comet after her too, and with the Black Comet on the Guard's side.
+#
+# Docs: Modding > Missions > A disabled ship that several sides want.
+
+missions:
+  # The Dominion's: her mines are out by the time the Guard is there, and the shuttle that laid
+  # them is just leaving.
+  hulk_frigate:
+    name: "@mission.hulk_frigate.name"
+    briefing: "@mission.hulk_frigate.brief"
+    orders: "@orders.hulk_enemy"
+    order: 50
+    starfield_seed: 161
+    player: {class: choose}
+    # Hers, the Guard's and the Black Comet's way in and out.
+    jump_points: [{distance: 5km, from: hulk, bearing: [10, 4]}, {distance: 5km, from: hulk, bearing: [165, -3]}, {distance: 5km, from: hulk, bearing: [-80, 5]}]
+    hazards:
+      minefields:
+        - {class: laser_mine, around: hulk, count: {per_level: [5, 7, 9, 12]}, radius: 900m}
+    roles:
+      hulk: {class: dominion_frigate, ai: enemy, priority: true, hull: 45%, at: {distance: 3.5km, bearing: [0, 0]}}
+      wing: {class: comet, ai: wingman, at: {distance: 0m, spread: 80m}}
+      # Launched by the ship herself, to keep everybody off.
+      robots:
+        class: robot_sentinel
+        goal: {guard: hulk, respond: 2.5km, leash: 3km}
+        count: {per_level: [3, 4, 5, 6]}
+        at: {distance: 500m, from: hulk, bearing: random, spread: 200m}
+      minelayer: {class: dominion_shuttle, behaviour: heads_home, ai: enemy, at: {distance: 900m, from: hulk, bearing: [10, 4]}}
+      dominion_rescue: {class: dominion_tender, ai: enemy, count: 0, arrive: "false", at: {jump_point: 1, from: hulk}}
+      dominion_shuttles: {class: dominion_shuttle, behaviour: hulk_shuttle, ai: enemy, count: {per_level: [2, 3, 3, 4]}, arrive: "false", at: {jump_point: 1, from: hulk, spread: 300m}}
+      dominion_tugs: {class: grappler, behaviour: guard_tug, ai: enemy, count: 2, arrive: "false", at: {jump_point: 1, from: hulk, spread: 300m}}
+      saucers:
+        class: [scout_saucer, raider_saucer]
+        flight: true
+        count: {per_level: [1, 2, 3, 4]}
+        behaviour: hulk_hunter
+        ai: enemy
+        arrive: "time > 65s"
+        at: {jump_point: 1, from: hulk, spread: 200m}
+      # The campaign takes the rescue transport out when none has come along.
+      guard_rescue: {class: rescue_transport, behaviour: hulk_rescue, ai: enemy, protect: true, arrive: "false", at: {jump_point: 2, from: hulk}}
+      guard_shuttles: {class: guard_shuttle, behaviour: hulk_shuttle, ai: enemy, count: 3, arrive: "false", at: {jump_point: 2, from: hulk, spread: 300m}}
+      pods: {class: dominion_escape_pod, ai: enemy, spare: "time >= 0s", count: {per_level: [3, 3, 4, 4]}, arrive: "false", at: {distance: 150m, from: hulk, bearing: random, spread: 60m}}
+    claim:
+      ship: hulk
+      tugs: 2
+      tugs_for: {dominion_carrier: 3, dreadnought: 3, carrier: 3}
+      next: 15s
+      repair: 60%
+      flees: heads_home
+      leaves: heads_home
+      fuse: 100s
+      pods: pods
+      abandoned: "@chat.hulk_abandoned"
+      sides:
+        dominion: {rescue: dominion_rescue, shuttles: dominion_shuttles, tugs: dominion_tugs, first: {per_level: [110s, 78s, 70s, 62s]}, taken: "@chat.hulk_dominion_has", repaired: "@chat.hulk_dominion_goes"}
+        guard: {rescue: guard_rescue, shuttles: guard_shuttles, grapplers: yes, first: 110s, taken: "@chat.hulk_guard_has", repaired: "@chat.hulk_guard_goes"}
+    objectives:
+      # Given up, she is not over before the last pod is away.
+      lose: carried_off(hulk)
+      win: salvaged(hulk) or destroyed(hulk) and (not abandoned(hulk) or gone(pods))
+    timer: {after: 15min, then: draw}
+    secondary:
+      hulk_ours: {when: salvaged(hulk), text: "@task.hulk_ours", reward: [score(hulk_taken)]}
+    outcomes:
+      win: [salvage]
+    chatter:
+      - {when: "time > 3s", line: "@chat.hulk_seen", speaker: guard_pilot}
+      - {when: "time > 12s", line: "@chat.hulk_mines", speaker: guard_pilot}
+      - {when: arrived(saucers), line: "@chat.hulk_they_come", speaker: guard_pilot}
+      - {when: arrived(guard_rescue), line: "@chat.hulk_rescue_here"}
+      - {when: destroyed_any(guard_rescue), line: "@chat.hulk_rescue_lost"}
+      - {when: arrived(guard_shuttles), line: "@chat.hulk_shuttles_here"}
+      - {when: arrived(dominion_tugs), line: "@chat.hulk_tugs", speaker: guard_pilot}
+      - {when: arrived(pods), after: 4s, line: "@chat.hulk_their_pods", speaker: guard_pilot}
+      - {when: destroyed_any(pods), line: "@chat.hulk_shame", speaker: guard_pilot}
+    debrief: {win: "@debrief.hulk.taken", lose: "@debrief.hulk.lost", draw: "@debrief.hulk.adrift", killed: "@debrief.killed", retreat: "@debrief.hulk.adrift"}
+    debrief_if:
+      - {result: win, when: not salvaged(hulk) and abandoned(hulk), text: "@debrief.hulk.scuttled"}
+      - {result: win, when: not salvaged(hulk), text: "@debrief.hulk.destroyed"}
+
+  hulk_carrier:
+    inherit: hulk_frigate
+    name: "@mission.hulk_carrier.name"
+    briefing: "@mission.hulk_carrier.brief"
+    order: 51
+    starfield_seed: 162
+    hazards: {minefields: [{class: laser_mine, around: hulk, count: {per_level: [8, 10, 13, 16]}, radius: 1100m}]}
+    # (Her tender does the whole job in one visit: it comes later than a frigate's shuttles.)
+    claim: {sides: {dominion: {first: {per_level: [110s, 95s, 85s, 75s]}}}}
+    roles:
+      hulk: {class: dominion_carrier}
+      robots: {count: {per_level: [4, 5, 6, 8]}}
+      dominion_rescue: {count: 1}
+      dominion_shuttles: {count: {per_level: [3, 3, 4, 4]}}
+      dominion_tugs: {count: 3}
+      saucers: {count: {per_level: [2, 3, 4, 5]}}
+
+  hulk_dreadnought:
+    inherit: hulk_frigate
+    name: "@mission.hulk_dreadnought.name"
+    briefing: "@mission.hulk_dreadnought.brief"
+    order: 52
+    starfield_seed: 163
+    # (Her tender does the whole job in one visit: it comes later than a frigate's shuttles.)
+    claim: {sides: {dominion: {first: {per_level: [110s, 95s, 85s, 75s]}}}}
+    roles:
+      hulk: {class: dreadnought}
+      dominion_rescue: {count: {per_level: [0, 1, 1, 1]}}
+      dominion_tugs: {count: 3}
+
+  # The Guard's own: no mines, and the Dominion is the thief.
+  hulk_own:
+    name: "@mission.hulk_own.name"
+    briefing: "@mission.hulk_own.brief"
+    orders: "@orders.hulk_own"
+    order: 53
+    starfield_seed: 164
+    player: {class: choose}
+    jump_points: [{distance: 5km, from: hulk, bearing: [10, 4]}, {distance: 5km, from: hulk, bearing: [165, -3]}, {distance: 5km, from: hulk, bearing: [-80, 5]}]
+    roles:
+      hulk: {class: frigate, ai: enemy, protect: true, hull: 45%, at: {distance: 2.5km, bearing: [0, 0]}}
+      wing: {class: comet, ai: wingman, at: {distance: 0m, spread: 80m}}
+      robots:
+        class: robot_sentinel
+        faction: guard
+        ai: enemy
+        goal: {guard: hulk, respond: 2.5km, leash: 3km}
+        count: {per_level: [4, 3, 3, 2]}
+        at: {distance: 500m, from: hulk, bearing: random, spread: 200m}
+      saucers:
+        class: [raider_saucer, scout_saucer]
+        flight: true
+        count: {per_level: [2, 3, 4, 5]}
+        behaviour: hulk_hunter
+        ai: enemy
+        arrive: "time > 30s"
+        at: {jump_point: 1, from: hulk, spread: 200m}
+      dominion_rescue: {class: dominion_tender, ai: enemy, count: {per_level: [0, 0, 1, 1]}, arrive: "false", at: {jump_point: 1, from: hulk}}
+      dominion_shuttles: {class: dominion_shuttle, behaviour: hulk_shuttle, ai: enemy, count: {per_level: [3, 3, 4, 4]}, arrive: "false", at: {jump_point: 1, from: hulk, spread: 300m}}
+      dominion_tugs: {class: grappler, behaviour: guard_tug, ai: enemy, count: 3, arrive: "false", at: {jump_point: 1, from: hulk, spread: 300m}}
+      guard_rescue: {class: rescue_transport, behaviour: hulk_rescue, ai: enemy, protect: true, arrive: "false", at: {jump_point: 2, from: hulk}}
+      guard_shuttles: {class: guard_shuttle, behaviour: hulk_shuttle, ai: enemy, count: 3, arrive: "false", at: {jump_point: 2, from: hulk, spread: 300m}}
+      pods: {class: guard_escape_pod, ai: enemy, protect: true, count: 4, arrive: "false", at: {distance: 150m, from: hulk, bearing: random, spread: 60m}}
+    claim:
+      ship: hulk
+      tugs: 2
+      tugs_for: {carrier: 3}
+      next: 15s
+      repair: 60%
+      flees: heads_home
+      leaves: heads_home
+      fuse: 100s
+      pods: pods
+      abandoned: "@chat.hulk_own_abandoned"
+      sides:
+        guard: {rescue: guard_rescue, shuttles: guard_shuttles, grapplers: yes, first: 100s, taken: "@chat.hulk_guard_back", repaired: "@chat.hulk_guard_goes"}
+        dominion: {rescue: dominion_rescue, shuttles: dominion_shuttles, tugs: dominion_tugs, first: {per_level: [105s, 90s, 80s, 70s]}, taken: "@chat.hulk_dominion_has", repaired: "@chat.hulk_dominion_goes"}
+    objectives:
+      lose: carried_off(hulk) or destroyed(hulk) and (not abandoned(hulk) or gone(pods))
+      win: salvaged(hulk)
+    timer: {after: 15min, then: draw}
+    secondary:
+      pods_safe: {each: escaped(pods), of: members(pods), text: "@task.pods_safe", hidden: true, reward: ["money(40000)"]}
+    outcomes:
+      win: [score(capital_defended), salvage]
+    chatter:
+      - {when: "time > 3s", line: "@chat.hulk_own_seen", speaker: guard_pilot}
+      - {when: arrived(saucers), line: "@chat.hulk_they_come", speaker: guard_pilot}
+      - {when: arrived(guard_rescue), line: "@chat.hulk_rescue_here"}
+      - {when: destroyed_any(guard_rescue), line: "@chat.hulk_rescue_lost"}
+      - {when: arrived(guard_shuttles), line: "@chat.hulk_shuttles_here"}
+      - {when: arrived(dominion_tugs), line: "@chat.hulk_tugs", speaker: guard_pilot}
+      - {when: arrived(pods), after: 4s, line: "@chat.hulk_our_pods", speaker: guard_pilot}
+    debrief: {win: "@debrief.hulk.own_win", lose: "@debrief.hulk.own_lost", draw: "@debrief.hulk.adrift", killed: "@debrief.killed", retreat: "@debrief.hulk.adrift"}
+    debrief_if:
+      - {result: lose, when: abandoned(hulk) and not carried_off(hulk), text: "@debrief.hulk.own_scuttled"}
+
+  hulk_frigate_pirates:
+    inherit: hulk_frigate
+    name: "@mission.hulk_frigate_pirates.name"
+    briefing: "@mission.hulk_frigate_pirates.brief"
+    order: 54
+    starfield_seed: 165
+    hostile: [[dominion, raiders]]
+    roles:
+      comet_shuttles: {class: raider_shuttle, behaviour: hulk_shuttle, ai: enemy, count: {per_level: [2, 3, 3, 4]}, arrive: "false", at: {jump_point: 3, from: hulk, spread: 300m}}
+      comets:
+        class: [hotrod, patched_rod]
+        flight: true
+        count: {per_level: [2, 3, 4, 4]}
+        goal: {guard: hulk, respond: 3km, leash: 5km}
+        arrive: "time > 70s"
+        at: {jump_point: 3, from: hulk, spread: 200m}
+    claim:
+      sides:
+        raiders: {shuttles: comet_shuttles, first: 115s, taken: "@chat.hulk_comet_has", repaired: "@chat.hulk_comet_goes"}
+    chatter+:
+      - {when: arrived(comets), line: "@chat.hulk_comet_comes", speaker: raider_pilot}
+
+  hulk_frigate_helped:
+    inherit: hulk_frigate
+    name: "@mission.hulk_frigate_helped.name"
+    briefing: "@mission.hulk_frigate_helped.brief"
+    order: 55
+    starfield_seed: 166
+    hostile: [[dominion, raiders]]
+    roles:
+      comets:
+        class: [hotrod, patched_rod]
+        faction: guard
+        behaviour: hulk_friend
+        ai: enemy
+        flight: true
+        count: {per_level: [3, 3, 3, 4]}
+        arrive: "time > 40s"
+        at: {jump_point: 3, from: hulk, spread: 200m}
+    chatter+:
+      - {when: arrived(comets), line: "@chat.hulk_comet_helps", speaker: raider_pilot}
+
+  hulk_carrier_pirates:
+    inherit: hulk_carrier
+    name: "@mission.hulk_carrier_pirates.name"
+    briefing: "@mission.hulk_carrier_pirates.brief"
+    order: 56
+    starfield_seed: 167
+    hostile: [[dominion, raiders]]
+    roles:
+      comet_shuttles: {class: raider_shuttle, behaviour: hulk_shuttle, ai: enemy, count: {per_level: [2, 3, 3, 4]}, arrive: "false", at: {jump_point: 3, from: hulk, spread: 300m}}
+      comets:
+        class: [hotrod, patched_rod]
+        flight: true
+        count: {per_level: [2, 3, 4, 4]}
+        goal: {guard: hulk, respond: 3km, leash: 5km}
+        arrive: "time > 70s"
+        at: {jump_point: 3, from: hulk, spread: 200m}
+    claim:
+      sides:
+        raiders: {shuttles: comet_shuttles, first: 115s, taken: "@chat.hulk_comet_has", repaired: "@chat.hulk_comet_goes"}
+    chatter+:
+      - {when: arrived(comets), line: "@chat.hulk_comet_comes", speaker: raider_pilot}
+
+  hulk_carrier_helped:
+    inherit: hulk_carrier
+    name: "@mission.hulk_carrier_helped.name"
+    briefing: "@mission.hulk_carrier_helped.brief"
+    order: 57
+    starfield_seed: 168
+    hostile: [[dominion, raiders]]
+    roles:
+      comets:
+        class: [hotrod, patched_rod]
+        faction: guard
+        behaviour: hulk_friend
+        ai: enemy
+        flight: true
+        count: {per_level: [3, 3, 3, 4]}
+        arrive: "time > 40s"
+        at: {jump_point: 3, from: hulk, spread: 200m}
+    chatter+:
+      - {when: arrived(comets), line: "@chat.hulk_comet_helps", speaker: raider_pilot}
+
+  hulk_dreadnought_pirates:
+    inherit: hulk_dreadnought
+    name: "@mission.hulk_dreadnought_pirates.name"
+    briefing: "@mission.hulk_dreadnought_pirates.brief"
+    order: 58
+    starfield_seed: 169
+    hostile: [[dominion, raiders]]
+    roles:
+      comet_shuttles: {class: raider_shuttle, behaviour: hulk_shuttle, ai: enemy, count: {per_level: [2, 3, 3, 4]}, arrive: "false", at: {jump_point: 3, from: hulk, spread: 300m}}
+      comets:
+        class: [hotrod, patched_rod]
+        flight: true
+        count: {per_level: [2, 3, 4, 4]}
+        goal: {guard: hulk, respond: 3km, leash: 5km}
+        arrive: "time > 70s"
+        at: {jump_point: 3, from: hulk, spread: 200m}
+    claim:
+      sides:
+        raiders: {shuttles: comet_shuttles, first: 115s, taken: "@chat.hulk_comet_has", repaired: "@chat.hulk_comet_goes"}
+    chatter+:
+      - {when: arrived(comets), line: "@chat.hulk_comet_comes", speaker: raider_pilot}
+
+  hulk_dreadnought_helped:
+    inherit: hulk_dreadnought
+    name: "@mission.hulk_dreadnought_helped.name"
+    briefing: "@mission.hulk_dreadnought_helped.brief"
+    order: 59
+    starfield_seed: 170
+    hostile: [[dominion, raiders]]
+    roles:
+      comets:
+        class: [hotrod, patched_rod]
+        faction: guard
+        behaviour: hulk_friend
+        ai: enemy
+        flight: true
+        count: {per_level: [3, 3, 3, 4]}
+        arrive: "time > 40s"
+        at: {jump_point: 3, from: hulk, spread: 200m}
+    chatter+:
+      - {when: arrived(comets), line: "@chat.hulk_comet_helps", speaker: raider_pilot}
+
+  hulk_own_pirates:
+    inherit: hulk_own
+    name: "@mission.hulk_own_pirates.name"
+    briefing: "@mission.hulk_own_pirates.brief"
+    order: 60
+    starfield_seed: 171
+    hostile: [[dominion, raiders]]
+    roles:
+      comet_shuttles: {class: raider_shuttle, behaviour: hulk_shuttle, ai: enemy, count: {per_level: [2, 3, 3, 4]}, arrive: "false", at: {jump_point: 3, from: hulk, spread: 300m}}
+      comets:
+        class: [hotrod, patched_rod]
+        flight: true
+        count: {per_level: [2, 3, 4, 4]}
+        goal: {guard: hulk, respond: 3km, leash: 5km}
+        arrive: "time > 70s"
+        at: {jump_point: 3, from: hulk, spread: 200m}
+    claim:
+      sides:
+        raiders: {shuttles: comet_shuttles, first: 115s, taken: "@chat.hulk_comet_has", repaired: "@chat.hulk_comet_goes"}
+    chatter+:
+      - {when: arrived(comets), line: "@chat.hulk_comet_comes", speaker: raider_pilot}
+
+  hulk_own_helped:
+    inherit: hulk_own
+    name: "@mission.hulk_own_helped.name"
+    briefing: "@mission.hulk_own_helped.brief"
+    order: 61
+    starfield_seed: 172
+    hostile: [[dominion, raiders]]
+    roles:
+      comets:
+        class: [hotrod, patched_rod]
+        faction: guard
+        behaviour: hulk_friend
+        ai: enemy
+        flight: true
+        count: {per_level: [3, 3, 3, 4]}
+        arrive: "time > 40s"
+        at: {jump_point: 3, from: hulk, spread: 200m}
+    chatter+:
+      - {when: arrived(comets), line: "@chat.hulk_comet_helps", speaker: raider_pilot}

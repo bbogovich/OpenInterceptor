@@ -256,7 +256,7 @@ pub(super) fn change_side(w: &mut World, ship: ShipId, faction: FactionId) {
 }
 
 /// Another crew at the wheel: behaviour `def` from its first state on, towards `exit`.
-fn set_course(s: &mut Ship, def: Option<BehaviourId>, exit: Option<Vec3>) {
+pub(super) fn set_course(s: &mut Ship, def: Option<BehaviourId>, exit: Option<Vec3>) {
     if let Pilot::Ai(st) = &mut s.pilot {
         // (No such state: the pilot begins at the new behaviour's first.)
         (st.def, st.state, st.goal, st.anchor, st.exit) = (def, usize::MAX, None, None, exit);

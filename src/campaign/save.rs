@@ -1140,6 +1140,7 @@ pub fn write(c: &Campaign, def: &StrategyDef, campaign_id: &str, packs: &[PackRe
         ("housing", s(true)),
         ("sprung", c.sprung.map_or(Node::null(0), |id| n(id as f64))),
         ("ambushed_at", c.ambushed_at.map_or(Node::null(0), n)),
+        ("hulks", seq(c.hulks.iter().map(hulk_node).collect())),
         ("chases", seq(c.chases.iter().map(chase_node).collect())),
         ("colonies", colonies_node(&c.colonies)),
         ("probes", probes_node(&c.probes)),
@@ -1383,6 +1384,7 @@ pub fn read(text: &str, def: &StrategyDef, loaded: &[PackRef]) -> Result<Campaig
         relief: Default::default(),
         enemies_left: None,
         captures: Vec::new(),
+        hulks: list(g, "hulks").iter().map(records::hulk).collect(),
         chases: list(g, "chases").iter().map(records::chase).collect(),
         notices: changed,
         removed_craft: Vec::new(),
@@ -1651,6 +1653,17 @@ fn probes_node(c: &super::probes::Probes) -> Node {
         map(m)
     };
     map(vec![("sent", n(c.sent as f64)), ("list", seq(c.list.iter().map(one).collect()))])
+}
+
+/// A capital ship adrift.
+fn hulk_node(h: &super::hulks::Hulk) -> Node {
+    map(vec![
+        ("contact", n(h.contact as f64)),
+        ("class", s(&h.class)),
+        ("hull", n(h.hull as f64)),
+        ("own", s(h.own)),
+        ("company", s(h.company.id())),
+    ])
 }
 
 /// The visitors: when each kind comes next, by its raid's id, and the tours under way.

@@ -119,6 +119,7 @@ pub(super) fn strategy_globals(globals: &Globals, errors: &mut Vec<String>) -> V
         "pursuit",
         "tempo",
         "ambushes",
+        "hulks",
         "veiled",
         "science",
         "shipments",

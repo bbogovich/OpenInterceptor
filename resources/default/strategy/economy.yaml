@@ -152,6 +152,9 @@ captures:
     dominion_science: {parts: dominion_ship, crew: dominion_officer}
     dominion_surveyor: {parts: dominion_ship, crew: dominion_officer}
     dominion_frigate: {parts: dominion_ship, crew: dominion_officer}
+    dominion_tender: {parts: dominion_ship, crew: dominion_pilot}
+    dominion_escape_pod: {crew: dominion_officer}
+    raider_escape_pod: {crew: comet_pilot}
     hotrod: {parts: hotrod, crew: comet_pilot}
     tuned_rod: {parts: works_rod, crew: comet_pilot}
     magpie: {parts: magpie, crew: comet_pilot}

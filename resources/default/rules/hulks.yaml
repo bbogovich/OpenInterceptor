@@ -1,0 +1,79 @@
+# yaml-language-server: $schema=../../../schemas/rules.schema.json
+# What the race for a disabled capital ship needs (missions/hulks.yaml): the crews that come to
+# dock with her, the tugs, and the pods her own crew leaves in.
+#
+# Docs: Modding > Missions > A disabled ship that several sides want.
+
+behaviours:
+  # Straight to the ship and alongside, and another try if somebody was quicker.
+  hulk_shuttle:
+    start: wait
+    states:
+      wait: {do: stand_off, keep: 1.5km, range: 3km, speed: 70%}
+      over: {do: dock, duration: 20s, waits: yes}
+      home: {do: retreat, jump: true}
+    transitions:
+      - {from: wait, to: over, when: "goal_distance < 500km"}
+      - {from: over, to: home, when: docked}
+      - {from: over, to: wait, when: "goal_distance > 500km"}
+  # A rescue ship has more to do aboard, and does all of it.
+  hulk_rescue:
+    inherit: hulk_shuttle
+    states:
+      over: {duration: 30s}
+  # Pods make straight for the nearest way out.
+  pod_run:
+    states:
+      run: {do: retreat, jump: true}
+  # Saucers sent with the crews: whoever has come to dock is worth more to them than a rocket.
+  hulk_hunter:
+    inherit: saucer_raider
+    prefer: {class:rescue_transport: 5, class:guard_shuttle: 4, class:raider_shuttle: 3, class:guard_grappler: 4, player: 1.3}
+  # The Black Comet, when it is our friend for the day: after the Dominion's craft, not the prize.
+  hulk_friend:
+    inherit: raider_hotrod
+    prefer: {class:laser_mine: 0}
+
+ships:
+  guard_escape_pod:
+    name: "@ship.guard_escape_pod.name"
+    description: "@ship.guard_escape_pod.desc"
+    model_set: guard_escape_pod
+    faction: guard
+    kind: freighter
+    mass: 3000
+    playable: false
+    capturable: true
+    hit_points: 160
+    shields: 0
+    armor: 40
+    max_speed: 130
+    acceleration: 30
+    roll_rate: 40
+    pitch_rate: 30
+    yaw_rate: 30
+    angular_damp: 4
+    lock_speed: 600
+    behaviour: pod_run
+    engine_color: [1.0, 0.62, 0.18]
+  dominion_escape_pod:
+    inherit: guard_escape_pod
+    name: "@ship.dominion_escape_pod.name"
+    description: "@ship.dominion_escape_pod.desc"
+    model_set: dominion_escape_pod
+    faction: dominion
+    engine_color: [0.5, 1.0, 0.3]
+  raider_escape_pod:
+    inherit: guard_escape_pod
+    name: "@ship.raider_escape_pod.name"
+    description: "@ship.raider_escape_pod.desc"
+    model_set: raider_escape_pod
+    faction: raiders
+    engine_color: [1.0, 0.35, 0.1]
+  # The Dominion's repair ship: a hauler full of fitters.
+  dominion_tender:
+    inherit: dominion_hauler
+    name: "@ship.dominion_tender.name"
+    description: "@ship.dominion_tender.desc"
+    max_speed: 150
+    behaviour: hulk_rescue

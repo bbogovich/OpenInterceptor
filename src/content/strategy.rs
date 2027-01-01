@@ -42,6 +42,7 @@ use crate::script::{self, Expr};
 
 pub use capital::CapitalDef;
 pub use colony::{ColonyRaider, ColonyShipsDef, PrisonersDef};
+pub use hulks::{HulkKind, HulksDef};
 pub use probes::{Patrol, ProbeKind, ProbesDef};
 pub use reports::{About, ReportDef, ReportsDef, Section, Show};
 pub use visitors::{VisitorFlight, VisitorsDef};
@@ -54,6 +55,7 @@ pub mod debrief;
 mod economy;
 mod fields;
 mod hardware;
+mod hulks;
 mod maps;
 mod outposts;
 mod pilots;
@@ -1519,6 +1521,8 @@ pub struct StrategyDef {
     /// How hard each faction tries (`escalation:`); empty: nobody ever comes in better craft.
     pub escalation: super::escalation::Escalation,
     pub ambushes: Option<AmbushDef>,
+    /// What becomes of capital ships left adrift (`hulks:`); `None`: nothing.
+    pub hulks: Option<HulksDef>,
     pub veil: Option<Veil>,
     pub priorities: Option<Priorities>,
     /// The rival's bases and outposts (`alien_bases:`); `None`: raids by their schedules.

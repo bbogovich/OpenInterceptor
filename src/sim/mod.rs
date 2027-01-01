@@ -534,6 +534,8 @@ pub struct Ship {
     pub ray_struck: bool,
     /// Once disabled it stays so (a mission role's `stays_disabled:`).
     pub stays_disabled: bool,
+    /// It takes this many tugs of one side together to drag it away; 0: any one can.
+    pub tugs_needed: u32,
     /// What gave it power is gone (a mission role's `powers:`): it is disabled for good.
     pub unpowered: bool,
     /// The one that runs on this one's power (a mission role's `powers:`).
@@ -1307,6 +1309,7 @@ impl World {
             broken_down: false,
             ray_struck: false,
             stays_disabled: false,
+            tugs_needed: 0,
             unpowered: false,
             powers: None,
             yielded: false,

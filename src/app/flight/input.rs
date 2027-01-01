@@ -241,6 +241,12 @@ impl FlightSession {
                 squadron: self.squadron_report(),
                 grapplers: self.grapplers_report(),
                 ships: d.ships.clone(),
+                claim: d.claim.clone(),
+                // (After the race for a ship adrift, `claim` says how she is.)
+                adrift: match d.claim {
+                    Some(_) => Vec::new(),
+                    None => super::squadron::adrift(&self.world, self.player),
+                },
                 prisoners: d.prisoners,
                 captures,
                 enemies: self.mission.as_ref().map(|m| m.enemies_alive(&self.world)),
@@ -336,6 +342,7 @@ impl FlightSession {
                 player_lost: self.leaving_costs_the_craft(),
                 squadron: self.squadron_report(),
                 enemies: self.mission.as_ref().map(|m| m.enemies_alive(&self.world)),
+                claim: self.mission.as_ref().and_then(|m| m.claim_report(&self.world)),
                 ..Default::default()
             });
             return Some(Next::Strategy);

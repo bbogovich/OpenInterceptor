@@ -37,6 +37,7 @@ pub mod escalation;
 pub mod fleets;
 mod flights;
 pub mod haulage;
+pub mod hulks;
 pub mod intel;
 pub mod labs;
 mod lanes;
@@ -503,6 +504,8 @@ pub struct Campaign {
     pub tally: Option<debrief::Tally>,
     /// How what the last battle was fought over came out of it (`threats`). Not saved.
     pub relief: threats::Relief,
+    /// Capital ships adrift, each with its contact (`hulks:`).
+    pub hulks: Vec<hulks::Hulk>,
     /// Whether the last battle's field was held, for the pilots shot down in it. Not saved.
     pub field_held: bool,
     /// Whether [`Campaign::pilots_flew`] has written the last battle's record, so that its
@@ -913,6 +916,7 @@ impl Campaign {
             autoplay_capture: false,
             tally: None,
             relief: Default::default(),
+            hulks: Vec::new(),
             field_held: false,
             flight_noted: false,
             enemies_left: None,
@@ -2509,6 +2513,10 @@ impl Campaign {
         // crew.
         let transport = match self.is_prison(contact) || def.raids[c.raid].transport {
             true => Some(self.free_transport(def, target).ok_or("this needs a transport: buy one, or wait for yours")?),
+            // A ship adrift can be had without one, but is easier with it.
+            false if self.hulk(contact).is_some() => {
+                self.free_transport(def, target).filter(|&k| self.in_reach(def, &[k], target).is_ok())
+            }
             false => None,
         };
         // (Those that would go: a craft out already is passed over below.)
@@ -3515,7 +3523,8 @@ impl Campaign {
         // The rival's own squadrons go home with those they have left.
         let homeward = fleets::after_battle(self, contact, result, actions);
         let company = self.visitor_with(contact).filter(|_| result == "win" && !sieged);
-        if matches!(result, "win" | "draw") && !homeward {
+        // (What becomes of a ship adrift, `hulk_result` says.)
+        if matches!(result, "win" | "draw") && !homeward && self.hulk(contact).is_none() {
             self.contacts.retain(|c| c.id != contact && Some(c.id) != company);
         }
         let how = match result {

@@ -459,6 +459,18 @@ pub(super) fn contact(k: &Node, def: &StrategyDef) -> Result<Contact, String> {
     })
 }
 
+/// A capital ship adrift (saves from before `hulks:` have none).
+pub(super) fn hulk(x: &Node) -> super::super::hulks::Hulk {
+    let g = Get(x);
+    super::super::hulks::Hulk {
+        contact: field(g, "contact") as u32,
+        class: g.str("class").unwrap_or_default().to_string(),
+        hull: field(g, "hull") as f32,
+        own: g.bool("own").unwrap_or(false),
+        company: super::super::hulks::Company::of(g.str("company").unwrap_or_default()),
+    }
+}
+
 /// What is remembered of a raid that has been met (saves from before `pursuit:` have none).
 pub(super) fn chase(x: &Node) -> super::super::pursuit::Chase {
     let g = Get(x);

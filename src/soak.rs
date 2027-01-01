@@ -615,6 +615,8 @@ pub fn run(
 #[cfg(test)]
 mod gateway;
 #[cfg(test)]
+mod hulks;
+#[cfg(test)]
 mod recovery;
 
 #[cfg(test)]
@@ -1212,6 +1214,8 @@ mod tests {
         use crate::content::mission::ShipInBattle;
         let c = content("cadet");
         let ship = |base, name: &str, class: &str, modules: &[(&str, &str, usize)]| ShipInBattle {
+            faction: None,
+            as_built: false,
             base,
             name: name.into(),
             class: class.into(),

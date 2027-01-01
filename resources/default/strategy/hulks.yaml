@@ -1,0 +1,52 @@
+# yaml-language-server: $schema=../../../schemas/rules.schema.json
+# Capital ships left adrift. One whose engines are shot out when a battle ends stays where she is,
+# and the race for her is a battle of its own (missions/hulks.yaml): whoever brings a crew and
+# repairs her flies her home. If the Guard does nothing, the Dominion fetches her.
+#
+# Docs: Modding > Capital ships > Ships adrift.
+
+hulks:
+  # The Black Comet hears of everything that is not bolted down.
+  rival: raiders
+  friend: 60                        # a reputation of 80%: then it helps
+  chance: 40%
+  classes:
+    dominion_frigate: {raid: hulk_frigate, rivals: hulk_frigate_pirates, helped: hulk_frigate_helped, joins: taken_frigate}
+    dominion_carrier: {raid: hulk_carrier, rivals: hulk_carrier_pirates, helped: hulk_carrier_helped, joins: taken_carrier}
+    dreadnought: {raid: hulk_dreadnought, rivals: hulk_dreadnought_pirates, helped: hulk_dreadnought_helped, joins: taken_dreadnought}
+  own: {raid: hulk_own, rivals: hulk_own_pirates, helped: hulk_own_helped}
+  text: "A Dominion ship without engines, {hull} of her hull left. Whoever repairs her first has her; in {days} the Dominion will have fetched her. A rescue transport goes along if one is ready and repairs her in one visit. Without it two shuttles must dock. Grapplers are the last resort: two can tow a frigate, three anything bigger."
+  own_text: "{ship} has no engines, and {hull} of her hull is left. In {days} the Dominion will have towed her away. A rescue transport goes along if one is ready and repairs her in one visit. Without it two shuttles must dock. Grapplers are the last resort: two can tow a frigate or a destroyer, three a carrier."
+
+raids:
+  hulk_frigate: {capital: yes, name: Dominion frigate adrift, mission: hulk_frigate, faction: dominion, every: 30d, chance: 0%, target: system, stays: 4d, strikes: false, known: yes, must_fly: yes}
+  hulk_carrier: {capital: yes, name: Dominion carrier adrift, mission: hulk_carrier, faction: dominion, every: 30d, chance: 0%, target: system, stays: 4d, strikes: false, known: yes, must_fly: yes}
+  hulk_dreadnought: {capital: yes, name: Dominion dreadnought adrift, mission: hulk_dreadnought, faction: dominion, every: 30d, chance: 0%, target: system, stays: 4d, strikes: false, known: yes, must_fly: yes}
+  hulk_own: {capital: yes, name: Guard ship adrift, mission: hulk_own, faction: dominion, every: 30d, chance: 0%, target: system, stays: 4d, strikes: false, known: yes, must_fly: yes}
+
+# What the Guard has won. They keep the guns they came with, and nothing can be built aboard.
+base_types:
+  taken_frigate:
+    name: Dominion frigate
+    sensor_range: 600
+    max_bases: 9
+    hull: 2200
+    repair: {per_minute: 0.5, min_step: 3}
+    strike_damage: 900
+    capital: {class: dominion_frigate, faction: guard, as_built: yes, speed: 130, stock: 0, escort: yes, escort_range: 2200, guard: 40%, mission: defend_capital, upkeep: 20000, names: [Second Opinion, Finders Keepers, Borrowed Time]}
+  taken_carrier:
+    name: Dominion carrier
+    sensor_range: 700
+    max_bases: 9
+    hull: 7500
+    repair: {per_minute: 0.5, min_step: 3}
+    strike_damage: 900
+    capital: {class: dominion_carrier, faction: guard, as_built: yes, speed: 90, stock: 0, claims: yes, escort: yes, escort_range: 2600, guard: 60%, mission: defend_capital, upkeep: 50000, names: [Change of Management, Under New Ownership]}
+  taken_dreadnought:
+    name: Dominion dreadnought
+    sensor_range: 600
+    max_bases: 9
+    hull: 2600
+    repair: {per_minute: 0.5, min_step: 3}
+    strike_damage: 900
+    capital: {class: dreadnought, faction: guard, as_built: yes, speed: 190, stock: 0, escort: yes, escort_range: 2600, guard: 50%, mission: defend_capital, upkeep: 30000, names: [Polite Disagreement, Loud Argument]}

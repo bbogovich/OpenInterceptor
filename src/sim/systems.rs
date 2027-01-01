@@ -901,6 +901,14 @@ enum Tow {
     Release(ShipId),
 }
 
+/// Whether `side` has enough tractor beams on ship `load` to drag it away
+/// ([`Ship::tugs_needed`]).
+pub fn enough_tugs(w: &World, load: ShipId, side: crate::content::rules::FactionId) -> bool {
+    let need = w.get(load).map_or(0, |s| s.tugs_needed);
+    let pulls = w.ships.iter().filter(|s| s.alive && s.faction == side && s.towing == Some(load)).count();
+    pulls > 0 && pulls as u32 >= need
+}
+
 /// Holds and drags every tractored ship; releases beams whose target has gone or
 /// slipped out of range. Decisions are collected first and applied afterwards (the
 /// two-phase pattern of `ai::think`), because a pull changes *another* ship.
@@ -1118,7 +1126,11 @@ fn hyperdrives(w: &mut World, dt: f32) {
         let prize = s.towing.filter(|t| {
             w.get(*t).is_some_and(|p| {
                 let c = w.rules.ship(p.class);
-                (p.disabled && c.capturable) || c.towable
+                // (A ship that takes several tugs comes along only when there are enough.)
+                match p.tugs_needed {
+                    0 => (p.disabled && c.capturable) || c.towable,
+                    _ => p.disabled && enough_tugs(w, *t, w.ships[i].faction),
+                }
             })
         });
         depart(w, id);

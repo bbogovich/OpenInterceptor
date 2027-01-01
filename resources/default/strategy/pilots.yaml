@@ -52,6 +52,7 @@ scores:
   vessel_taken: 150
   flagship_taken: 250
   flagship_lost: 250       # the Dominion loses a carrier
+  hulk_taken: 300          # a disabled capital ship brought home
   pod_taken: 60
   harvest_lost: -40
   experiment_stopped: 110

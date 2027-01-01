@@ -142,6 +142,7 @@ pub struct CampaignCarry {
     pub squadron: Vec<flight::Mate>,
     /// The grapplers that come along.
     pub grapplers: Vec<flight::Tug>,
+    pub hulk: Option<HulkCarry>,
     /// The seed the briefing settled the mission's numbers with ([`crate::content::mission::MissionDef::settled`]);
     /// `None`: the battle throws its own dice.
     pub roll: Option<u64>,
@@ -149,6 +150,15 @@ pub struct CampaignCarry {
     pub names: Vec<(String, String)>,
     /// Somebody who comes to help (`relations.allies`), drawn when the battle is briefed.
     pub help: Option<crate::content::mission::Reinforcement>,
+}
+
+/// The ship adrift that a battle is the race for (`hulks:`).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct HulkCarry {
+    /// The hull she has left, 0 to 1.
+    pub hull: f32,
+    /// A transport has come along that can repair her.
+    pub rescue: bool,
 }
 
 /// What the app should do after a screen's frame.

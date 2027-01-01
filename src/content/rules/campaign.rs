@@ -160,6 +160,12 @@ fn check_campaign(s: &StrategyDef, battle: &Battle, errors: &mut Vec<String>) {
             errors.push(format!("raids.{}: unknown faction '{}'", r.id, r.faction));
         }
     }
+    for (key, m) in s.hulks.iter().flat_map(|h| h.missions()).filter(|(_, m)| !battle.has_mission(m)) {
+        errors.push(format!("hulks.{key}: unknown mission '{m}'"));
+    }
+    for (class, _) in s.hulks.iter().flat_map(|h| &h.classes).filter(|(c, _)| !battle.has_class(c)) {
+        errors.push(format!("hulks.classes: no ship class '{class}'"));
+    }
     for (key, m) in s.visitors.iter().flat_map(|v| v.missions()).filter(|(_, m)| !battle.has_mission(m)) {
         errors.push(format!("visitors.flights: {key}: unknown mission '{m}'"));
     }

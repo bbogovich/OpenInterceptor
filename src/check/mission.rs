@@ -227,7 +227,12 @@ fn timing(m: &MissionDef, out: &mut Vec<Finding>) {
                 let hangar = w.at.as_ref().map_or(r.at.hangar, |a| a.hangar);
                 w.role == k && possible(&w.when, &here, limit) && waits_for(hangar)
             });
-            if !here[k] && (own || wave) {
+            // Recovery craft and pods are sent out by the race for a disabled ship (`claim:`).
+            let called = m
+                .claim
+                .as_ref()
+                .is_some_and(|c| c.pods == Some(k) || c.sides.iter().any(|s| s.crews().any(|r| r == k)));
+            if !here[k] && (own || wave || called) {
                 here[k] = true;
                 added = true;
             }

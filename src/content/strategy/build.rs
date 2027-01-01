@@ -109,6 +109,7 @@ impl StrategyDef {
             items,
             hulls,
             modules,
+            hulks: hulks::parse(&src, &raids, &base_types, errors),
             base_types,
             raids,
             goodies,

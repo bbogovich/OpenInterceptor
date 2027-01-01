@@ -49,11 +49,13 @@ use crate::script::{self, action, Expr};
 use glam::Vec3;
 
 mod boarding;
+mod claim;
 mod jump;
 mod object;
 mod orders;
 mod superweapon;
 pub use boarding::BoardingDef;
+pub use claim::{ClaimDef, ClaimSide};
 pub use jump::{HomeDef, JumpDef};
 pub use object::ObjectDef;
 pub use orders::{orders_field, path_field, OrderDef, PathDef};
@@ -304,6 +306,10 @@ pub struct ShipInBattle {
     pub modules: Vec<(String, String, usize)>,
     /// Hull it has left, as a fraction.
     pub hull: f32,
+    /// Whose colours it flies, when not its class's own.
+    pub faction: Option<String>,
+    /// It has the modules of its class, and `modules` says nothing.
+    pub as_built: bool,
 }
 
 /// What it takes to inspect a craft: stay within `range` metres of it for `time` seconds, with
@@ -675,6 +681,8 @@ pub struct MissionDef {
     pub passenger: Option<PassengerDef>,
     /// Ships that boarders can take over (`boarding:`).
     pub boarding: Option<BoardingDef>,
+    /// A disabled big ship that several sides race for (`claim:`).
+    pub claim: Option<ClaimDef>,
     /// Factions that are enemies in this battle, whatever they are elsewhere (`hostile:`).
     pub hostile: Vec<(String, String)>,
     /// Factions that leave each other alone in this battle (`friendly:`).
@@ -1294,6 +1302,10 @@ impl MissionDef {
                 None => None,
             },
             boarding,
+            claim: match g.node("claim") {
+                Some(n) => Some(ClaimDef::parse(Get(n), &role_names)?),
+                None => None,
+            },
             hostile: pairs(g, "hostile")?,
             friendly: pairs(g, "friendly")?,
         })
@@ -1439,9 +1451,13 @@ impl MissionDef {
             r.classes = vec![s.class.clone()];
             r.count = (1, 1);
             r.hull = s.hull;
-            r.modules = Some(s.modules.iter().map(|(slot, class, _)| (slot.clone(), class.clone())).collect());
+            let own = || s.modules.iter().map(|(slot, class, _)| (slot.clone(), class.clone())).collect();
+            r.modules = (!s.as_built).then(own);
             r.ship = Some((s.base, s.modules.iter().map(|(_, _, k)| *k).collect()));
             r.named = Some(s.name.clone());
+            if s.faction.is_some() {
+                r.faction.clone_from(&s.faction);
+            }
         };
         let ward = m.stand_in_role();
         if let Some(s) = attacked {
@@ -1471,6 +1487,22 @@ impl MissionDef {
             m.roles.push(r);
         }
         Ok(m)
+    }
+
+    /// The race for a ship adrift (`claim:`) as the campaign has it: the hull she has left, and
+    /// whether the player's side has brought somebody who can repair her in one visit.
+    pub fn with_hulk(&self, hull: Option<f32>, rescue: bool) -> MissionDef {
+        let mut m = self.clone();
+        let Some(claim) = &self.claim else { return m };
+        if let Some(hull) = hull {
+            m.roles[claim.ship].hull = hull.clamp(0.05, 1.0);
+        }
+        for r in claim.sides.iter().filter_map(|s| s.rescue) {
+            if !rescue && m.roles[r].protect {
+                m.roles[r].count = (0, 0);
+            }
+        }
+        m
     }
 
     /// The mission with the rest of the player's squadron in it: each craft, by class and

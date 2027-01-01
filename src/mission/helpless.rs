@@ -21,9 +21,10 @@ impl MissionRun {
     /// Whether `m` is an enemy craft that drifts helpless.
     pub(super) fn helpless(&self, w: &World, m: ShipId) -> bool {
         let me = w.ships[self.player.index as usize].faction;
-        // (A stolen ship that has been stopped is no beaten enemy: it waits to be won back.)
+        // (A stolen ship that has been stopped is no beaten enemy: it waits to be won back. Nor is
+        // one that is raced for (`claim:`): it was helpless from the start.)
         w.get(m)
-            .filter(|_| !self.is_stolen(m))
+            .filter(|_| !self.is_stolen(m) && (self.def.claim.is_none() || self.hulk() != Some(m)))
             .is_some_and(|s| s.disabled && w.rules.hostile(me, s.faction) && !w.rules.ship(s.class).kind.is_static())
     }
 
@@ -96,7 +97,7 @@ impl MissionRun {
             if !s.alive || s.disabled || s.yielded || s.mount.is_some() || !w.rules.hostile(me, s.faction) {
                 continue;
             }
-            if self.is_stolen(w.id_of(i)) {
+            if self.is_stolen(w.id_of(i)) || self.hulk() == Some(w.id_of(i)) {
                 continue;
             }
             let class = w.rules.ship(s.class);

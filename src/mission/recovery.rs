@@ -60,7 +60,10 @@ impl MissionRun {
         };
         let held = |m: ShipId| w.ships.iter().any(|x| x.alive && x.towing == Some(m));
         let all = (0..w.ships.len()).map(|i| w.id_of(i));
-        all.filter(|&m| self.helpless(w, m) && small(m) && !held(m) && !self.sought(m)).collect()
+        // (The pods of a ship that was given up fly, but nobody in them can do anything about it.)
+        let me = w.ships[self.player.index as usize].faction;
+        let pod = |m: ShipId| self.is_pod(m) && w.get(m).is_some_and(|s| w.rules.hostile(me, s.faction));
+        all.filter(|&m| (self.helpless(w, m) || pod(m)) && small(m) && !held(m) && !self.sought(m)).collect()
     }
 
     /// Calls in a grappler for each helpless craft that has none yet, and tells each in the
@@ -71,7 +74,8 @@ impl MissionRun {
             let ours = w.ships[self.player.index as usize].faction;
             w.ships.iter_mut().filter(|s| s.disabled && s.faction != ours).for_each(|s| s.tow_tried = true);
         }
-        if self.tugs().next().is_none() {
+        // (With a big ship to drag out they have no time for small ones.)
+        if self.tugs().next().is_none() || self.tugs_claimed() {
             return;
         }
         let mut free = self.adrift(w);

@@ -640,6 +640,10 @@ pub struct BattleReport {
     pub grapplers: Vec<(usize, Option<f32>)>,
     /// How the campaign's capital ships came through.
     pub ships: Vec<crate::mission::ShipReport>,
+    /// The race for a ship adrift, if the battle was one.
+    pub claim: Option<crate::mission::ClaimReport>,
+    /// The enemy's capital ships that were left helpless: class, and the hull they have.
+    pub adrift: Vec<(String, f32)>,
     /// Containers with people in them the enemy carried off.
     pub prisoners: u32,
     /// The enemy craft that were taken, and the state of what is in them.
@@ -1348,6 +1352,12 @@ impl StrategyScreen {
         self.campaign.squadron_result(def, &mates);
         // Whoever was carried off is a prisoner now, whatever the battle was.
         self.campaign.take_prisoners(def, report.prisoners);
+        // Where it was, for what is left lying there; and whether it was the race for such a ship.
+        let place = self.battle_place(home_base);
+        let race = match self.flying {
+            Some(PendingBattle::Contact(id)) => self.campaign.hulk(id).map(|h| h.contact),
+            _ => None,
+        };
         match self.flying.take() {
             Some(PendingBattle::Contact(id)) => {
                 self.campaign.relief = crate::campaign::threats::Relief { cargo: report.cargo, hull: report.ward };
@@ -1434,7 +1444,17 @@ impl StrategyScreen {
         }
         // (A battle that no result was applied for, as an escort left early.)
         self.campaign.flight_noted = false;
+        // (By name: a ship that is lost moves the others in the list.)
+        let of = |r: &&crate::mission::ShipReport| r.disabled && !r.lost;
+        let helpless = report.ships.iter().filter(of).filter_map(|r| self.campaign.bases.get(r.base));
+        let helpless: Vec<String> = helpless.map(|b| b.name.clone()).collect();
         self.campaign.ships_result(def, &report.ships);
+        if let Some(id) = race {
+            self.campaign.hulk_result(def, id, report.claim.as_ref(), &report.result);
+        }
+        // Whoever lost the battle leaves its helpless ships behind.
+        let theirs: &[_] = if matches!(report.result.as_str(), "win" | "draw") { &report.adrift } else { &[] };
+        self.campaign.leave_hulks(def, place, theirs, &helpless);
         let people = roll.changes(&self.campaign, def);
         self.debrief(&ctx.content.rules, def, &report, noted, people);
         // A battle can end the campaign.
@@ -1796,6 +1816,22 @@ impl StrategyScreen {
         }
     }
 
+    /// Where on the map the battle being flown is; a mission of the story is at base `home`.
+    fn battle_place(&self, home: usize) -> [f32; 2] {
+        let c = &self.campaign;
+        let at = |s: usize| c.systems[s].pos;
+        let place = match self.flying {
+            Some(PendingBattle::Contact(id)) => c.contacts.iter().find(|x| x.id == id).map(|x| x.pos),
+            Some(PendingBattle::Convoy(v)) => c.logistics.convoys.get(v).map(|x| x.pos),
+            Some(PendingBattle::Strike(f)) => c.logistics.facilities.get(f).map(|x| at(x.system)),
+            Some(PendingBattle::Survey(s)) => c.logistics.surveys.get(s).map(|x| at(x.system)),
+            Some(PendingBattle::Colony(k)) => c.colonies.ships.get(k).map(|x| x.pos),
+            Some(PendingBattle::Joint) => c.raid_place(),
+            Some(PendingBattle::Story) | None => None,
+        };
+        place.unwrap_or_else(|| c.base_pos(home.min(c.bases.len().saturating_sub(1))))
+    }
+
     /// The capital ships in a battle: the one under attack, and the escorts that reach it.
     fn ships_there(&self, def: &StrategyDef, pending: PendingBattle) -> (Option<ShipInBattle>, Vec<ShipInBattle>) {
         let c = &self.campaign;
@@ -1864,6 +1900,13 @@ impl StrategyScreen {
             escorts,
             squadron,
             grapplers,
+            hulk: match pending {
+                PendingBattle::Contact(id) => self
+                    .campaign
+                    .hulk(id)
+                    .map(|h| super::HulkCarry { hull: h.hull, rescue: self.campaign.brings_rescue(def, id) }),
+                _ => None,
+            },
             roll: None,
             names: Vec::new(),
             help: None,
@@ -2234,7 +2277,7 @@ impl StrategyScreen {
             }
             Some(Sel::Contact(id)) => match c.contacts.iter().find(|k| k.id == id && c.in_sight(def, k)) {
                 Some(k) => {
-                    let known = k.target_base.filter(|_| c.course_known(def, k));
+                    let known = k.target_base.filter(|_| c.course_known(def, k) && c.hulk(id).is_none());
                     let to = known.map(|b| format!(" Heading for {}.", c.bases[b].name)).unwrap_or_default();
                     let ready = c.craft.iter().filter(|cr| cr.base == base && cr.away.is_none()).count();
                     if c.fighting(id) {
@@ -2244,7 +2287,8 @@ impl StrategyScreen {
                             vec![("Join the battle".into(), Act::JoinBattle(id))],
                         )
                     } else {
-                        let after = self.raider_info(def, id).or_else(|| c.visitor_info(id));
+                        let after =
+                            c.hulk_info(def, id).or_else(|| self.raider_info(def, id)).or_else(|| c.visitor_info(id));
                         (
                             def.raids[k.raid].name.clone(),
                             format!(

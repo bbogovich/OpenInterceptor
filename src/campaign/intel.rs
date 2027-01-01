@@ -114,9 +114,15 @@ impl Campaign {
         // One being fought off-screen, or about to be, waits for the end of that.
         let busy: Vec<u32> = self.offscreen.iter().map(|o| o.contact).collect();
         let over = |c: &super::Contact| c.leaves_at.is_some_and(|t| now >= t) && !busy.contains(&c.id);
-        let gone: Vec<String> =
-            self.contacts.iter().filter(|c| over(c) && c.detected).map(|c| def.raids[c.raid].name.clone()).collect();
+        // (An own ship adrift is not told of here but below, by her name.)
+        let mine = |c: &super::Contact| self.hulk(c.id).is_some_and(|h| h.own);
+        let told = self.contacts.iter().filter(|c| over(c) && c.detected && !mine(c));
+        let gone: Vec<String> = told.map(|c| def.raids[c.raid].name.clone()).collect();
+        let left: Vec<super::Contact> = self.contacts.iter().filter(|c| over(c)).cloned().collect();
         self.contacts.retain(|c| !over(c));
+        if !self.hulks.is_empty() {
+            self.hulks_fetched(def, &left, events);
+        }
         for name in gone {
             notice(self, format!("{name} has been moved: the chance is gone"), events);
         }
