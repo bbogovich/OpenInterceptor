@@ -66,6 +66,7 @@ mod classes;
 mod cockpits;
 mod flight;
 mod globals;
+mod hits;
 mod merge;
 mod messages;
 mod world;
@@ -81,6 +82,7 @@ pub use flight::{
 #[cfg(test)]
 use globals::cue_file; // the unit tests check it
 use globals::{Globals, SoundCues};
+pub use hits::HitRules;
 pub use merge::{merge_into, snake_case};
 use merge::{Entry, Resolved};
 pub use messages::{LogLook, MessageRules};
@@ -950,6 +952,9 @@ pub struct CockpitDef {
     pub art: CockpitArt,
     /// What `gauge1`–`gauge4` show (`gauges:`).
     pub gauges: [GaugeValue; 4],
+    /// Hull shares at which each instrument takes another step towards broken (`breaks:`);
+    /// after its last one nothing can be read on it.
+    pub breaks: HashMap<String, Vec<f32>>,
     /// Panels not to draw at all (`hide: [power, systems]`): without this, a cockpit that
     /// places no `power` or `systems` rectangle gets a panel in the corner.
     pub hide: Vec<String>,

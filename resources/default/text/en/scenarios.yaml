@@ -15,6 +15,9 @@ text:
   scenario.duel-dreadnought.desc: "You against 1 dreadnought: test how this enemy flies and fights at each difficulty (D in the launcher)."
   scenario.duel-grappler.title: "Duel: grappler"
   scenario.duel-grappler.desc: "You against 1 grappler: test how this enemy flies and fights at each difficulty (D in the launcher)."
+  scenario.cockpit-damage.title: "Cockpit damage"
+  scenario.cockpit-damage.desc: "You start with less than half your hull against 2 hot rods: see and feel what hits do, and how the instruments fail one after another."
+
   scenario.duel-hotrod.title: "Duel: hotrod"
   scenario.duel-hotrod.desc: "You against 2 hotrods: test how this enemy flies and fights at each difficulty (D in the launcher)."
   scenario.duel-raider-saucer.title: "Duel: raider saucer"

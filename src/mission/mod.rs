@@ -616,6 +616,7 @@ impl MissionRun {
             player_class: def.player_class.clone(),
             player_position: def.player_position,
             player_rotation: Vec3::ZERO,
+            player_hull: 1.0,
             hazards: Default::default(), // missions place theirs after the roles
             environment: None,           // set by the mission run
             sun_direction: def.sun,

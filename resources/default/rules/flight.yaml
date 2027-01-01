@@ -45,6 +45,9 @@ flight:
   # Ordinary damage can break the engines too: that craft burns instead of sparking.
   breakdown:
     effect: {texture: textures/breakdown_fire.png, color: [1.0, 0.8, 0.6], size: 1.06, repeat: 0.7}
+  # A hit throws the view about, fills the screens with static, makes the needles jump and lights
+  # up the side it came from. A blow of 40 points is felt in full; the shields take most of it.
+  hit_feedback: {full: 40, shielded: 40%, shake: 1.2, time: 0.8s, interference: 80%, flash: 80%}
   # What is received on the radio: the speaker's picture on the MFD for five seconds, a burst
   # of static (sounds: radio_static), and the words for ten; two messages at a time, and up to
   # four more wait their turn. The list of the battle's messages (Shift+M) closes by itself.

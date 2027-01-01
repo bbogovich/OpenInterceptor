@@ -7,6 +7,7 @@
 use super::art::{ArtTextures, Pictures};
 use super::instruments::{self, gauge_values};
 use super::received::{self, Inbox};
+use super::trauma::{self, Trauma, Wear};
 use super::{
     gauge_angle, mfd_lines, power_readout, radar_point, status_flags, system_lamps, Lamp, Layout, MessageLog, MfdPage,
 };
@@ -63,6 +64,17 @@ pub struct HudFrame<'a> {
     pub screen_picture: bool,
     /// The 3D picture of the current target, drawn off screen for this frame.
     pub target_picture: Option<&'a Texture2D>,
+    /// What hits do to the instruments; `None` on the plain glass HUD outside the cockpit.
+    pub harm: Option<Harm<'a>>,
+}
+
+/// What the instruments suffer: a hit that is being felt, and the state of the hull.
+#[derive(Clone, Copy)]
+pub struct Harm<'a> {
+    pub trauma: &'a Trauma,
+    /// The cockpit's `breaks:`.
+    pub breaks: &'a HashMap<String, Vec<f32>>,
+    pub noise: &'a Texture2D,
 }
 
 /// Somebody talking on the radio, for the MFD (or the panel that stands in for it).
@@ -277,8 +289,139 @@ fn drift_text(body_velocity: Vec3) -> String {
 }
 
 /// Draws one instrument into the rectangle `r` (pixels of whatever is being drawn to:
-/// the screen, or an instrument texture for a 3D cockpit).
+/// the screen, or an instrument texture for a 3D cockpit), with what hits have done to it.
 pub fn draw_instrument(f: &HudFrame, me: &crate::sim::Ship, name: &str, r: [f32; 4]) {
+    let Some(harm) = &f.harm else { return draw_reading(f, me, name, r) };
+    let rules = &f.world.rules;
+    let hull = me.hull / rules.ship(me.class).hull.max(1.0);
+    let wear = harm.breaks.get(name).map(|steps| Wear::at(hull, steps)).unwrap_or_default();
+    let px = f.instruments.get(name).map_or(f.layout.scale, |d| r[2] / d[2].max(1.0));
+    let broken = f.art.and_then(|a| a.broken.get(name));
+    if !wear.dead() {
+        draw_reading(f, me, name, r);
+    }
+    let round = matches!(name, "radar_front" | "radar_rear" | "speed" | "ship_status") || name.starts_with("gauge");
+    // Interference while a hit is felt, on whatever shows a picture and still works. A damaged
+    // screen has a little of it all the time.
+    let screen = matches!(name, "radar_front" | "radar_rear" | "mfd" | "ship_status");
+    if screen && !wear.dead() {
+        let bad = harm.trauma.interference(&rules.flight.hits).max(if wear.stage > 0 { 0.12 } else { 0.0 });
+        let sweep = f.art.and_then(|a| a.noise.as_ref()).filter(|_| name.starts_with("radar"));
+        match sweep {
+            Some(s) if bad > 0.15 => s.draw(instruments::sweep_frame(f.now, s.rate, s.frames.len()), centre_of(r), px),
+            Some(_) => {}
+            None => draw_static(harm.noise, r, round, bad, f.now),
+        }
+    }
+    match (wear.stage, broken) {
+        (0, _) => {}
+        // One picture per step; with fewer pictures the last ones are left out.
+        (n, Some(p)) => p.draw(n - 1, centre_of(r), px),
+        (_, None) => draw_cracks(name, r, round, wear, f.text_scale, f.now),
+    }
+}
+
+/// How far from the middle of a rectangle of half width 1 a round instrument reaches at height
+/// `y` (-1 to 1): the half chord of a circle.
+fn half_chord(y: f32) -> f32 {
+    (1.0 - y * y).max(0.0).sqrt()
+}
+
+/// Bad reception over an instrument: rows of grey noise that come and go. `bad` is 0 to 1.
+fn draw_static(noise: &Texture2D, r: [f32; 4], round: bool, bad: f32, now: f64) {
+    const ROWS: u32 = 24;
+    if bad <= 0.01 {
+        return;
+    }
+    let beat = (now * 18.0) as u32;
+    let h = r[3] / ROWS as f32;
+    for i in 0..ROWS {
+        // The same small hash as in `draw_talk`: a new throw for every row and beat.
+        let dice = (beat.wrapping_mul(31).wrapping_add(i)).wrapping_mul(2_654_435_761) >> 8;
+        let throw = (dice % 1000) as f32 / 1000.0;
+        if throw > bad {
+            continue;
+        }
+        let half = if round { half_chord((i as f32 + 0.5) / ROWS as f32 * 2.0 - 1.0) } else { 1.0 };
+        let w = r[2] * half;
+        let piece = Rect::new((dice % 79) as f32, (dice / 79 % 113) as f32, noise.width() * 0.5 * half.max(0.05), 2.0);
+        let params = DrawTextureParams { dest_size: Some(vec2(w, h)), source: Some(piece), ..Default::default() };
+        let light = Color::new(0.8, 1.0, 0.85, 0.35 + 0.6 * bad);
+        draw_texture_ex(noise, r[0] + (r[2] - w) * 0.5, r[1] + i as f32 * h, light, params);
+    }
+}
+
+/// The glass of an instrument as it breaks: more cracks with every step; at the last one it is
+/// dark, and something behind it sparks now and then.
+fn draw_cracks(name: &str, r: [f32; 4], round: bool, wear: Wear, scale: f32, now: f64) {
+    let seed = name.bytes().fold(7u32, |h, b| h.wrapping_mul(31).wrapping_add(u32::from(b)));
+    let (c, half) = (centre_of(r), Vec2::new(r[2], r[3]) * 0.5);
+    let radius = half.min_element();
+    if wear.dead() {
+        let dark = Color::new(0.01, 0.015, 0.012, 0.93);
+        if round {
+            draw_circle(c.x, c.y, radius, dark);
+        } else {
+            draw_rectangle(r[0], r[1], r[2], r[3], dark);
+        }
+    }
+    let place = |p: Vec2| {
+        if round {
+            c + p.clamp_length_max(1.0) * radius
+        } else {
+            c + p.clamp(Vec2::NEG_ONE, Vec2::ONE) * half
+        }
+    };
+    let lines = if wear.dead() { 11 } else { 3 + 3 * wear.stage as u32 };
+    let thick = (radius * 0.018).max(scale);
+    for n in 0..lines {
+        let points = trauma::crack(seed, n).map(place);
+        for (a, b) in points.iter().zip(&points[1..]) {
+            // A dark line beside a light one: an edge of glass that catches the light.
+            draw_line(a.x + thick, a.y + thick, b.x + thick, b.y + thick, thick, Color::new(0.0, 0.0, 0.0, 0.6));
+            draw_line(a.x, a.y, b.x, b.y, thick, Color::new(0.78, 0.9, 0.86, 0.6));
+        }
+    }
+    // A short spark about once in two seconds, each instrument in its own time.
+    let clock = now as f32 * 0.5 + (seed % 97) as f32 / 97.0;
+    if wear.dead() && clock.fract() < 0.06 {
+        let at = place(trauma::crack(seed, clock as u32 % 11)[2]);
+        draw_circle(at.x, at.y, radius * 0.16, Color::new(1.0, 0.7, 0.25, 0.35));
+        draw_circle(at.x, at.y, radius * 0.06, Color::new(1.0, 0.95, 0.75, 0.95));
+    }
+}
+
+/// The light of a hit along the window's edges, brightest on the side it came from: blue where
+/// the shields took it, red where they did not.
+pub fn draw_flash(t: &Trauma, strength: f32, screen: Vec2) {
+    let Some(flash) = t.flash().filter(|_| strength > 0.0) else { return };
+    let [r, g, b] = if flash.shield { [0.35, 0.65, 1.0] } else { [1.0, 0.25, 0.1] };
+    let s = flash.side;
+    // From ahead or astern no side stands out: all of them light up a little.
+    let all = (1.0 - s.length()).clamp(0.0, 1.0) * 0.6;
+    let light = |towards: f32| Color::new(r, g, b, (towards.max(0.0) + all).min(1.0) * flash.light * strength);
+    let (w, h) = (screen.x, screen.y);
+    let (dx, dy) = (w * 0.16, h * 0.2);
+    // Each edge is a strip that fades towards the middle: two corners lit, two clear.
+    let strips = [
+        ([[0.0, 0.0], [0.0, h], [dx, h], [dx, 0.0]], light(-s.x)),
+        ([[w, 0.0], [w, h], [w - dx, h], [w - dx, 0.0]], light(s.x)),
+        ([[0.0, 0.0], [w, 0.0], [w, dy], [0.0, dy]], light(s.y)),
+        ([[0.0, h], [w, h], [w, h - dy], [0.0, h - dy]], light(-s.y)),
+    ];
+    for (corners, lit) in strips {
+        let clear = Color::new(r, g, b, 0.0);
+        let vertex = |i: usize| {
+            let [x, y] = corners[i];
+            macroquad::models::Vertex::new(x, y, 0.0, 0.0, 0.0, if i < 2 { lit } else { clear })
+        };
+        let vertices = (0..4).map(vertex).collect();
+        draw_mesh(&macroquad::models::Mesh { vertices, indices: vec![0, 1, 2, 0, 2, 3], texture: None });
+    }
+}
+
+/// Draws the reading of one instrument that works.
+fn draw_reading(f: &HudFrame, me: &crate::sim::Ship, name: &str, r: [f32; 4]) {
     let rules = &f.world.rules;
     // Screen pixels per design pixel here: how large pictures are drawn. It comes from the
     // rectangle itself, so it is right on the screen and on a 3D cockpit's texture alike.
@@ -408,7 +551,9 @@ pub fn draw_instrument(f: &HudFrame, me: &crate::sim::Ship, name: &str, r: [f32;
         }
         "gauge1" | "gauge2" | "gauge3" | "gauge4" => {
             let k = name.as_bytes()[5] as usize - b'1' as usize;
-            let v = gauge_values(rules, me, f.gauges)[k];
+            // A hit makes the needle jump.
+            let jump = f.harm.map_or(0.0, |h| h.trauma.jump(&rules.flight.hits, k, f.now as f32));
+            let v = (gauge_values(rules, me, f.gauges)[k] + jump).clamp(0.0, 1.0);
             if let Some(dial) = f.art.and_then(|a| a.gauges.as_ref()) {
                 dial.draw(instruments::level_frame(v, dial.frames.len()), centre, px);
                 return;

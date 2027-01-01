@@ -553,6 +553,9 @@ pub struct FlightSession {
     art: ArtTextures,
     /// What the cockpit's dials show, and the panels it does without.
     gauges: [GaugeValue; 4],
+    /// At which hull shares its instruments break (`breaks:`), and what the pilot feels of hits.
+    breaks: HashMap<String, Vec<f32>>,
+    trauma: hud::trauma::Trauma,
     hide: Vec<String>,
     /// The off-screen picture of the target; `Some` when the cockpit's screen shows one.
     portrait: Option<Portrait>,
@@ -739,6 +742,7 @@ impl FlightSession {
                 player_class: m.player_class.clone(),
                 player_position: m.player_position,
                 player_rotation: Vec3::ZERO,
+                player_hull: 1.0,
                 hazards: Default::default(), // missions place theirs after the roles
                 environment: None,           // set by the mission run
                 sun_direction: m.sun,
@@ -845,6 +849,7 @@ impl FlightSession {
         let fitted = cockpit_def.filter(|_| has_cockpit);
         let art = fitted.map(|c| ArtTextures::load(content, &c.art, c.image_pack)).unwrap_or_default();
         let gauges = fitted.map_or(GaugeValue::DEFAULT, |c| c.gauges);
+        let breaks = fitted.map(|c| c.breaks.clone()).unwrap_or_default();
         let hide = fitted.map(|c| c.hide.clone()).unwrap_or_default();
         let portrait = fitted.and_then(|c| c.art.screen.as_ref()).filter(|s| s.picture).map(|_| Portrait::create());
         let mut messages = MessageLog::default();
@@ -901,6 +906,8 @@ impl FlightSession {
             silhouette,
             art,
             gauges,
+            breaks,
+            trauma: Default::default(),
             hide,
             portrait,
             scenario_id: scenario.id,

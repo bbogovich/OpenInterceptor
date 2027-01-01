@@ -48,6 +48,9 @@ pub struct ArtTextures {
     pub ecm: Option<Pictures>,
     pub link: Option<Pictures>,
     pub beam_charge: Option<Pictures>,
+    /// Interference on the scopes, and each instrument's pictures as it breaks.
+    pub noise: Option<Pictures>,
+    pub broken: std::collections::HashMap<String, Pictures>,
 }
 
 /// Loads one picture. The original's instrument pictures are cut out by their corner
@@ -92,6 +95,8 @@ impl ArtTextures {
             ecm: load(&art.ecm),
             link: load(&art.link),
             beam_charge: load(&art.beam_charge),
+            noise: load(&art.noise),
+            broken: art.broken.iter().filter_map(|(k, p)| Some((k.clone(), load(&Some(p.clone()))?))).collect(),
         }
     }
 

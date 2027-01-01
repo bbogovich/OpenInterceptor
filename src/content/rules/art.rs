@@ -63,6 +63,10 @@ pub struct CockpitArt {
     pub link: Option<ArtPiece>,
     /// The beam weapons' charge bar (`beam_charge`), from empty to full.
     pub beam_charge: Option<ArtPiece>,
+    /// Interference on the radar scopes while a hit is felt.
+    pub noise: Option<ArtPiece>,
+    /// An instrument's pictures as it breaks, one per step of `breaks:`.
+    pub broken: std::collections::HashMap<String, ArtPiece>,
 }
 
 /// What one of the dials `gauge1`–`gauge4` shows (`gauges: [..]`).
@@ -153,6 +157,14 @@ pub(super) fn cockpit_art(g: Get, id: &str, errors: &mut Vec<String>) -> Cockpit
         image: s.str("image").map(|i| ArtPiece { frames: vec![i.to_string()], size: pair(s, "size"), rate: 0.0 }),
         picture: s.str("picture").is_some_and(|b| b == "true" || b == "yes"),
     });
+    let mut broken = std::collections::HashMap::new();
+    if let Some(b) = a.node("broken").map(Get) {
+        for (name, _) in a.map("broken") {
+            if let Some(p) = piece(b, name, &at, errors) {
+                broken.insert(name.to_ascii_lowercase(), p);
+            }
+        }
+    }
     CockpitArt {
         radar_front: piece(a, "radar_front", &at, errors),
         radar_rear: piece(a, "radar_rear", &at, errors),
@@ -165,6 +177,8 @@ pub(super) fn cockpit_art(g: Get, id: &str, errors: &mut Vec<String>) -> Cockpit
         ecm: piece(a, "ecm", &at, errors),
         link: piece(a, "link", &at, errors),
         beam_charge: piece(a, "beam_charge", &at, errors),
+        noise: piece(a, "static", &at, errors),
+        broken,
     }
 }
 

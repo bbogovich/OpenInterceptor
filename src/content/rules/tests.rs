@@ -527,3 +527,21 @@ fn the_rules_for_received_messages_parse() {
     let (_, errors) = build(&[source(0, "flight: {messages: {speaker: nobody}}")], &original_lookup());
     assert!(errors.iter().any(|e| e.contains("flight.messages.speaker: no voice set 'nobody'")), "{errors:?}");
 }
+
+#[test]
+fn a_cockpit_says_how_it_breaks_and_a_campaign_how_hits_feel() {
+    let src = "cockpits:\n  a:\n    image: images/a.png\n    breaks: {mfd: [40%, 75%], gauge1: [30%]}\n    art:\n      static: {frames: [images/n.png]}\n      broken:\n        mfd: {frames: [images/1.png, images/2.png]}\nflight:\n  hit_feedback: {full: 60, time: 1s, shake: 2}\n";
+    let (rules, errors) = build(&[source(0, src)], &original_lookup());
+    assert!(errors.is_empty(), "{errors:?}");
+    let a = rules.cockpit("a").unwrap();
+    assert_eq!(a.breaks["mfd"], [0.75, 0.4], "the first step to come is the first in the list");
+    assert_eq!(a.art.broken["mfd"].frames.len(), 2);
+    assert!(a.art.noise.is_some());
+    let h = rules.flight.hits;
+    assert_eq!((h.full, h.time, h.shake, h.shielded), (60.0, 1.0, 2.0, 0.4), "what is left out has its default");
+    // Without the rule nothing shows, and a list that is none is reported.
+    let (rules, errors) =
+        build(&[source(0, "cockpits:\n  a: {image: images/a.png, breaks: {mfd: half}}\n")], &original_lookup());
+    assert_eq!(rules.flight.hits, HitRules::default());
+    assert!(errors.iter().any(|e| e.contains("breaks.mfd")), "{errors:?}");
+}

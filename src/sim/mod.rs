@@ -1732,6 +1732,7 @@ impl World {
             euler(scenario.player_rotation),
             Pilot::External,
         );
+        w.ships[player.index as usize].hull *= scenario.player_hull;
         let mut named: Vec<(String, ShipId)> = vec![("player".into(), player)];
         for p in &scenario.objects {
             let id = w.spawn_placement(p, player)?;

@@ -482,6 +482,7 @@ pub mod glyphs;
 pub mod instruments;
 pub mod layout;
 pub mod received;
+pub mod trauma;
 
 #[cfg(test)]
 mod tests {

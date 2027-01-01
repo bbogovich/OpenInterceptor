@@ -29,6 +29,10 @@ impl FlightSession {
         // After death, keep watching the wreck from outside.
         let view = if alive { self.view } else { View::ChaseManual };
         let (pos, rot) = view_pose(view, me.position, me.rotation, radius, &self.chase);
+        // A hit throws the pilot about; whoever watches from outside sits still.
+        let shaken = alive && !shows_own_ship(view);
+        let shake = self.trauma.shake(&self.world.rules.flight.hits, self.world.time as f32);
+        let rot = if shaken { rot * shake } else { rot };
         let aspect = screen_width() / screen_height();
         // A 3D cockpit (no 2D art) keeps its whole design width on narrow screens.
         let fov = if alive && view == View::Cockpit && self.cockpit_model.is_some() && self.cockpit.is_none() {
@@ -133,6 +137,11 @@ impl FlightSession {
             hide: if custom { &self.hide } else { &[] },
             screen_picture: custom && self.portrait.is_some(),
             target_picture,
+            harm: in_cockpit.then_some(hud::draw::Harm {
+                trauma: &self.trauma,
+                breaks: &self.breaks,
+                noise: self.comms.noise(),
+            }),
         };
         if alive && !anchored.is_empty() {
             let offset = self.cockpit_model.as_ref().map(|(_, o)| *o).unwrap_or_default();
@@ -147,6 +156,9 @@ impl FlightSession {
             draw_patches(&frame, &patches, &mut self.instrument_targets, cam, screen);
         }
         hud::draw::draw_targeting(&frame);
+        if alive {
+            hud::draw::draw_flash(&self.trauma, self.world.rules.flight.hits.flash, screen);
+        }
         if let (true, Some(tex)) = (with_art, &self.cockpit) {
             hud::draw::draw_cockpit(tex, layout);
             if let Some(def) = &self.cockpit_wide {

@@ -636,6 +636,12 @@ fn cockpit_art() -> Ty {
         ),
         plain("ecm", "plays in enemy_lock while the ECM is on"),
         plain("link", "in link: one picture per number of guns firing together, one gun first"),
+        plain("static", "interference on the radar scopes while a hit is felt (drawn by the engine)"),
+        f(
+            "broken",
+            Ty::Dict(Box::new(art_piece(vec![]))),
+            "instrument name: its pictures as it breaks (cockpits.<id>.breaks), one per step",
+        ),
         plain("beam_charge", "the beams' charge bar in beam_charge, from empty to full"),
         f(
             "screen",
@@ -710,6 +716,11 @@ fn cockpit() -> Ty {
             "gauges",
             Ty::List(Box::new(Ty::Enum(&GaugeValue::WORDS))),
             "what gauge1..gauge4 show, in order (speed, energy, shields, hull)",
+        ),
+        f(
+            "breaks",
+            Ty::Dict(Box::new(Ty::List(Box::new(Ty::Qty(Unit::Fraction))))),
+            "instrument name: the hull shares at which it takes another step towards broken; after the last nothing can be read on it",
         ),
         f("hide", Ty::List(Box::new(Ty::Name)), "panels not drawn at all, e.g. [power, systems]"),
         f("art", cockpit_art(), "pictures that replace the drawn instruments"),
@@ -1518,6 +1529,11 @@ fn flight() -> Ty {
             "while a radio or mission message shows, notices of your own instruments wait instead of taking a free row (no)",
         ),
         f(
+            "hit_feedback",
+            Ty::Struct(super::rules::HitRules::schema()),
+            "what a hit does to the pilot's view and instruments (nothing)",
+        ),
+        f(
             "messages",
             Ty::Struct(super::rules::MessageRules::schema()),
             "received radio messages: the speaker's picture, how long the words stay, the list of messages",
@@ -1950,6 +1966,7 @@ pub fn scenario() -> Ty {
         f("player", Ty::Text, "ship id, or choose"),
         f("player_position", Ty::Numbers(3), "metres"),
         f("player_rotation", Ty::Numbers(3), "yaw, pitch, roll in degrees"),
+        f("player_hull", Ty::Qty(Unit::Fraction), "the hull the player's craft has left at the start (100%)"),
         f("sun", Ty::Numbers(3), "direction towards the sun"),
         f("starfield_seed", Ty::Num, "background stars"),
         f("environment", Ty::Name, "the battle environment (environments.<id>; default open space)"),

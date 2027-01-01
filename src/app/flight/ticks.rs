@@ -47,6 +47,7 @@ impl FlightSession {
         }
         self.referee_tick(ctx);
         self.react_to_events(ctx);
+        self.feel_hits();
         self.received.update(&self.world.rules.flight.messages, self.world.time);
     }
 
@@ -77,6 +78,23 @@ impl FlightSession {
         if self.enemies_holding() > 0 {
             self.ended_at = Some(self.world.time);
         }
+    }
+
+    /// Hits on the player's craft: the jolt, the static and the flash.
+    fn feel_hits(&mut self) {
+        let rules = &self.world.rules.flight.hits;
+        let me = &self.world.ships[self.player.index as usize];
+        // The event says where; how hard is what the craft has lost since the last tick.
+        let lost = self.trauma.lost(me.shield_fore + me.shield_aft + me.armor + me.armor_aft + me.hull);
+        for e in &self.world.events {
+            if let SimEvent::Hit { ship, position, shield } = e {
+                if *ship == self.player {
+                    let side = crate::hud::trauma::side(me.rotation, *position - me.position);
+                    self.trauma.hit(rules, lost, *shield, side);
+                }
+            }
+        }
+        self.trauma.update(rules, TICK);
     }
 
     /// What this tick's events mean for the screen: hits on the player, radio calls and

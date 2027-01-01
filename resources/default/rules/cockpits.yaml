@@ -31,6 +31,18 @@ cockpits:
     # The dials: gauge2 is the beams' recharge, gauge4 the power left for the engines
     # (gauge1's place is the speedometer's, gauge3's the shield display's).
     gauges: [speed, beam_power, shield_power, engine_power]
+    # The hull shares at which each instrument breaks a step further; after its last step it is
+    # dark. The first cracks come early, the forward radar goes last, and messages always show.
+    breaks:
+      mfd: [75%, 55%, 35%, 20%]
+      radar_rear: [70%, 40%]
+      power: [65%, 35%]
+      gauge2: [60%, 45%]
+      systems: [55%, 28%]
+      speed: [50%, 30%]
+      ship_status: [45%, 25%]
+      gauge4: [40%, 22%]
+      radar_front: [48%, 12%]
     # Outer ring shields, middle armour, inner hull.
     ship_status: {show: layers}
     # The centre screen shows the target as a turning picture.

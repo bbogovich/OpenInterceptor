@@ -37,6 +37,7 @@ pub(super) fn cockpits(resolved: &Resolved, errors: &mut Vec<String>) -> Vec<Coc
             ship_status,
             art,
             gauges,
+            breaks: breaks(g, id, errors),
             hide,
             wide,
             image,
@@ -59,6 +60,23 @@ fn instruments(g: Get) -> HashMap<String, [f32; 4]> {
         .iter()
         .filter_map(|(k, _)| Some((k.to_ascii_lowercase(), rect(g.node("instruments")?, k)?)))
         .collect()
+}
+
+/// `breaks:`: instrument name to the hull shares at which it takes another step, largest first.
+fn breaks(g: Get, id: &str, errors: &mut Vec<String>) -> HashMap<String, Vec<f32>> {
+    let mut out = HashMap::new();
+    for (name, node) in g.map("breaks") {
+        let list = node.as_seq().unwrap_or_default();
+        let share = |n: &crate::formats::yaml::Node| crate::content::schema::quantity(n.as_str()?, Unit::Fraction).ok();
+        let mut steps: Vec<f32> = list.iter().filter_map(share).collect();
+        if steps.is_empty() || steps.len() != list.len() || steps.iter().any(|s| !(0.0..=1.0).contains(s)) {
+            errors.push(format!("cockpit {id}: breaks.{name} needs a list of hull shares, e.g. [70%, 40%]"));
+            continue;
+        }
+        steps.sort_by(|a, b| b.total_cmp(a));
+        out.insert(name.to_ascii_lowercase(), steps);
+    }
+    out
 }
 
 /// `anchors:`: name to surface in a cockpit model.

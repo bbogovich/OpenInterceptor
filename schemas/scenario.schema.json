@@ -9,6 +9,7 @@
     "player": {"description": "ship id, or choose", "type": "string"},
     "player_position": {"description": "metres", "type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
     "player_rotation": {"description": "yaw, pitch, roll in degrees", "type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+    "player_hull": {"description": "the hull the player's craft has left at the start (100%)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+%?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
     "sun": {"description": "direction towards the sun", "type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
     "starfield_seed": {"description": "background stars", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
     "environment": {"description": "the battle environment (environments.<id>; default open space)", "type": "string", "pattern": "^[a-z0-9_.-]+$"},

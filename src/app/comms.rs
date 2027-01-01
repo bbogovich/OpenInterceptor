@@ -51,6 +51,13 @@ fn noise_pixels(count: usize) -> Vec<u8> {
     out
 }
 
+impl Comms {
+    /// The noise picture, which bad reception on the instruments shares.
+    pub fn noise(&self) -> &Texture2D {
+        &self.noise
+    }
+}
+
 impl Default for Comms {
     fn default() -> Self {
         let noise = Texture2D::from_rgba8(NOISE.0, NOISE.1, &noise_pixels(NOISE.0 as usize * NOISE.1 as usize));
