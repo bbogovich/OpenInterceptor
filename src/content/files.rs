@@ -1097,6 +1097,7 @@ fn mission_fields() -> Vec<Field> {
             "in a campaign, the capital ship (base_types.<id>) that takes the first protected role",
         ),
         f("jump_only", Ty::Bool, "the hyperdrive works at a jump point only, also when the battle is decided and no enemy is left (no)"),
+        f("recovers_all", Ty::Bool, "after a win every disabled enemy craft is brought home, and none blows up in tow: somebody is there who can fetch them, such as the base itself (no)"),
         f("jump", Ty::Struct(super::mission::JumpDef::schema()), "a second part of the battle, in another place"),
         f("optional", Ty::Dict(Box::new(Ty::Condition)), "optional objectives, reported on the debrief"),
         f("orders", Ty::Text, "the primary objective in a few words, for the briefing (a @key)"),

@@ -624,6 +624,9 @@ pub struct MissionDef {
     /// The hyperdrive works at a jump point only, to the very end: also once the battle is
     /// decided and nobody is left (`jump_only:`), because more of them are on the way.
     pub jump_only: bool,
+    /// Every disabled enemy comes home after a win, however few could fetch them: the battle is
+    /// at a base's own door (`recovers_all:`).
+    pub recovers_all: bool,
     /// `(result, actions)`; results are win, lose, draw, retreat and killed.
     pub outcomes: Vec<(String, Vec<action::Action>)>,
     pub chatter: Vec<ChatterDef>,
@@ -1240,6 +1243,7 @@ impl MissionDef {
             tasks,
             timer,
             jump_only: g.bool("jump_only").unwrap_or(false),
+            recovers_all: g.bool("recovers_all").unwrap_or(false),
             outcomes,
             chatter,
             debrief_names: {

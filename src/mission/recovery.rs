@@ -66,6 +66,11 @@ impl MissionRun {
     /// Calls in a grappler for each helpless craft that has none yet, and tells each in the
     /// battle which one is its own.
     pub(super) fn send_grapplers(&mut self, w: &mut World) {
+        if self.def.recovers_all {
+            // The base's own people see to them: none blows up, in a grappler's tow either.
+            let ours = w.ships[self.player.index as usize].faction;
+            w.ships.iter_mut().filter(|s| s.disabled && s.faction != ours).for_each(|s| s.tow_tried = true);
+        }
         if self.tugs().next().is_none() {
             return;
         }
@@ -117,6 +122,9 @@ impl MissionRun {
 
     /// How many helpless enemies can still be fetched after the battle (`None`: all).
     fn hands(&self, w: &World) -> Option<usize> {
+        if self.def.recovers_all {
+            return None;
+        }
         let more = w.rules.flight.disabled.as_ref()?.recovery_team? as usize;
         let tugs = self.grapplers(w).iter().flatten().count();
         // The player and the wingmen, those who have jumped out too.
@@ -179,6 +187,9 @@ impl MissionRun {
     /// The team goes for what is left after the battle: one with broken engines may blow up when
     /// it is tried, and the next one takes its place.
     pub(super) fn try_wrecks(&self, w: &mut World) {
+        if self.def.recovers_all {
+            return;
+        }
         let untried = |w: &World, m: &ShipId| w.get(*m).is_some_and(|s| s.broken_down && !s.tow_tried);
         while let Some(m) = self.prizes(w).into_iter().find(|m| !self.sought(*m) && untried(w, m)) {
             crate::sim::systems::try_wreck(w, m);

@@ -68,6 +68,10 @@ fn tow_out(c: &Content, drift: f32) {
 fn saucers_are_stopped_for_minutes_and_blow_themselves_up_the_third_time() {
     let c = content("cadet");
     let d = c.rules.flight.disabled.as_ref().unwrap();
+    // At the base itself nobody has to be brought along to fetch them.
+    for (id, all) in [("defend_station", true), ("pirate_strike", true), ("intercept_raiders", false)] {
+        assert_eq!(c.rules.missions.iter().find(|m| m.id == id).unwrap().recovers_all, all, "{id}");
+    }
     assert!(d.recovers.unwrap()[0] >= 240.0 && d.flees_after == 2 && d.recovery_team == Some(1));
     for id in ["scout_saucer", "raider_saucer", "monocle_saucer", "marshal_saucer"] {
         assert_eq!(c.rules.ship(c.rules.ship_id(id).unwrap()).self_destruct_after, 3, "{id}");

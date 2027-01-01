@@ -10,6 +10,7 @@ missions:
     order: 1
     starfield_seed: 101
     player: {class: choose}
+    recovers_all: yes            # at our own door: the base brings in whatever drifts
     # Where those who come later arrive.
     jump_points: [{distance: 6km, from: station, bearing: random}, {distance: 5km, from: station, bearing: random}]
     roles:
@@ -200,6 +201,7 @@ missions:
     order: 3
     starfield_seed: 79
     player: {class: choose}
+    recovers_all: yes            # at our own door: the base brings in whatever drifts
     roles:
       station: {class: guard_station, ai: idle, protect: true, at: {distance: 1.2km, bearing: [0, -8]}}
       hotrods:

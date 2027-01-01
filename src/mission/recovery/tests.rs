@@ -94,6 +94,21 @@ fn after_a_win_only_so_many_come_home_and_the_most_valuable_first() {
 }
 
 #[test]
+fn at_the_base_all_of_them_come_home_and_none_blows_up() {
+    let (mut w, mut m) = battle(&format!("recovers_all: yes\n{FOES}"), 0, 1.0);
+    m.update(&mut w);
+    let foes = m.roles[0].members.clone();
+    for f in &foes {
+        stop(&mut w, *f);
+        w.get_mut(*f).unwrap().broken_down = true;
+    }
+    m.update(&mut w);
+    assert_eq!(m.debrief.as_ref().map(|d| d.result.as_str()), Some("win"));
+    assert_eq!(m.prizes(&w).len(), foes.len(), "broken engines and all, without a grappler");
+    assert!(foes.iter().all(|f| w.get(*f).unwrap().tow_tried), "nor would one in tow");
+}
+
+#[test]
 fn a_lost_grappler_fetches_nothing_and_its_loss_is_told() {
     let (mut w, mut m) = battle(FOES, 1, 0.0);
     let i = 1;
