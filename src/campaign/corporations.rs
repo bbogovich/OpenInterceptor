@@ -350,7 +350,8 @@ impl Campaign {
         let Some(l) = &def.logistics else { return 0.0 };
         let Some(s) = &l.trade.selling else { return 0.0 };
         let made = l.corporations.iter().flat_map(|c| &c.makes).find(|(i, _)| *i == item);
-        s.glut / made.map_or(s.stock, |(_, n)| *n as f32).max(1.0)
+        let other = if l.is_resource(&def.items[item].id) { s.materials } else { s.stock };
+        s.glut / made.map_or(other, |(_, n)| *n as f32).max(1.0)
     }
 
     fn sale_price_at(&self, def: &StrategyDef, item: usize, glut: f32) -> f64 {
@@ -362,6 +363,13 @@ impl Campaign {
         // the cheapest one to be had there.
         let (mut empty, mut sites) = (0.0f32, 0);
         let mut cheapest = (it.cost * l.trade.earth_price) as f64;
+        // What a mine asks for a raw resource, whether it has any today or not: nobody buys there
+        // today to sell tomorrow.
+        if l.is_resource(&it.id) && it.cost > 0.0 {
+            let mines = (0..l.corporations.len()).filter(|&k| l.corporations[k].makes.is_empty() && !self.defected(k));
+            let least = mines.map(|k| self.material_price(l, k, &it.id)).fold(f64::MAX, f64::min);
+            cheapest = cheapest.min(least);
+        }
         for site in self.logistics.facilities.iter().filter_map(|x| x.site.as_ref()) {
             let makes = l.corporations[site.owner].makes.iter().find(|(i, _)| *i == item);
             let Some((_, target)) = makes.filter(|_| !self.defected(site.owner)) else { continue };
@@ -439,14 +447,23 @@ impl Campaign {
     pub fn buy_plan(&self, def: &StrategyDef, base: usize, item: usize, count: u32) -> Option<Vec<Offer>> {
         let l = def.logistics.as_ref().filter(|l| !l.corporations.is_empty())?;
         let mut offers: Vec<Offer> = Vec::new();
+        let raw = l.is_resource(&def.items[item].id);
         for (f, x) in self.logistics.facilities.iter().enumerate() {
             let Some(site) = &x.site else { continue };
-            let have = site.has(item);
+            // (A raw resource is sold from a mine's store, a finished thing off a shelf.)
+            let have = match raw {
+                true if l.facility_types[x.ftype].role != Role::Mining => 0,
+                true => super::logistics::amount(&x.store, &def.items[item].id) as u32,
+                false => site.has(item),
+            };
             // (Nothing leaves a site under attack.)
             let open = self.facility_works(l, f) && !x.raider.is_some_and(|id| self.besieging(id));
             if have > 0 && open && !self.defected(site.owner) && !self.refuses(l, site.owner) {
                 let hours = self.transport_way(def, x.system, base) / l.trade.speed + l.trade.unload;
-                let each = self.player_price(def, l, site.owner, item, have);
+                let each = match raw {
+                    true => self.material_price(l, site.owner, &def.items[item].id).round().max(1.0),
+                    false => self.player_price(def, l, site.owner, item, have),
+                };
                 offers.push(Offer { count: have, site: Some(f), each, hours: hours as f64 });
             }
         }
@@ -489,8 +506,13 @@ impl Campaign {
         for o in plan {
             let from = o.site.map(|f| self.logistics.facilities[f].system);
             if let Some(f) = o.site {
-                if let Some(site) = &mut self.logistics.facilities[f].site {
-                    site.change(item, -(o.count as i64));
+                let x = &mut self.logistics.facilities[f];
+                if let Some(site) = &mut x.site {
+                    if l.is_resource(&def.items[item].id) {
+                        super::logistics::add(&mut x.store, &def.items[item].id, -(o.count as f32));
+                    } else {
+                        site.change(item, -(o.count as i64));
+                    }
                     let owner = site.owner;
                     self.logistics.firms.list[owner].money += o.each * o.count as f64;
                 }

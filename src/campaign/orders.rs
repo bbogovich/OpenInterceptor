@@ -136,7 +136,7 @@ impl Campaign {
                 return Err(format!("no room for that at {}", self.bases[to].name));
             }
         }
-        if !self.take_stock(from, item, count) {
+        if !self.take_on_hand(def, from, item, count) {
             return Err("not that many in store".into());
         }
         self.deliveries.push(Delivery {

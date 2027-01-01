@@ -381,7 +381,7 @@ impl Campaign {
         if self.room(def, to).is_some_and(|room| def.items[item].size * count as f32 > room + 1e-3) {
             return Err(format!("no room for that aboard {}", self.bases[to].name));
         }
-        if !self.take_stock(from, item, count) {
+        if !self.take_on_hand(def, from, item, count) {
             return Err("not that many in store".into());
         }
         self.add_stock(to, item, count);

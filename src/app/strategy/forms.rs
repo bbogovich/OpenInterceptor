@@ -484,7 +484,13 @@ impl StrategyScreen {
         let title = format!("{name}{}", say(&p.suffix));
         if let Some(item) = under.and_then(|r| r.icon) {
             let install = say(&p.install).replace("%s", &def.items[item].name);
-            return [title, format!("{install}{}", say(&p.stock).replace("%d", &self.here(item).to_string()))];
+            return [
+                title,
+                format!(
+                    "{install}{}",
+                    say(&p.stock).replace("%d", &self.campaign.stock_at(self.base, item).to_string())
+                ),
+            ];
         }
         let now = carried(def, &self.campaign.craft[craft], &kind, n);
         let mut text = now.map_or_else(|| say(&p.empty), |i| def.items[i].name.clone());
@@ -663,13 +669,13 @@ impl StrategyScreen {
     /// Changes the form as far as the limits allow; `false`: not at all.
     pub(super) fn step_order(&mut self, def: &StrategyDef, p: Product, by: i32) -> bool {
         if by <= 0 || !def.order_limits {
-            self.set_order(p, by);
+            self.set_order(def, p, by);
             return true;
         }
         // (A step of ten may fit in part.)
         for n in (1..=by).rev() {
             let before = self.order.clone();
-            self.set_order(p, n);
+            self.set_order(def, p, n);
             if self.order_fits(def) {
                 return true;
             }
@@ -706,13 +712,13 @@ impl StrategyScreen {
 
     /// Changes the form's quantity of a product: never below 0, and never more than the
     /// store holds when it is sold or sent away.
-    pub(super) fn set_order(&mut self, p: Product, by: i32) {
+    pub(super) fn set_order(&mut self, def: &StrategyDef, p: Product, by: i32) {
         let of = Some((self.tab, self.base));
         if self.order.of != of {
             self.order = Order { of, lines: Vec::new() };
         }
         let max = match (self.tab, p) {
-            (Tab::Sell | Tab::Transfer, Product::Item(i)) => self.here(i),
+            (Tab::Sell | Tab::Transfer, Product::Item(i)) => self.here(def, i),
             // A person is one.
             (_, Product::Pilot(_) | Product::Craft(_)) => 1,
             _ => MOST,
@@ -721,8 +727,8 @@ impl StrategyScreen {
     }
 
     /// How many of an item the current base has in store.
-    fn here(&self, item: usize) -> u32 {
-        self.campaign.stock_at(self.base, item)
+    fn here(&self, def: &StrategyDef, item: usize) -> u32 {
+        self.campaign.on_hand(def, self.base, item)
     }
 
     /// Submits the form, after the campaign's question if it has one (`words.ask_…`).
@@ -876,7 +882,7 @@ impl StrategyScreen {
                 let now = fitted(&c.craft[k], &kind, n);
                 for i in c.fitting_items(def, k, &kind) {
                     let it = &def.items[i];
-                    let have = self.here(i);
+                    let have = self.campaign.stock_at(self.base, i);
                     let mut row =
                         Row::new(it.name.clone(), Act::Fit(i)).cells(vec![it.name.clone(), have.to_string()]).detail({
                             let mut text = format!("{}\n{have} in store", it.name);
@@ -955,8 +961,15 @@ impl StrategyScreen {
             }
             // The base's store: name, quantity, the order, then the price or the size.
             Tab::Sell | Tab::Transfer => {
+                // In the order things came, then what only the supply chain brought.
                 let stock = c.bases.get(self.base).map(|b| b.stock.as_slice()).unwrap_or_default();
-                for &(i, n) in stock {
+                let mut here: Vec<usize> = stock.iter().map(|(i, _)| *i).collect();
+                here.extend((0..def.items.len()).filter(|i| !stock.iter().any(|(j, _)| j == i)));
+                for i in here {
+                    let n = c.on_hand(def, self.base, i);
+                    if n == 0 {
+                        continue;
+                    }
                     let it = &def.items[i];
                     let last = if self.tab == Tab::Sell { money(c.sale_price(def, i)) } else { format!("{}", it.size) };
                     let row = Row::new(it.name.clone(), Act::None).order(Product::Item(i));

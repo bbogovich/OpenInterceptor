@@ -74,7 +74,7 @@ items:
   seeker: {name: Seeker rocket, shows: item_seeker, kind: missile, cost: 6000, sell_price: 4500, sell_floor: 105%, prod_time: 40, size: 0.2, rounds: 4, labour: 2800, components: {iron: 1}}
   atomic_torpedo: {name: Atomic torpedo, shows: item_atomic_torpedo, kind: missile, cost: 30000, sell_price: 22000, prod_time: 150, size: 0.5, rounds: 2, labour: 12500, components: {iron: 3, cosmium: 1}}
   cluster_rocket: {name: Cluster rocket, shows: item_cluster_rocket, kind: missile, cost: 22000, sell_price: 16500, prod_time: 120, size: 0.4, rounds: 3, labour: 10000, components: {iron: 4}}
-  cosmium: {name: Cosmium, kind: goods, cost: 0, sell_price: 1200, size: 0.1}
+  cosmium: {name: Cosmium, kind: goods, cost: 1500, sell_price: 1150, size: 0.1}    # (iron, gold and dilithium: wares.yaml)
   # A component one can also buy ready made: jobs use the ones in store.
   rocket_motor: {name: Rocket motor, kind: goods, cost: 32000, sell_price: 20000}
   ray_emitter: {name: Ray emitter, kind: goods, cost: 15000, sell_price: 10000}

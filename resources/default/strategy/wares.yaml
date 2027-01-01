@@ -1,0 +1,10 @@
+# yaml-language-server: $schema=../../../schemas/rules.schema.json
+# Raw materials as wares: what a mine digs, bought, sold and sent from base to base like anything
+# else. Their prices are those of trade.materials (logistics.yaml); Earth asks its surcharge.
+# (A file of its own, read last: a saved game knows goods by their place in the list, so new
+# ones go to its end.)
+
+items:
+  iron: {name: Iron, kind: goods, cost: 200, sell_price: 150, size: 0.05}
+  gold: {name: Gold, kind: goods, cost: 3000, sell_price: 2300, size: 0.05}
+  dilithium: {name: Dilithium, kind: goods, cost: 1200, sell_price: 900, size: 0.02}

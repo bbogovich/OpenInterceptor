@@ -25,6 +25,9 @@ modelsets:
   item_rocket_motor: {intact: models/item_rocket_motor.obj}
   item_ray_emitter: {intact: models/item_ray_emitter.obj}
   item_hull_plating: {intact: models/item_hull_plating.obj}
+  item_iron: {intact: models/item_iron.obj}
+  item_gold: {intact: models/item_gold.obj}
+  item_dilithium: {intact: models/item_dilithium.obj}
   item_void_drive: {intact: models/item_void_drive.obj}
   item_cosmium_motor: {intact: models/item_cosmium_motor.obj}
   item_hum_drive: {intact: models/item_hum_drive.obj}

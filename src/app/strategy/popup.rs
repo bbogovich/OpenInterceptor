@@ -227,7 +227,7 @@ mod tests {
         s.campaign.money = price * 1.5;
         assert!(s.step_order(&def, Product::Item(item), 5), "without the rule every step counts");
         assert_eq!(s.ordered(Product::Item(item)), 5);
-        s.set_order(Product::Item(item), -5);
+        s.set_order(&def, Product::Item(item), -5);
         def.order_limits = true;
         assert!(s.step_order(&def, Product::Item(item), 5));
         assert_eq!(s.ordered(Product::Item(item)), 1, "as many as the money is enough for");

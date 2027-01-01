@@ -238,7 +238,6 @@ pub struct Strikes {
     /// A strike not flown sets construction back by this share of the build time.
     pub setback: f32,
 }
-
 impl LogisticsDef {
     /// The recipe that makes `component`.
     pub fn recipe_for(&self, component: &str) -> Option<&Recipe> {
@@ -247,6 +246,11 @@ impl LogisticsDef {
     /// Whether `id` is a raw resource (not a component or an item).
     pub fn is_resource(&self, id: &str) -> bool {
         self.resources.iter().any(|r| r.0 == id)
+    }
+
+    /// Whether `id` is a raw resource or a component: goods that the supply chain moves.
+    pub fn is_goods(&self, id: &str) -> bool {
+        self.is_resource(id) || self.components.iter().any(|(c, _)| c == id)
     }
     /// The display name of the goods `id`.
     pub fn goods_name(&self, id: &str) -> String {

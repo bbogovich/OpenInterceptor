@@ -229,6 +229,36 @@ impl Campaign {
         brought + def.item(goods).map_or(0, |i| self.stock_at(b, i)) as f32
     }
 
+    /// How many whole units of `item` the player can sell or send from base `b`: what is in its
+    /// store, and, for a resource or a component, what the supply chain brought.
+    pub fn on_hand(&self, def: &StrategyDef, b: usize, item: usize) -> u32 {
+        let goods = def.logistics.as_ref().is_some_and(|l| l.is_goods(&def.items[item].id));
+        // (A hair over: 5 units that came as 3.3 and 1.7 are 5.)
+        if goods {
+            (self.goods_at(def, b, &def.items[item].id) + 1e-3).floor() as u32
+        } else {
+            self.stock_at(b, item)
+        }
+    }
+
+    /// Takes `n` of `item` out of what is [on hand](Self::on_hand); `false`: not that many.
+    pub(super) fn take_on_hand(&mut self, def: &StrategyDef, b: usize, item: usize, n: u32) -> bool {
+        // (The store first: it is what takes up room.)
+        let stored = self.stock_at(b, item).min(n);
+        if self.on_hand(def, b, item) < n {
+            return false;
+        }
+        if stored > 0 {
+            self.take_stock(b, item, stored);
+        }
+        if n > stored {
+            let goods = &def.items[item].id;
+            let left = amount(&self.logistics.base_goods[b], goods);
+            add(&mut self.logistics.base_goods[b], goods, -((n - stored) as f32).min(left));
+        }
+        true
+    }
+
     /// Uses up `n` of `goods` at base `b`: first what the supply chain brought, then whole
     /// items from the store, whose unused part joins the goods.
     fn use_goods(&mut self, def: &StrategyDef, b: usize, goods: &str, n: f32) {

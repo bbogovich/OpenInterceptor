@@ -19,7 +19,7 @@ components:
 recipes:
   hull_plating: {inputs: {iron: 20, cosmium: 2}, time: 24h, output: 4}
   rocket_motor: {inputs: {iron: 10, cosmium: 6}, time: 36h, output: 1}
-  ray_emitter: {inputs: {gold: 2, dilithium: 5}, time: 48h, output: 1}
+  ray_emitter: {inputs: {gold: 2, dilithium: 5}, time: 24h, output: 1}
 
 facility_types:
   mining_facility: {name: Mining facility, role: mining, hub: mining_facility, cost: 400000, time: 10d, storage: 400}
@@ -119,11 +119,14 @@ trade:
   refuses_below: 10%
   # What the player sells fetches more while the makers' shelves are empty, and less with every
   # one sold: a full stock's worth fills the market by a fifth, forgotten as demand is.
-  selling: {glut: 20%, stock: 10, below_purchase: 95%}
+  selling: {glut: 20%, stock: 10, materials: 100, below_purchase: 95%}
   demand_fade: 10d
   # What a workshop's jobs lack is bought from whoever has it. What nobody has in stock a
   # factory makes next, before anything for its own shelves.
   supply_jobs: yes
+  # And what it has only begun to make comes from Earth meanwhile, dearer, so that the workshops
+  # do not stand still.
+  supply_from_earth: yes
   sales: 15%                       # sold to Earth, by freighter to the gate
   # Ore runs all the time: a factory keeps so much of each material, and sends for a load
   # when that much is gone.

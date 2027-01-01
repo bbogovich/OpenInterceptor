@@ -609,7 +609,7 @@ mod tests {
         let (content, mut s) = screen();
         let mut def = content.rules.strategy.clone().unwrap();
         let away = || Some(UiAction::Back);
-        s.set_order(Product::Item(0), 1);
+        s.set_order(&def, Product::Item(0), 1);
         assert_eq!(s.leave_form(&def, away()), away(), "a campaign without the question lets go");
         def.words.ask_leave_form = "Leave?".into();
         assert_eq!(s.leave_form(&def, away()), None, "held back");

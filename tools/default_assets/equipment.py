@@ -444,6 +444,34 @@ def item_hull_plating():
     return m
 
 
+def ingots(name, mat, top):
+    """A pile of cast bars, three below and two across them, with one more on top."""
+    m = Model(name, GEAR, SHOWPIECE)
+    for x in (-1.3, 0.0, 1.3):
+        m.add(box("bar", x - 0.5, x + 0.5, -1.1, -0.45, -1.8, 1.8, mat))
+    for z in (-0.85, 0.85):
+        m.add(box("bar", -1.8, 1.8, -0.43, 0.22, z - 0.5, z + 0.5, mat))
+    m.add(box("bar", -0.5, 0.5, 0.24, 0.89, -1.6, 1.6, top))
+    return m
+
+
+def item_iron():
+    return ingots("item_iron", "steel", "chrome")
+
+
+def item_gold():
+    return ingots("item_gold", "yellow", "yellow")
+
+
+def item_dilithium():
+    """Three glowing six-sided crystals growing out of a piece of rock."""
+    m = Model("item_dilithium", GEAR, SHOWPIECE)
+    m.add(sphere("rock", 1.3, "steel", 7, 4).transformed(IDENTITY, (0, -1.4, 0)))
+    for tip, r in (((0.0, 2.1, 0.0), 0.5), ((-1.5, 1.1, 0.5), 0.36), ((1.4, 0.7, -0.6), 0.32)):
+        m.add(cylinder_between("crystal", (tip[0] * 0.2, -1.2, tip[2] * 0.2), tip, r, "ion", 6, radius_b=r * 0.35))
+    return m
+
+
 def item_void_drive():
     """The cosmium-115 drive: a small grey ingot held by three claws inside two crossed rings."""
     m = Model("item_void_drive", GEAR, SHOWPIECE)
@@ -902,7 +930,7 @@ ALL = [item_paralyzer_ray, item_death_ray, item_saucer_screen, module_mind_scann
        item_cluster_rocket, item_watch_hound, item_deflector_screen, item_force_field, item_steel_plating, item_saucer_alloy,
        item_power_cell, item_saucer_wreck, item_hum_engine, item_robot_brain, item_rocket_motor, chart_hyperspace_lanes, item_plasma_lance, item_still_field, item_visitor_skin,
        item_energy_focuser, chart_ruins, chart_gateway, module_hangar, module_quarters, module_radar, module_deep_radar, module_laboratory, module_workshop,
-       module_shipyard, module_cosmium_refinery, module_ray_battery, module_supply_depot, item_void_drive, item_ray_emitter, item_hull_plating,
+       module_shipyard, module_cosmium_refinery, module_ray_battery, module_supply_depot, item_iron, item_gold, item_dilithium, item_void_drive, item_ray_emitter, item_hull_plating,
        item_cosmium_motor, item_hum_drive, item_dominion_cape]
 
 

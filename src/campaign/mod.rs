@@ -2367,7 +2367,7 @@ impl Campaign {
 
     /// Sells items from a base's store at their sale price.
     pub fn sell(&mut self, def: &StrategyDef, base: usize, item: usize, count: u32) -> Result<(), String> {
-        if !self.take_stock(base, item, count) {
+        if !self.take_on_hand(def, base, item, count) {
             return Err("not that many in store".into());
         }
         self.money += self.sale_value(def, item, count);
@@ -4331,8 +4331,10 @@ pub fn autoplay_run(def: &StrategyDef, o: &Autoplay, mut c: Campaign, days: f64)
         // Stock the store (the cheapest item that takes room): bought while rich, and
         // made while the queue is idle — so a soak meets full stores. Refusals for want
         // of room are expected.
+        // (Not a raw material: nobody hoards ore.)
+        let ore = |i: usize| def.logistics.as_ref().is_some_and(|l| l.is_resource(&def.items[i].id));
         let cheapest = (0..def.items.len())
-            .filter(|&i| def.items[i].cost > 0.0 && def.items[i].size > 0.0)
+            .filter(|&i| def.items[i].cost > 0.0 && def.items[i].size > 0.0 && !ore(i))
             .min_by(|&a, &b| def.items[a].cost.total_cmp(&def.items[b].cost));
         if let Some(i) = cheapest.filter(|_| !c.bases.is_empty()) {
             if c.money > 3_000_000.0 {

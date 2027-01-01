@@ -9,7 +9,9 @@
 //! 2. What nobody has in stock is **wanted**: a factory that makes it takes it up next, before
 //!    anything for its own shelves ([`Campaign::parts_wanted`]).
 //! 3. A **raw material** comes by convoy from a corporation's mine.
-//! 4. What nobody on the frontier makes or digs is sent from Earth, dearer and slower.
+//! 4. What nobody on the frontier makes or digs is sent from Earth, dearer and slower. With
+//!    `trade.supply_from_earth: yes` so is what they make but have none of: a workshop does not
+//!    stand still for a maker's sake.
 //! 5. What is made or dug here, but only by companies that refuse to deal with the player
 //!    (`trade.refuses_below`), does not come at all: the job waits until one of them does.
 //!
@@ -81,7 +83,7 @@ impl Campaign {
             return needs;
         }
         for j in &self.bases[b].jobs {
-            let n = j.count.saturating_sub(u32::from(j.started)).min(units);
+            let n = j.count.saturating_sub(u32::from(j.started)).min(units.max(self.units_ahead(def, b, j.product)));
             for (goods, each) in super::parts_of(def, j.product) {
                 super::logistics::add(&mut needs, goods, each * n as f32);
             }
@@ -91,6 +93,26 @@ impl Campaign {
         }
         needs.retain(|(_, n)| *n > 1e-3);
         needs
+    }
+
+    /// With `trade.supply_from_earth`: how many of `product` the workshops of base `b` make while
+    /// a load travels from Earth, and one more. Fewer parts than that, and they would stand
+    /// still until the next load.
+    fn units_ahead(&self, def: &StrategyDef, b: usize, product: Product) -> u32 {
+        let Some(l) = def.logistics.as_ref().filter(|l| l.trade.supply_from_earth) else { return 0 };
+        let work = match product {
+            Product::Item(i) => def.items[i].prod_time,
+            Product::Hull(h) => def.hulls[h].prod_time,
+            Product::Pilot(_) | Product::Craft(_) => return 0,
+        };
+        (l.trade.earth_time * self.work_rate(def, b) / work.max(1.0)).ceil() as u32 + 1
+    }
+
+    /// How many of `item` are on the benches of companies that deal with the player.
+    fn being_made(&self, l: &LogisticsDef, item: usize) -> u32 {
+        let sites = self.logistics.facilities.iter().filter_map(|f| f.site.as_ref());
+        let ours = sites.filter(|s| !self.defected(s.owner) && !self.refuses(l, s.owner));
+        ours.filter_map(|s| s.making).filter(|(i, _, _)| *i == item).map(|(_, n, _)| n).sum()
     }
 
     /// How much of `goods` is on its way to base `b`, by whatever means.
@@ -164,7 +186,7 @@ impl Campaign {
     }
 
     /// What a unit of a raw material costs the player from corporation `k`.
-    fn material_price(&self, l: &LogisticsDef, k: usize, goods: &str) -> f64 {
+    pub(super) fn material_price(&self, l: &LogisticsDef, k: usize, goods: &str) -> f64 {
         let friend = 1.0 - l.trade.reputation * self.corp_standing(l, k) / 100.0;
         (l.trade.material(goods) * friend) as f64
     }
@@ -202,8 +224,8 @@ impl Campaign {
             return Some(Source::Refused(k));
         }
         Some(match self.maker_of(l, item) {
-            Some(k) => Source::Made(k),
-            None => Source::Earth((def.items[item].cost * l.trade.earth_price) as f64, earth),
+            Some(k) if !l.trade.supply_from_earth || self.being_made(l, item) > 0 => Source::Made(k),
+            _ => Source::Earth((def.items[item].cost * l.trade.earth_price) as f64, earth),
         })
     }
 
@@ -288,8 +310,25 @@ fn pay(c: &mut Campaign, cost: f64, what: String) -> bool {
 fn buy_parts(c: &mut Campaign, def: &StrategyDef, l: &LogisticsDef, b: usize, item: usize, n: u32) {
     let Some(mut plan) = c.buy_plan(def, b, item, n) else { return };
     if c.maker_of(l, item).is_some() {
-        plan.retain(|o| o.site.is_some());
+        // What a maker has on its bench is waited for; the rest too, or it comes from Earth.
+        let made = if l.trade.supply_from_earth { c.being_made(l, item) } else { u32::MAX };
+        for o in plan.iter_mut().filter(|o| o.site.is_none()) {
+            o.count = o.count.saturating_sub(made);
+        }
     }
+    // As many as there is money and room for: some of the jobs are better than none.
+    if l.trade.supply_from_earth {
+        let size = def.items[item].size;
+        let mut room = c.room(def, b).filter(|_| size > 0.0).map_or(u32::MAX, |r| (r.max(0.0) / size) as u32);
+        for o in &mut plan {
+            o.count = o.count.min(room);
+            if o.site.is_none() && o.each > 0.0 {
+                o.count = o.count.min((c.money.max(0.0) / o.each) as u32);
+            }
+            room -= o.count;
+        }
+    }
+    plan.retain(|o| o.count > 0);
     for o in plan {
         let from = match o.site.and_then(|f| c.owner_of(f)) {
             Some(k) => l.corporations[k].name.as_str(),
@@ -396,7 +435,10 @@ mod tests {
     #[test]
     fn what_nobody_has_is_made_next_and_a_long_order_is_filled() {
         let rules = default_rules();
-        let d = rules.strategy.as_ref().unwrap();
+        // (Without `supply_from_earth`, which would not wait for them.)
+        let mut d = rules.strategy.clone().unwrap();
+        d.logistics.as_mut().unwrap().trade.supply_from_earth = false;
+        let d = &d;
         let (mut c, ray) = ordered(d, 6);
         let part = d.item("ray_emitter").unwrap();
         // The shelves are bare.
@@ -497,5 +539,74 @@ mod tests {
         assert!(until(&mut c, d, 30, |c| c.mine_with(l, 0, "iron", 5.0).is_some()));
         buy_raw(&mut c, d, l, 0, "iron", 5.0);
         assert!(c.logistics.convoys.iter().any(|v| v.to == Dest::Base(0) && amount(&v.cargo, "iron") == 5.0));
+    }
+
+    #[test]
+    fn a_workshop_does_not_stand_still_for_a_slow_maker() {
+        let rules = default_rules();
+        let d = rules.strategy.as_ref().unwrap();
+        let l = d.logistics.as_ref().unwrap();
+        let (mut c, ray) = ordered(d, 6);
+        let part = d.item("ray_emitter").unwrap();
+        // The shelves are bare, and one factory has three on its bench.
+        for f in &mut c.logistics.facilities {
+            if let Some(s) = &mut f.site {
+                s.stock.clear();
+            }
+        }
+        let maker = c.maker_of(l, part).unwrap();
+        let f = (0..c.logistics.facilities.len()).find(|&f| c.owner_of(f) == Some(maker)).unwrap();
+        c.logistics.facilities[f].site.as_mut().unwrap().making = Some((part, 3, 50.0));
+        // Heat rays take 60 hours each and Earth five days: parts for three of them, less the
+        // three that are being made.
+        assert_eq!(c.units_ahead(d, 0, Product::Item(ray)), 3);
+        step(&mut c, d, l);
+        let sent: Vec<_> = c.deliveries.iter().filter(|x| x.product == Product::Item(part)).collect();
+        assert_eq!((sent.len(), sent[0].count, sent[0].from), (1, 3, None), "from Earth");
+        // Hardly any money: as many as it pays for.
+        c.deliveries.clear();
+        c.money = 40_000.0;
+        step(&mut c, d, l);
+        assert_eq!(c.deliveries[0].count, 2);
+    }
+
+    #[test]
+    fn raw_materials_are_bought_sold_and_sent_like_anything_else() {
+        let rules = default_rules();
+        let d = rules.strategy.as_ref().unwrap();
+        let l = d.logistics.as_ref().unwrap();
+        let (mut c, _) = ordered(d, 1);
+        c.bases[0].jobs.clear();
+        let (iron, gold) = (d.item("iron").unwrap(), d.item("gold").unwrap());
+        // The list and the companies agree on what they cost.
+        for (g, price) in &l.trade.materials {
+            assert_eq!(d.items[d.item(g).unwrap()].cost, *price, "{g}");
+        }
+        // Nobody digs gold yet: Earth has it. The iron comes from a mine's own store.
+        c.buy(d, 0, Product::Item(gold), 3).unwrap();
+        assert!(c.deliveries.iter().any(|x| x.product == Product::Item(gold) && x.from.is_none()));
+        assert!(until(&mut c, d, 30, |c| c.mine_with(l, 0, "iron", 12.0).is_some()));
+        let f = c.mine_with(l, 0, "iron", 12.0).unwrap();
+        let before = amount(&c.logistics.facilities[f].store, "iron");
+        c.buy(d, 0, Product::Item(iron), 5).unwrap();
+        assert!((before - amount(&c.logistics.facilities[f].store, "iron") - 5.0).abs() < 1e-3);
+        // What a convoy brought is sold as well as what is in the store, whole units only.
+        c.bases[0].stock.clear();
+        c.logistics.base_goods[0] = vec![("iron".into(), 7.6)];
+        c.add_stock(0, iron, 2);
+        assert_eq!(c.on_hand(d, 0, iron), 9);
+        assert!(c.sell(d, 0, iron, 10).is_err());
+        let (money, first) = (c.money, c.sale_price(d, iron));
+        c.sell(d, 0, iron, 9).unwrap();
+        assert!(c.money > money && c.on_hand(d, 0, iron) == 0);
+        assert!((amount(&c.logistics.base_goods[0], "iron") - 0.6).abs() < 1e-3, "the rest stays");
+        // Much of it lowers the price, and buying to sell never pays.
+        c.logistics.base_goods[0] = vec![("iron".into(), 400.0)];
+        c.sell(d, 0, iron, 400).unwrap();
+        assert!(c.sale_price(d, iron) < first);
+        for g in ["iron", "gold", "cosmium", "dilithium"] {
+            let i = d.item(g).unwrap();
+            assert!(c.sale_price(d, i) < c.purchase_cost(d, 0, Product::Item(i), 1), "{g}");
+        }
     }
 }

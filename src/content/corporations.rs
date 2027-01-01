@@ -68,6 +68,9 @@ pub struct TradeRules {
     pub freight: Option<Freight>,
     /// What a workshop's jobs lack is bought and made for it, unasked.
     pub supply_jobs: bool,
+    /// What no company here has on its shelves is sent for from Earth at once, for as many units
+    /// as are made while it travels (`supply_from_earth:`). Else a job waits for a maker.
+    pub supply_from_earth: bool,
     /// Chance a day that a corporation sells one of an item on the open market.
     pub sales: f32,
     pub earth_price: f32,
@@ -124,6 +127,8 @@ pub struct Selling {
     pub glut: f32,
     /// How many are a full stock of what no corporation makes.
     pub stock: f32,
+    /// How many units are a full stock of a raw resource.
+    pub materials: f32,
     /// The most the player gets, as a share of what they could buy one for: nobody lives by
     /// buying and selling again.
     pub below_purchase: f32,
@@ -256,6 +261,7 @@ impl TradeRules {
                 Selling {
                     glut: share(p, "glut", 0.2),
                     stock: p.num("stock").unwrap_or(10.0).max(1.0),
+                    materials: p.num("materials").unwrap_or(100.0).max(1.0),
                     below_purchase: share(p, "below_purchase", 0.95).min(1.0),
                 }
             }),
@@ -266,6 +272,7 @@ impl TradeRules {
             }),
             demand_fade: hours(g, "demand_fade", 240.0).max(1.0),
             supply_jobs: g.bool("supply_jobs").unwrap_or(false),
+            supply_from_earth: g.bool("supply_from_earth").unwrap_or(false),
             sales: share(g, "sales", 0.1),
             earth_price: share(earth, "price", 1.25),
             earth_time: hours(earth, "time", 120.0),
@@ -390,6 +397,7 @@ pub fn sections() -> Vec<Field> {
                     Ty::Struct(vec![
                         f("glut", share(), "how far selling a full stock of a thing fills the market for it (20%)"),
                         f("stock", Ty::Num, "a full stock of what no corporation makes (10)"),
+                        f("materials", Ty::Num, "a full stock of a raw resource, in units (100)"),
                         f("below_purchase", share(), "the most one fetches, of what one costs to buy now (95%)"),
                     ]),
                     "what the player's goods fetch moves with stock, demand and what they sold lately (off: always sell_price)",
@@ -399,6 +407,11 @@ pub fn sections() -> Vec<Field> {
                     "supply_jobs",
                     Ty::Bool,
                     "parts and materials that a base's jobs lack are bought for it, and made first (no)",
+                ),
+                f(
+                    "supply_from_earth",
+                    Ty::Bool,
+                    "what nobody here has in stock for a job comes from Earth, dearer, instead of waiting for a maker (no)",
                 ),
                 f("sales", share(), "chance a day that one of an item in stock is sold on the open market (10%)"),
                 f(
