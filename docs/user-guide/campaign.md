@@ -344,6 +344,20 @@ In the default campaign, better guns and shields take a long time, and what come
 missile, shield generator, engine and power cell aboard that has more than half its strength left goes to your store, and the pilot to
 the cells. The debriefing lists them all.
 
+#### Bringing them home
+
+*App 0.22.166, default campaign.* Somebody has to fetch a disabled craft. After a battle you win, you get one craft, plus one for every rocket in
+your squadron with a working tractor beam, plus one for every Guard grappler that is left. The most valuable come first. What a mission
+told you to stop or take is always yours, and does not count.
+
+The **Guard grappler** ($600,000, on the market under *Rockets*, or from your workshops) brings its own crew and needs a hangar bay. Up to three
+go along with a squadron; choose them in the launch dialog. They wait outside. When an enemy drifts helpless, one comes in by the jump
+point you came by, takes it in tow and jumps out with it. Each fetches one craft and flies home. They are unarmed: a grappler that is shot down is
+lost.
+
+A craft whose engines were **shot to pieces** (ENGINE OUT) blows up one time in four when somebody tries to fetch it. Magnet rays
+do no such harm. A craft your mission is about never does.
+
 *App 0.22.137:*
 
 1. Prisoners need cells: build a **Brig** (six cells). The prisoner of a base without a free cell does not live to be questioned, and

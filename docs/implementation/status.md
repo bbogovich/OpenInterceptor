@@ -1327,6 +1327,10 @@ a class's `portal:` (`content/portal.rs`, `sim/portal.rs`, `render/portal.rs`) a
 `superweapon.fires:`. In the Battle of Gateway the fleet goes for the rings first; the portal sparks with one lost, burns with two and
 collapses with the third, and only then does the big ring fire. Tested with the real data (`soak/gateway.rs`); by hand: MT-6-391.
 
+**Grapplers and recovery** (app 0.22.166): disabled craft drift for four to six minutes, run after the second time, and saucers blow themselves up the
+third. The Guard grappler tows disabled enemies out of a battle (`mission/recovery.rs`), and after a win only as many come home as there is somebody to fetch
+them. Tested with the real data (`soak/recovery.rs`); by hand: MT-6-393 to 395. `interceptor` is unchanged.
+
 **The Battle of Gateway, faster and fuller** (app 0.22.164): the ring comes at 1:00 and fires at 3:30 to 3:45, with half its hull; the pirates
 come 20 s after the ring (app 0.22.165), into a fight under way; every pirate craft, every kind of saucer and robot, a dreadnought and the fleet's train take part, and the
 Senate sends rockets of three sizes (new: `senate_scout`, `senate_heavy`). New for every pack: a role's `in_turn:`.

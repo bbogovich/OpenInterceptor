@@ -5286,3 +5286,30 @@ Replaced by MT-6-167: since app 0.22.115 fuel, not a number of systems, decides.
 | **Preconditions** | A rocket that came home with half its hull. |
 | **Steps** | 1. Open the base's hangar and the launch list. 2. Let a day pass, then two more. |
 | **Expected** | The hangar says *hull 50%, 2 d*, the launch list *50 %, 2 d*; the hull grows by a quarter of the whole a day, and afterwards the rocket is shown as whole. |
+
+### MT-6-393 — A grappler at work
+
+| | |
+|---|---|
+| **Scenario** | Campaign `default` |
+| **Preconditions** | A Guard grappler in the base, a rocket with magnet rays. |
+| **Steps** | 1. Open the launch dialog for a raid with several saucers. 2. Launch with the grappler chosen. 3. Disable one saucer and keep the others busy. |
+| **Expected** | The list shows the grappler with its own crew, CHOSEN counts it apart (*2 of 4 + 1*). Soon after the saucer stops, a jump point opens where you came in and the grappler comes out, takes the saucer in tow and jumps. It does not come again. The debriefing lists what was taken. |
+
+### MT-6-394 — Saucers that have had enough
+
+| | |
+|---|---|
+| **Scenario** | Campaign `default` |
+| **Preconditions** | A rocket with magnet rays, no grapplers. |
+| **Steps** | 1. Disable a saucer and leave it for six minutes while another still fights. 2. Disable it again and wait. 3. Disable it a third time. |
+| **Expected** | It gets going after four to six minutes. The second time it runs for a jump point or its carrier. The third time it blows up. |
+
+### MT-6-395 — How many come home
+
+| | |
+|---|---|
+| **Scenario** | Campaign `default` |
+| **Preconditions** | A rocket without a tractor beam. |
+| **Steps** | 1. Win a battle by disabling every saucer, with magnet rays. 2. Do it again with a grappler, then with a tractor beam fitted. |
+| **Expected** | One craft is captured; with each grappler or tractor beam one more. With broken engines one in four blows up instead. |

@@ -566,6 +566,19 @@ App 0.22.77: a base type with a `capital:` block is a ship, `colony_ships:` send
 `prisoners:` says what becomes of people the enemy takes. A hull with `transport: yes` carries
 them home. See [Capital ships, colony ships and prisoners](capital-ships.md).
 
+#### Grapplers { #grapplers }
+
+App 0.22.166: a hull with `grappler: yes` is a tug. It takes a hangar bay, has its own crew, and is never the player's craft. In the launch dialog it is
+chosen besides the fighters, up to `launch.max_grapplers`, and it does not fly without one. In the battle it waits until an enemy is
+disabled ([Recovery](missions.md#recovery)). Its ship class needs a tractor beam, a hyperdrive and a behaviour with `do: tow`:
+
+```yaml
+hulls:
+  guard_grappler: {cost: 600000, speed: 800, grappler: yes}
+```
+
+One that is lost in the battle is gone; damage to one that comes home is repaired like any other craft's.
+
 ### `raids`
 
 `raids: {<id>: …}` — enemy flights the campaign launches now and then. Meeting one is a battle.
@@ -825,6 +838,7 @@ launch: {max_craft: 5, endurance: 24h, empty_speed: 75%, sensors: 1000, orders_n
 | Key | Default | Meaning |
 |---|---|---|
 | `max_craft` | no limit | The most craft one mission takes. |
+| `max_grapplers` | 3 | App 0.22.166: the most [grapplers](#grapplers) that go along besides. |
 | `choose` | `ready` | The craft chosen when the launch dialog opens: all that are `ready`, or `none` (app 0.22.118). Launching with none chosen then brings a box (`words.none_chosen`). |
 | `endurance` | no limit | App 0.22.80: how long a squadron flies out or patrols before it is sent home; its first craft to run dry decides. The way home burns nothing. |
 | `round_trip` | no | App 0.22.115: `endurance` has to last for the way out **and** home. An order that would take longer is refused, with the hours it needs, and craft turn back while they still can. |

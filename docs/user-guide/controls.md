@@ -85,10 +85,13 @@ X-COM they go on fighting the others. After *evasive*, or when the target you se
 will again.
 
 **Disabled craft** (app 0.22.122, default campaign). Electric arcs play round a craft that has been disabled. Your wingmen leave
-it alone. After two to three minutes its crew gets the engines going again, and you have to stop it once more; your wingmen then
+it alone. After four to six minutes (app 0.22.166; before, two to three) its crew gets the engines going again, and you have to stop it once more; your wingmen then
 use their magnet rays, unless it shoots at one of them. A craft held by a tractor beam does not recover. When only disabled enemies are left,
-they are beaten: the mission can be won, and those that can be captured are yours without towing. An Eclipse Engine
+they are beaten: the mission can be won, and some of those that can be captured are yours without towing ([who brings them home](campaign.md#bringing-them-home)). An Eclipse Engine
 cargo blows itself up when it is disabled and its escort is beaten.
+
+A craft that has been disabled **twice** has had enough: once it gets going again, it runs for the nearest jump point or a friendly hangar. A saucer that
+is disabled a **third** time blows itself up (app 0.22.166).
 
 **Giving up** (app 0.22.125, default campaign). An enemy with no gun and no missile left gives up, and so does one that is running away
 with a dead hyperdrive. It counts as disabled, and is yours when you win.

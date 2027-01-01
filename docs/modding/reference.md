@@ -245,6 +245,7 @@ The same keys; `objects` defaults to `kind: station`.
 | `turret_arc` | angle | 0 | Beams can aim this far off the nose (turrets). |
 | `glide` | bool | no | App 0.22.120: AI pilots move it along any axis without turning it ([Craft that glide](behaviours.md#manoeuvres)). |
 | `hidden_guns` | bool | no | App 0.22.120: its beams fire all round, from no gun one can see. |
+| `self_destruct_after` | number | 0 | App 0.22.166: it blows up when it is disabled for this many times (the default campaign's saucers: 3). Not if its role has `stays_disabled`. 0: never. |
 | `self_destruct` | bool | no | App 0.22.120: it blows up the moment it is disabled. Give it `capturable: false` too. |
 | `free_jump` | bool | no | App 0.22.120: it can leave a battle from anywhere, not only from a [jump point](missions.md#jump-points). |
 | `debris` | list of assets | none | Shorthand (with `model`): wreckage models. With a model set, its debris set is used instead. |
@@ -694,7 +695,7 @@ Texture names match a model's textures by file name without folder or extension,
 | `debrief_delay` | time | 30 s | After a mission's result the verdict shows and the computer voice speaks at once; the battle runs on this long before the debrief, with a countdown (Enter shows it now; a retreat shows it at once). `0s` = at once (app 0.7.4). |
 | `stay_for_enemies` | yes/no | no | App 0.22.111: once a mission's result is in, the battle goes on while enemy craft that can fight are left, and `debrief_delay` begins when the last is destroyed, shot helpless or gone. Until then the player leaves by a jump point only (since app 0.22.141): Enter does nothing, and the pause menu gives up the craft in a campaign, as before the result. The result stands either way. With no enemy left the player may jump from anywhere, press Enter, or wait. Kills and losses go on counting; no more waves arrive. Stations, turrets, mines and probes do not count. The default campaign: yes. |
 | `disabled` | map | none | App 0.22.122: what becomes of disabled craft, and how they look ([below](#flightdisabled)). |
-| `breakdown` | `{effect}` | none | App 0.22.123: a craft stopped by ordinary damage to its engines is told apart from one stopped by disabling rays: it wears this `effect` (as [`flight.disabled.effect`](#flightdisabled); default campaign: fire), and the target screen says ENGINE OUT instead of DISABLED. Everything else is the same for both. |
+| `breakdown` | `{effect, explodes}` | none | App 0.22.123: a craft stopped by ordinary damage to its engines is told apart from one stopped by disabling rays: it wears this `effect` (as [`flight.disabled.effect`](#flightdisabled); default campaign: fire), and the target screen says ENGINE OUT instead of DISABLED. `explodes` (app 0.22.166; default 0, the default campaign 25 %): the chance that such a craft blows up when one of the player's grapplers takes hold of it, or when the recovery team fetches it after the battle. It is drawn once: a craft that has held, holds. Never for a craft the mission wants ([Recovery](missions.md#recovery)). Everything else is the same for both. |
 | `messages` | map | below | App 0.22.138: [received messages](#flightmessages). Replaces `calls_first`, which is gone. |
 | `target_facing` | bool | no | App 0.22.123: the target screen reads the fore and the aft shield bank, not their sum: with one bank gone the sum never falls below half. |
 | `formation_gap` | number | 3 | A wingman's formation slot is at least this many × the two ships' combined radii from its leader; tighter slots in scenarios and missions are pushed out ([R-CMB-022](../specification/requirements/combat.md#r-cmb-022-wingmen-keep-their-distance)). |
@@ -862,7 +863,9 @@ App 0.22.122. Without it a disabled craft stays as the damage rules leave it (`i
 ```yaml
 flight:
   disabled:
-    recovers: [120s, 180s]
+    recovers: [4min, 6min]
+    flees_after: 2
+    recovery_team: 1
     recovers_to: 60%
     beaten: yes
     surrender: "{name} gives up!"
@@ -874,6 +877,8 @@ flight:
 | `recovers` | time or `[least, most]` | never | How long until an AI craft's engines and manoeuvring work again, times its class's `recovery`. The clock stands still while it is in a tractor beam or a shuttle is alongside. A craft that has given up or lost its pilot does not recover. |
 | `recovers_to` | percentage | 60% | What those systems then have. |
 | `beaten` | bool | no | Disabled enemies count as beaten once nobody is left to fight ([Missions](missions.md#disabled-enemies)). |
+| `flees_after` | number | 0 | App 0.22.166: an enemy craft that gets going again after being disabled this many times has had enough. It runs for the nearest friendly hangar or jump point, and counts as destroyed once it is gone (with `beaten`). One that has no way out gives up (with `surrender`). Capital ships, craft under [orders](missions.md) and roles with `flees: no` fight on. 0: never. |
+| `recovery_team` | number | all | App 0.22.166: how many disabled craft come home after a win, besides one for each grappler and each working tractor beam of the player's side ([Recovery](missions.md#recovery)). Without the key all of them do. |
 | `surrender` | text | none | App 0.22.125: an enemy craft that can do nothing more gives up: every gun shot away and no missile left, or running from the battle with a dead hyperdrive. From then on it is disabled for good. The text is the radio line, `{name}` its class. Stations, mounted turrets and craft that came to carry something off never do. |
 | `effect` | map | none | The craft is drawn a second time, `size` times as large, with `texture` in `color` over it. The picture is **added** to what is behind it, so its background must be black, and it has to tile. `repeat`: how often it repeats within the craft's radius. A picture only: shots, collisions and radar deal with the craft. |
 

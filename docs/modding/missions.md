@@ -121,6 +121,7 @@ missions:
 | `yields` | `{hull, line}` | none | App 0.22.105: a member shot down to `hull` (a fraction, 50 %) gives up: it is disabled for good, whatever the weapon. `line` is shown then, `{name}` being the craft. With `inspect: {disabled: yes}` it makes a capture that needs no special gun (`regents_message`). |
 | `scuttle` | condition | none | App 0.22.122: while it holds, a disabled member blows itself up. The default Engine cargo: `count(guards) == 0`. [Disabled enemies](#disabled-enemies) count as gone in it. |
 | `powers` | role name | none | App 0.22.144: **generators**. One of them stands `at.distance` from each member of that role (`count` is then not needed), and when it is destroyed its own one is disabled for good. The role must stand further up in `roles:`. Test for `active(flak) == 0`, not `count`, so that a battery without power counts as beaten. |
+| `flees` | bool | yes | App 0.22.166: `no`: its members fight on, however often they are disabled ([`flees_after`](reference.md#flightdisabled)). |
 | `stays_disabled` | bool | no | App 0.22.123: once disabled, its members never recover. For those a mission wants stopped or taken. |
 | `change` | `{when, behaviour}` | none | App 0.22.122: once `when` holds, also after the result, the members fly that behaviour and forget their goal. App 0.22.128: `goal:` as well, or instead of `behaviour`, gives them another goal: `{when: gone(envoys), goal: {attack: [courier, escorts]}}`. |
 | `orders` | list | none | App 0.22.136: what they are told to do, line by line ([Orders](#orders-and-paths)). Not together with `goal`, `change` or `escort`; only for `ai: enemy`. |
@@ -150,7 +151,7 @@ missions:
 | `spread` | distance | 120 m | How far apart the members are, side by side across the line of sight. |
 | `clear` | distance | the bigger hull's radius, at least 25 m | App 0.22.104: free space, hull to hull, to every craft already in the battle. A member that would enter closer is moved sideways until it has it, so one ship to protect `at: {distance: 0m}` stands beside the player, not on top. |
 | `hangar` | role name | none | App 0.22.126: it comes out of the hangar of that role's ship, instead of everything above ([Carriers](#carriers-and-docking)). |
-| `jump_point` | `random`, `other`, `nearest` or a number | none | App 0.22.127: it comes out of one of the battle's [jump points](#jump-points): any, drawn by lot for each arrival; any but the player's own (`other`, app 0.22.130); the one nearest to `from`; or, by its number from 1, one of the mission's own `jump_points:` (app 0.22.131). It faces the `from` role. `distance` and `bearing` do not count then. |
+| `jump_point` | `random`, `other`, `nearest`, `entry` or a number | none | App 0.22.127: it comes out of one of the battle's [jump points](#jump-points): any, drawn by lot for each arrival; any but the player's own (`other`, app 0.22.130); the one nearest to `from`; the one the player came by (`entry`, app 0.22.166); or, by its number from 1, one of the mission's own `jump_points:` (app 0.22.131). It faces the `from` role. `distance` and `bearing` do not count then. |
 
 Members face the player's start. A role placed `from` another role that has not arrived (or has
 no survivors) is placed relative to the player's start.
@@ -650,7 +651,21 @@ With [`flight.disabled`](reference.md#flightdisabled)` {beaten: yes}` (app 0.22.
 **no enemy that can fight is left**, station guns included. `win`, `secured`, `arrive`, `scuttle` and the `when` of a wave then see
 disabled enemies as destroyed (`destroyed_all`, `destroyed_any`), as gone (`count`), and as captured (`captured_any`) if their class is
 `capturable` or `towable`. `lose` and `draw` do not. After a win those that can be taken count as captured
-without being towed out. While anybody can still fight for them, disabled craft can recover.
+without being towed out. While anybody can still fight for them, disabled craft can recover. Craft that were towed out of the battle, or ran from it for good
+(`flees_after`), count as destroyed too (app 0.22.166).
+
+### Recovery
+
+*App 0.22.166; with `flight.disabled.recovery_team`.* Somebody has to bring a disabled craft home.
+
+- **During the battle:** the campaign's [grapplers](strategy.md#grapplers) wait outside. For each enemy fighter, drone or freighter that drifts
+  helpless, one comes in by the jump point the player came by (`flight.jump_points`; without it, where the player started), takes it in tow
+  and jumps out. If its craft is destroyed or recovers, it goes for the next. Each comes once and takes one craft.
+- **After a win:** as many come home as there is somebody for: one for each grappler not lost, one for each craft of the player's squadron with
+  a working tractor beam, and `recovery_team` more, less those already towed out. What is in tow comes first, then the most valuable,
+  by the prices of the parts and the crew that [`captures`](strategy.md#captures) makes of them.
+- **What the mission wants** is not counted and always comes home: craft of a role with `stays_disabled`, or one that `win` or `secured` asks about with
+  `disabled`, `captured_any`, `inspected` or `active`. Grapplers leave it alone, and it never blows up in tow.
 
 ## Hazards
 
