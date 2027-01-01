@@ -5313,3 +5313,30 @@ Replaced by MT-6-167: since app 0.22.115 fuel, not a number of systems, decides.
 | **Preconditions** | A rocket without a tractor beam. |
 | **Steps** | 1. Win a battle by disabling every saucer, with magnet rays. 2. Do it again with a grappler, then with a tractor beam fitted. |
 | **Expected** | One craft is captured; with each grappler or tractor beam one more. With broken engines one in four blows up instead. |
+
+### MT-6-396 — A disabled saucer comes down on the colony
+
+| | |
+|---|---|
+| **Scenario** | Mission `colony_defence` (`--mission colony_defence`), Cadet, magnet rays |
+| **Preconditions** | App 0.22.167 or later, default campaign |
+| **Steps** | 1. Disable a saucer over the colony, so that it falls on a building or on the ground. 2. Listen for half a minute. 3. Do it again with a saucer flying fast and high. |
+| **Expected** | It falls the way it was going. It is heard to hit once or a few times, never as a continuous hammering. A hard impact destroys it in an explosion; after a soft one it lies still, badly damaged. |
+
+### MT-6-397 — Disabled craft drift
+
+| | |
+|---|---|
+| **Scenario** | Any battle in space with saucers, magnet rays |
+| **Preconditions** | App 0.22.167 or later, default campaign |
+| **Steps** | 1. With simple physics, disable a saucer at full speed and watch it. 2. Do the same with realistic physics. |
+| **Expected** | 1. It goes on the same way, still turning, and slows to a stop in about half a minute. 2. It goes on for ever. Wingmen get out of its way. |
+
+### MT-6-398 — A crash without shields
+
+| | |
+|---|---|
+| **Scenario** | Any battle with a station |
+| **Preconditions** | App 0.22.167 or later, default campaign |
+| **Steps** | 1. Touch the station at about 30 m/s with full shields. 2. Put all power in the guns until the shields are down, and do it again. 3. Ram it at full speed. |
+| **Expected** | 1. The shield drops by a fifth. 2. The craft loses a good part of its armour and hull, and systems break. 3. It is destroyed. |

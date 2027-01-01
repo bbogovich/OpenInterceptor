@@ -1327,6 +1327,9 @@ a class's `portal:` (`content/portal.rs`, `sim/portal.rs`, `render/portal.rs`) a
 `superweapon.fires:`. In the Battle of Gateway the fleet goes for the rings first; the portal sparks with one lost, burns with two and
 collapses with the third, and only then does the big ring fire. Tested with the real data (`soak/gateway.rs`); by hand: MT-6-391.
 
+**Crashes and drifting** (app 0.22.167): disabled craft keep their way and spin, and come to rest on what they fall on instead of hammering on it;
+a collision without shields does damage by the square of the speed (`flight.collision.crash`). Hand tests MT-6-396 to 398 are open.
+
 **Grapplers and recovery** (app 0.22.166): disabled craft drift for four to six minutes, run after the second time, and saucers blow themselves up the
 third. The Guard grappler tows disabled enemies out of a battle (`mission/recovery.rs`), and after a win only as many come home as there is somebody to fetch
 them. Tested with the real data (`soak/recovery.rs`); by hand: MT-6-393 to 395. `interceptor` is unchanged.

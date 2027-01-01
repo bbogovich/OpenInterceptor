@@ -90,6 +90,14 @@ use their magnet rays, unless it shoots at one of them. A craft held by a tracto
 they are beaten: the mission can be won, and some of those that can be captured are yours without towing ([who brings them home](campaign.md#bringing-them-home)). An Eclipse Engine
 cargo blows itself up when it is disabled and its escort is beaten.
 
+A disabled craft has no thrust (app 0.22.167): it goes on the way it was going, turning as it was turning. With simple physics it slows down and stops
+after a while; with realistic physics it drifts until something stops it. Over a planet it falls. If it hits the ground slowly, it may survive and lie
+there, badly damaged. In most cases it is destroyed.
+
+**Collisions** (app 0.22.167, default campaign). Your shield cushions a collision, at the cost of a fifth of a full shield on that side. Without a
+shield on that side, a collision is a crash: the damage grows with the square of the speed and breaks systems too, and the lighter craft takes most
+of it. At 50 m/s into a station a Comet with no shield and no armour left is lost.
+
 A craft that has been disabled **twice** has had enough: once it gets going again, it runs for the nearest jump point or a friendly hangar. A saucer that
 is disabled a **third** time blows itself up (app 0.22.166).
 
