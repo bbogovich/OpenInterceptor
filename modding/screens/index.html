@@ -5203,6 +5203,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#figures-before-the-text" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Figures before the text
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#compact-list-boxes" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7420,6 +7431,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#figures-before-the-text" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Figures before the text
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#compact-list-boxes" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8677,6 +8699,10 @@ way out.</p>
 <td>The chosen craft and its pilot (app 0.22.51).</td>
 </tr>
 <tr>
+<td><code>craft_power</code></td>
+<td>App 0.22.168: the chosen craft's power report, a line each: a verdict (<a href="../reference/#power"><code>power.steady_fire</code></a>), what the plant makes, what each kind of gun takes, how long all guns fire from a full battery, and what the shields, switched-on systems and engines take. Use it with <code>kind: text</code>, which scrolls.</td>
+</tr>
+<tr>
 <td><code>category</code></td>
 <td>The databank's heading (app 0.22.52).</td>
 </tr>
@@ -8784,6 +8810,11 @@ the art (audit D-32 – D-38). Each part goes where the art has room for it:</p>
 </tr>
 </tbody>
 </table>
+<h4 id="figures-before-the-text">Figures before the text<a class="headerlink" href="#figures-before-the-text" title="Permanent link">&para;</a></h4>
+<p>App 0.22.168: a <code>list</code> with <code>statistics: yes</code> begins the selected row's <code>detail</code> with the figures of what the row is about:
+a gun's damage, range and energy, a missile's reach, what a shield holds and costs to fill, a motor's speed and endurance,
+a craft's hull, speed, arms and sockets. They are worked out from the rules, so they follow every change to them. It
+works for the <code>databank</code> list (the entry's <a href="../story/#encyclopaedia"><code>about</code></a>) and the hangar's <code>fit</code> list. The default is <code>no</code>.</p>
 <p>A double click on a row still does its first action. The compact list style of the original
 (columns, the pulsing bar, scroll arrows) is plan M2 #124.</p>
 <div class="highlight"><pre><span></span><code><span class="c1"># packs/interceptor/rules/screens.yaml: Research's topics on the art's eight slots</span>

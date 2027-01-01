@@ -5223,6 +5223,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Capital ships, colony_ships and prisoners">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#grapplers" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Grapplers
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
         
           <li class="md-nav__item">
@@ -7837,6 +7854,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Capital ships, colony_ships and prisoners">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#grapplers" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Grapplers
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
         
           <li class="md-nav__item">
@@ -9224,6 +9258,12 @@ raises the alarm when one is wrecked. <code>default</code>: <code>links: researc
 <td>App 0.22.137: what the answer is. Shown in the Archive once the topic is known, never before.</td>
 </tr>
 <tr>
+<td><code>category</code></td>
+<td>text</td>
+<td><code>General</code></td>
+<td>App 0.22.168: the Archive heading under which the topic is listed while no entry is about it.</td>
+</tr>
+<tr>
 <td><code>early</code></td>
 <td><code>{when, text}</code></td>
 <td>none</td>
@@ -9984,6 +10024,16 @@ its <code>cargo</code> modules limit nothing: the original hub's own cargo room 
 <p>App 0.22.77: a base type with a <code>capital:</code> block is a ship, <code>colony_ships:</code> sends settlers and
 <code>prisoners:</code> says what becomes of people the enemy takes. A hull with <code>transport: yes</code> carries
 them home. See <a href="../capital-ships/">Capital ships, colony ships and prisoners</a>.</p>
+<p><code>hulks:</code> (app 0.22.170) keeps a capital ship that was shot helpless on the map, to be fetched: see
+<a href="../capital-ships/#ships-adrift">Ships adrift</a>.</p>
+<h4 id="grapplers">Grapplers<a class="headerlink" href="#grapplers" title="Permanent link">&para;</a></h4>
+<p>App 0.22.166: a hull with <code>grappler: yes</code> is a tug. It takes a hangar bay, has its own crew, and is never the player's craft. In the launch dialog it is
+chosen besides the fighters, up to <code>launch.max_grapplers</code>, and it does not fly without one. In the battle it waits until an enemy is
+disabled (<a href="../missions/#recovery">Recovery</a>). Its ship class needs a tractor beam, a hyperdrive and a behaviour with <code>do: tow</code>:</p>
+<div class="highlight"><pre><span></span><code><span class="nt">hulls</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">guard_grappler</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">cost</span><span class="p">:</span><span class="w"> </span><span class="nv">600000</span><span class="p p-Indicator">,</span><span class="nt"> speed</span><span class="p">:</span><span class="w"> </span><span class="nv">800</span><span class="p p-Indicator">,</span><span class="nt"> grappler</span><span class="p">:</span><span class="w"> </span><span class="nv">yes</span><span class="p p-Indicator">}</span>
+</code></pre></div>
+<p>One that is lost in the battle is gone; damage to one that comes home is repaired like any other craft's.</p>
 <h3 id="raids"><code>raids</code><a class="headerlink" href="#raids" title="Permanent link">&para;</a></h3>
 <p><code>raids: {&lt;id&gt;: …}</code> — enemy flights the campaign launches now and then. Meeting one is a battle.</p>
 <table>
@@ -10295,6 +10345,11 @@ classes say what is flown at which rating: <a href="../reference/#better-craft">
 <td>Reinforcements: up to rating <code>from</code> (0) nobody; then <code>each</code> craft for a point, at the <code>most</code> so many (1), in the largest band of a battle whose classes have <code>better:</code>. A fraction is the chance of one more.</td>
 </tr>
 <tr>
+<td><code>keeps</code></td>
+<td>0 %</td>
+<td>App 0.22.162: the share of its pilots who keep their usual craft at any rating. Where the chances in <code>better:</code> come to more than the rest, the better craft share that much between them. <code>default</code>: 30 % for the pirates.</td>
+</tr>
+<tr>
 <td><code>most</code></td>
 <td>12</td>
 <td>The highest rating.</td>
@@ -10349,10 +10404,10 @@ nearly an even chance of one more pirate. If the next battle costs a craft, the 
 <p>Winners go on with their orders; the others turn for home. The attackers are gone afterwards either way.</p>
 <h3 id="craft_damage-battles-one-after-another"><code>craft_damage</code>: battles one after another<a class="headerlink" href="#craft_damage-battles-one-after-another" title="Permanent link">&para;</a></h3>
 <p>A squadron that wins an ambush flies on to the battle it was sent to. <code>craft_damage</code> says in what state:</p>
-<div class="highlight"><pre><span></span><code><span class="nt">craft_damage</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">persist</span><span class="p">:</span><span class="w"> </span><span class="nv">yes</span><span class="p p-Indicator">,</span><span class="nt"> repair_per_day</span><span class="p">:</span><span class="w"> </span><span class="nv">50%</span><span class="p p-Indicator">,</span><span class="nt"> shields_recover</span><span class="p">:</span><span class="w"> </span><span class="nv">yes</span><span class="p p-Indicator">,</span><span class="nt"> parts</span><span class="p">:</span><span class="w"> </span><span class="nv">yes</span><span class="p p-Indicator">,</span><span class="nt"> rounds_spent</span><span class="p">:</span><span class="w"> </span><span class="nv">in_flight</span><span class="p p-Indicator">}</span>
+<div class="highlight"><pre><span></span><code><span class="nt">craft_damage</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">persist</span><span class="p">:</span><span class="w"> </span><span class="nv">yes</span><span class="p p-Indicator">,</span><span class="nt"> repair_per_day</span><span class="p">:</span><span class="w"> </span><span class="nv">25%</span><span class="p p-Indicator">,</span><span class="nt"> shields_recover</span><span class="p">:</span><span class="w"> </span><span class="nv">yes</span><span class="p p-Indicator">,</span><span class="nt"> parts</span><span class="p">:</span><span class="w"> </span><span class="nv">yes</span><span class="p p-Indicator">,</span><span class="nt"> rounds_spent</span><span class="p">:</span><span class="w"> </span><span class="nv">in_flight</span><span class="p p-Indicator">}</span>
 </code></pre></div>
 <p>In <code>default</code> (app 0.22.150) the hull, armour and parts stay as they were, the missiles fired are gone and the shields recover.
-Everything is repaired at home, half of it a day, and the racks are filled there. Without the key craft are whole for every battle.</p>
+Everything is repaired at home, a quarter of the whole a day (app 0.22.164; before, half), so a wreck takes four days, and the racks are filled there. The hangar and the launch list show the days left. Without the key craft are whole for every battle.</p>
 <h3 id="pursuit"><code>pursuit</code><a class="headerlink" href="#pursuit" title="Permanent link">&para;</a></h3>
 <p><em>App 0.22.113.</em> Raiders with a target run for it, and the battle over a place is fought at that place.
 Without this section (<code>interceptor</code>) every meeting is a battle where it happens.</p>
@@ -10469,6 +10524,11 @@ that cannot go on (no money, no parts, no room) takes none. The player changes a
 <td><code>max_craft</code></td>
 <td>no limit</td>
 <td>The most craft one mission takes.</td>
+</tr>
+<tr>
+<td><code>max_grapplers</code></td>
+<td>3</td>
+<td>App 0.22.166: the most <a href="#grapplers">grapplers</a> that go along besides.</td>
 </tr>
 <tr>
 <td><code>choose</code></td>
@@ -11525,6 +11585,10 @@ base; without it nothing is drawn.</p>
 <tr>
 <td><code>chosen</code></td>
 <td>App 0.22.106: <code>[r, g, b]</code> (0 to 1), the colour of a ring round the module selected in a <code>modules</code> list: bold where it is seen, thin where the hub hides it. Without it there is no ring, as in the original.</td>
+</tr>
+<tr>
+<td><code>wire</code></td>
+<td>App 0.22.168: <code>[r, g, b]</code> (0 to 1). A module that is being built, or a whole base, then stands as a wire frame of this colour, and the finished share of it is solid, from the top down. What comes with a new base grows together with its hub. Without it, modules being built are shown whole, in amber, as in the original.</td>
 </tr>
 <tr>
 <td><code>defences</code></td>

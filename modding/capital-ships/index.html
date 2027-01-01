@@ -5103,6 +5103,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#ships-adrift" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Ships adrift
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#campaign-queries" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6794,6 +6805,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#ships-adrift" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Ships adrift
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#campaign-queries" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6925,6 +6947,18 @@ Its hangar, quarters, store, module slots, sensors and hull are the base type's 
 <td>bool</td>
 <td>no</td>
 <td>It holds the system it lies in, as a base does.</td>
+</tr>
+<tr>
+<td><code>faction</code></td>
+<td>faction</td>
+<td>its class's</td>
+<td>Whose colours it flies in battle, for a ship taken from the enemy (app 0.22.170).</td>
+</tr>
+<tr>
+<td><code>as_built</code></td>
+<td>bool</td>
+<td>no</td>
+<td>It fights with the guns of its ship class, not with modules built at a base (app 0.22.170).</td>
 </tr>
 <tr>
 <td><code>escort</code></td>
@@ -7144,6 +7178,94 @@ campaign takes it away when the battle reports that class lost. In the three mis
 <span class="w">  </span><span class="nt">protect</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
 <span class="w">  </span><span class="nt">arrive</span><span class="p">:</span><span class="w"> </span><span class="s">"time</span><span class="nv"> </span><span class="s">&gt;</span><span class="nv"> </span><span class="s">90s</span><span class="nv"> </span><span class="s">or</span><span class="nv"> </span><span class="s">modules_lost(prison)</span><span class="nv"> </span><span class="s">&gt;</span><span class="nv"> </span><span class="s">0</span><span class="nv"> </span><span class="s">or</span><span class="nv"> </span><span class="s">destroyed_any(guards)"</span>
 </code></pre></div>
+<h2 id="ships-adrift">Ships adrift<a class="headerlink" href="#ships-adrift" title="Permanent link">&para;</a></h2>
+<p><em>App 0.22.170.</em> With <code>hulks:</code> a capital ship that is helpless when a battle ends stays where she is, as a contact on the map, and the battle with
+that contact is the race for her (<a href="../missions/#a-disabled-ship-that-several-sides-want"><code>claim:</code></a>). Without the block nothing stays.</p>
+<div class="highlight"><pre><span></span><code><span class="nt">hulks</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">rival</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">raiders</span>
+<span class="w">  </span><span class="nt">friend</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">60</span>
+<span class="w">  </span><span class="nt">chance</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">40%</span>
+<span class="w">  </span><span class="nt">classes</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">dominion_frigate</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">raid</span><span class="p">:</span><span class="w"> </span><span class="nv">hulk_frigate</span><span class="p p-Indicator">,</span><span class="nt"> rivals</span><span class="p">:</span><span class="w"> </span><span class="nv">hulk_frigate_pirates</span><span class="p p-Indicator">,</span><span class="nt"> helped</span><span class="p">:</span><span class="w"> </span><span class="nv">hulk_frigate_helped</span><span class="p p-Indicator">,</span><span class="nt"> joins</span><span class="p">:</span><span class="w"> </span><span class="nv">taken_frigate</span><span class="p p-Indicator">}</span>
+<span class="w">  </span><span class="nt">own</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">raid</span><span class="p">:</span><span class="w"> </span><span class="nv">hulk_own</span><span class="p p-Indicator">,</span><span class="nt"> rivals</span><span class="p">:</span><span class="w"> </span><span class="nv">hulk_own_pirates</span><span class="p p-Indicator">,</span><span class="nt"> helped</span><span class="p">:</span><span class="w"> </span><span class="nv">hulk_own_helped</span><span class="p p-Indicator">}</span>
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Type</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>classes</code></td>
+<td>by ship class</td>
+<td>none</td>
+<td>The enemy's ships that can be won. They stay after a battle that was won or drawn</td>
+</tr>
+<tr>
+<td><code>own</code></td>
+<td>entry</td>
+<td>none</td>
+<td>The player's own capital ships, after any battle they come out of helpless</td>
+</tr>
+<tr>
+<td><code>rival</code></td>
+<td>faction</td>
+<td>none</td>
+<td>A third side that may turn up</td>
+</tr>
+<tr>
+<td><code>friend</code></td>
+<td>number</td>
+<td>60</td>
+<td>The standing with it (-100 to 100) from which it comes to help; 60 is a reputation of 80%</td>
+</tr>
+<tr>
+<td><code>chance</code></td>
+<td>fraction</td>
+<td>0%</td>
+<td>The chance that it comes for the ship itself when it is no friend</td>
+</tr>
+<tr>
+<td><code>text</code>, <code>own_text</code></td>
+<td>text</td>
+<td>a short one</td>
+<td>What the map says of her. <code>{ship}</code>, <code>{hull}</code> and <code>{days}</code> are filled in</td>
+</tr>
+</tbody>
+</table>
+<p>An entry has:</p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>raid</code></td>
+<td>The <a href="../strategy/#raids">raid</a> whose contact she is: its <code>mission</code> is the race with two sides, its <code>stays</code> how long she lies there. Give it <code>chance: 0%</code>, so that it never comes by itself, and <code>must_fly: yes</code></td>
+</tr>
+<tr>
+<td><code>rivals</code>, <code>helped</code></td>
+<td>The mission when the rival wants her too, and when it helps. Without one, the raid's mission</td>
+</tr>
+<tr>
+<td><code>joins</code></td>
+<td>The base type she becomes once she is won, with <code>capital:</code>, <code>stock: 0</code>, and for a ship of the enemy's <code>faction:</code> and <code>as_built: yes</code>. Without it she is only out of the way</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>The hull</strong> she has left goes with her from battle to battle and into the fleet.</li>
+<li><strong>A transport</strong> (<code>transport: yes</code>) goes along if one is ready and in reach. Without one the campaign takes the protected <code>rescue:</code> role out of
+  the mission, and that side begins with its shuttles.</li>
+<li><strong>An own ship adrift</strong> cannot sail, escort or be raided. When her time is over, or the other side has won her, she is lost.</li>
+</ul>
 <h2 id="campaign-queries">Campaign queries<a class="headerlink" href="#campaign-queries" title="Permanent link">&para;</a></h2>
 <table>
 <thead>

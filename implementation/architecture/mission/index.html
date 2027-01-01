@@ -7122,6 +7122,9 @@ player's target each tick: held within <code>range</code> for <code>time</code>,
 which the battle query <code>inspected(role)</code> counts. With <code>disabled: yes</code> the nearest stopped member in
 range counts, whatever the target. <code>MissionRun::inspection_hint</code> words what is left to do for the screen.</p>
 <h3 id="superweapons-and-guarantees-app-022161">Superweapons and guarantees (app 0.22.161)<a class="headerlink" href="#superweapons-and-guarantees-app-022161" title="Permanent link">&para;</a></h3>
+<p>Parts as roles (app 0.22.163): <code>spawn_role</code> of a role with <code>part_of:</code> spawns nothing; <code>find_parts</code> looks through the <code>mounts</code> of the other
+role for modules of its classes and makes them its members and its group. <code>fall</code> destroys the members of a role once its <code>falls:</code> holds.
+<code>superweapon.fires:</code> keeps <code>Charge::held</code> set until it is true.</p>
 <p><code>mission::superweapon</code> arms the guns of roles with <code>superweapon:</code> and writes each <code>holds_out:</code> to its members, at the start of an update and
 again after the arrivals, so that nobody is unprotected for a tick. <code>MissionRun::closing_words</code> picks the <code>debrief_if:</code> that fits. The
 pairs of <code>hostile:</code> and <code>friendly:</code> are put into the battle's own copy of the rules (<code>MissionDef::take_sides</code>) and win over the campaign's stances.</p>

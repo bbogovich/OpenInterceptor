@@ -5232,6 +5232,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#portals" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Portals
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#systems" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7342,6 +7353,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#portals" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Portals
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#systems" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8073,6 +8095,12 @@ schema <code>schemas/rules.schema.json</code>.</p>
 <td>App 0.22.69: hits do no damage and strike the pilot's mind: see <a href="#psi-beams">Psi beams</a>.</td>
 </tr>
 <tr>
+<td><code>numbs</code></td>
+<td><code>{per_shot, most, recovers, spares}</code></td>
+<td>none</td>
+<td>App 0.22.168: firing the gun slows the turning of the craft that fires it. Each shot takes <code>per_shot</code> (a fraction) of the turn rate, up to <code>most</code> in all; after the last shot the full <code>most</code> is regained in <code>recovers</code> (time). <code>spares</code>: factions whose pilots do not feel it. Default campaign: the Nerve ray (<code>paralyzer_ray</code>).</td>
+</tr>
+<tr>
 <td><code>hit_points</code></td>
 <td>number</td>
 <td>0</td>
@@ -8678,6 +8706,24 @@ A pilot's psionics come from its <a href="#pilot-records-and-grades">record</a> 
 <td>App 0.22.161: a gun that charges for a long time and fires once: see <a href="#superweapons">Superweapons</a>.</td>
 </tr>
 <tr>
+<td><code>portal</code></td>
+<td>mapping</td>
+<td>none</td>
+<td>App 0.22.163: a hyperspace portal in a station's mouth, held open by modules of its own: see <a href="#portals">Portals</a>.</td>
+</tr>
+<tr>
+<td><code>aim_ring</code></td>
+<td>distance</td>
+<td>0</td>
+<td>App 0.22.163: it is hollow. Gunners, missiles and the lead marker aim at the nearest point of a circle this large round its long axis (the model's Z), in the model's metres, instead of at its empty middle.</td>
+</tr>
+<tr>
+<td><code>steady</code></td>
+<td>bool</td>
+<td>no</td>
+<td>App 0.22.163: too massive for shots and warheads to shove or spin while it works. Once it is disabled or broken they do, by its <code>mass</code>; a large <code>angular_damp</code> lets the spin last. The humming ring.</td>
+</tr>
+<tr>
 <td><code>pilot_grade</code></td>
 <td>number</td>
 <td>none</td>
@@ -8712,6 +8758,12 @@ A pilot's psionics come from its <a href="#pilot-records-and-grades">record</a> 
 <td>bool</td>
 <td>no</td>
 <td>App 0.22.120: its beams fire all round, from no gun one can see.</td>
+</tr>
+<tr>
+<td><code>self_destruct_after</code></td>
+<td>number</td>
+<td>0</td>
+<td>App 0.22.166: it blows up when it is disabled for this many times (the default campaign's saucers: 3). Not if its role has <code>stays_disabled</code>. 0: never.</td>
 </tr>
 <tr>
 <td><code>self_destruct</code></td>
@@ -9050,6 +9102,71 @@ between it and the nearest member of the target role, and it pays for the shot w
 </table>
 <p>A disabled ship does not charge: magnet rays win time, unless the mission says <a href="../missions/#roles"><code>holds_out</code></a>. A ship that is destroyed
 before the shot never fires it.</p>
+<h3 id="portals">Portals<a class="headerlink" href="#portals" title="Permanent link">&para;</a></h3>
+<p><em>App 0.22.163.</em> A station can hold a hyperspace portal open: a funnel of swirling light, kept in shape by rings that are
+<a href="../stations/">modules</a> of the station. Each ring that is lost makes it look worse; with the last one, or with the station, it collapses in
+a flash. It is light only: shots and craft pass through it.</p>
+<div class="highlight"><pre><span></span><code><span class="nt">objects</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">gateway_station</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">modules</span><span class="p">:</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">slot</span><span class="p">:</span><span class="w"> </span><span class="nv">coil1</span><span class="p p-Indicator">,</span><span class="nt"> class</span><span class="p">:</span><span class="w"> </span><span class="nv">gateway_coil_outer</span><span class="p p-Indicator">}</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">slot</span><span class="p">:</span><span class="w"> </span><span class="nv">coil2</span><span class="p p-Indicator">,</span><span class="nt"> class</span><span class="p">:</span><span class="w"> </span><span class="nv">gateway_coil_middle</span><span class="p p-Indicator">}</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">slot</span><span class="p">:</span><span class="w"> </span><span class="nv">coil3</span><span class="p p-Indicator">,</span><span class="nt"> class</span><span class="p">:</span><span class="w"> </span><span class="nv">gateway_coil_inner</span><span class="p p-Indicator">}</span>
+<span class="w">    </span><span class="nt">portal</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">rings</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">gateway_coil_outer</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">gateway_coil_middle</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">gateway_coil_inner</span><span class="p p-Indicator">]</span>
+<span class="w">      </span><span class="nt">mouth</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">at</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">0</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">0</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">0</span><span class="p p-Indicator">],</span><span class="nt"> radius</span><span class="p">:</span><span class="w"> </span><span class="nv">306m</span><span class="p p-Indicator">}</span>
+<span class="w">      </span><span class="nt">tail</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">at</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">0</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">0</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">300</span><span class="p p-Indicator">],</span><span class="nt"> radius</span><span class="p">:</span><span class="w"> </span><span class="nv">16m</span><span class="p p-Indicator">}</span>
+<span class="w">      </span><span class="nt">failing</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">sparking</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">burning</span><span class="p p-Indicator">]</span>
+<span class="w">      </span><span class="nt">collapse</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">time</span><span class="p">:</span><span class="w"> </span><span class="nv">5s</span><span class="p p-Indicator">,</span><span class="nt"> flare</span><span class="p">:</span><span class="w"> </span><span class="nv">90%</span><span class="p p-Indicator">,</span><span class="nt"> sound</span><span class="p">:</span><span class="w"> </span><span class="nv">portal_collapse</span><span class="p p-Indicator">}</span>
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>rings</code></td>
+<td>required</td>
+<td>Classes of the station's modules that hold it open. A station placed without any of them has no portal</td>
+</tr>
+<tr>
+<td><code>mouth</code>, <code>tail</code></td>
+<td>required</td>
+<td>The wide and the narrow end: <code>{at: [x, y, z], radius}</code> in the model's own space (<code>model_scale</code> counts)</td>
+</tr>
+<tr>
+<td><code>color</code>, <code>texture</code></td>
+<td>violet, the picture of <code>flight.jump_points</code></td>
+<td>How it looks while it is whole</td>
+</tr>
+<tr>
+<td><code>failing</code></td>
+<td>none</td>
+<td>What it shows with one ring lost, with two, and so on: <code>sparking</code> (the arcs of a disabled craft), <code>burning</code> (the fire of a broken one) or <code>none</code>. The last counts for all further rings</td>
+</tr>
+<tr>
+<td><code>collapse.time</code></td>
+<td>3 s</td>
+<td>How long the flash of its end lasts</td>
+</tr>
+<tr>
+<td><code>collapse.flare</code></td>
+<td>50 %</td>
+<td>How much of the view its lens flare fills at the brightest</td>
+</tr>
+<tr>
+<td><code>collapse.sound</code></td>
+<td>none</td>
+<td>A name of <a href="#sounds"><code>sounds</code></a>, heard all over the battle</td>
+</tr>
+</tbody>
+</table>
+<p>Give a hollow module <code>aim_ring:</code>, or everybody shoots through its middle. In a mission, <a href="../missions/#roles"><code>part_of:</code></a> makes the rings a role
+of their own, which goals and conditions can name.</p>
 <h3 id="systems"><code>systems</code><a class="headerlink" href="#systems" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
@@ -9995,7 +10112,7 @@ When a class breaks off, jinks or flees is still the pack's own (derived).</p>
 <td><code>collision</code></td>
 <td>map</td>
 <td>see below</td>
-<td>How collisions feel: <code>restitution</code> (bounciness, 0 = the ships stop together … 1 = a perfect bounce; 0.5), <code>spin</code> (how strongly the angle of impact spins a ship; 1), <code>tumble</code> (time: the longest a hard hit leaves the pilot with reduced control; 2.5 s). Since app 0.22.68 the damage to each ship is data too: <code>damage</code> per m/s of closing speed (0.1), <code>damage_above</code> (m/s; slower impacts do none; 10) and <code>damage_max</code> (0 = no limit); <code>interceptor</code>: 0.5, 20 and 60 (<strong>verified</strong>). <code>shields</code> (fraction; 0; app 0.22.116) is the least an impact above <code>damage_above</code> takes from the shield on the struck side, as a share of a full one, with <code>damage</code> counted in; a ship more than eight times as heavy (by size) as what hit it loses less, and a station none. <code>default</code>: <code>20%</code>. Ships pressed together make one impact (sound and damage), not one per tick (<a href="../../specification/requirements/flight/#r-flt-009-collisions">R-FLT-009</a>).</td>
+<td>How collisions feel: <code>restitution</code> (bounciness, 0 = the ships stop together … 1 = a perfect bounce; 0.5), <code>spin</code> (how strongly the angle of impact spins a ship; 1), <code>tumble</code> (time: the longest a hard hit leaves the pilot with reduced control; 2.5 s). Since app 0.22.68 the damage to each ship is data too: <code>damage</code> per m/s of closing speed (0.1), <code>damage_above</code> (m/s; slower impacts do none; 10) and <code>damage_max</code> (0 = no limit); <code>interceptor</code>: 0.5, 20 and 60 (<strong>verified</strong>). <code>shields</code> (fraction; 0; app 0.22.116) is the least an impact above <code>damage_above</code> takes from the shield on the struck side, as a share of a full one, with <code>damage</code> counted in; a ship more than eight times as heavy (by size) as what hit it loses less, and a station none. <code>default</code>: <code>20%</code>. <code>crash</code> (number; 0 = off; app 0.22.167) is the damage per (m/s)² of an impact that no shield cushions: <code>crash</code> × closing speed² × the other's share of both masses (by size), so the lighter one takes most of it, above <code>damage_above</code>. A shield that still holds the <code>shields</code> share cushions all of it, a weaker one part; a disabled craft's shield only takes the points it has. What is left of the craft loses points in every system too, a thing much heavier than what hit it is damaged by no more than the hull of that, and a craft does not crash into what it docks at, tows or fetches. With <code>crash</code> set, nudges below 4 m/s and repeated little impacts make no sound. <code>default</code>: <code>0.25</code> (30 m/s into a station takes 225 points). Ships pressed together make one impact (sound and damage), not one per tick (<a href="../../specification/requirements/flight/#r-flt-009-collisions">R-FLT-009</a>).</td>
 </tr>
 <tr>
 <td><code>formation</code></td>
@@ -10047,9 +10164,9 @@ When a class breaks off, jinks or flees is still the pack's own (derived).</p>
 </tr>
 <tr>
 <td><code>breakdown</code></td>
-<td><code>{effect}</code></td>
+<td><code>{effect, explodes}</code></td>
 <td>none</td>
-<td>App 0.22.123: a craft stopped by ordinary damage to its engines is told apart from one stopped by disabling rays: it wears this <code>effect</code> (as <a href="#flightdisabled"><code>flight.disabled.effect</code></a>; default campaign: fire), and the target screen says ENGINE OUT instead of DISABLED. Everything else is the same for both.</td>
+<td>App 0.22.123: a craft stopped by ordinary damage to its engines is told apart from one stopped by disabling rays: it wears this <code>effect</code> (as <a href="#flightdisabled"><code>flight.disabled.effect</code></a>; default campaign: fire), and the target screen says ENGINE OUT instead of DISABLED. <code>explodes</code> (app 0.22.166; default 0, the default campaign 25 %): the chance that such a craft blows up when one of the player's grapplers takes hold of it, or when the recovery team fetches it after the battle. It is drawn once: a craft that has held, holds. Never for a craft the mission wants (<a href="../missions/#recovery">Recovery</a>). Everything else is the same for both.</td>
 </tr>
 <tr>
 <td><code>messages</code></td>
@@ -10579,7 +10696,9 @@ picture and the name. <code>speaker:</code> on a chatter line works without <cod
 <p>App 0.22.122. Without it a disabled craft stays as the damage rules leave it (<code>interceptor</code>).</p>
 <div class="highlight"><pre><span></span><code><span class="nt">flight</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">disabled</span><span class="p">:</span>
-<span class="w">    </span><span class="nt">recovers</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">120s</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">180s</span><span class="p p-Indicator">]</span>
+<span class="w">    </span><span class="nt">recovers</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">4min</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">6min</span><span class="p p-Indicator">]</span>
+<span class="w">    </span><span class="nt">flees_after</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">2</span>
+<span class="w">    </span><span class="nt">recovery_team</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1</span>
 <span class="w">    </span><span class="nt">recovers_to</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">60%</span>
 <span class="w">    </span><span class="nt">beaten</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">yes</span>
 <span class="w">    </span><span class="nt">surrender</span><span class="p">:</span><span class="w"> </span><span class="s">"{name}</span><span class="nv"> </span><span class="s">gives</span><span class="nv"> </span><span class="s">up!"</span>
@@ -10612,6 +10731,18 @@ picture and the name. <code>speaker:</code> on a chatter line works without <cod
 <td>bool</td>
 <td>no</td>
 <td>Disabled enemies count as beaten once nobody is left to fight (<a href="../missions/#disabled-enemies">Missions</a>).</td>
+</tr>
+<tr>
+<td><code>flees_after</code></td>
+<td>number</td>
+<td>0</td>
+<td>App 0.22.166: an enemy craft that gets going again after being disabled this many times has had enough. It runs for the nearest friendly hangar or jump point, and counts as destroyed once it is gone (with <code>beaten</code>). One that has no way out gives up (with <code>surrender</code>). Capital ships, craft under <a href="../missions/">orders</a> and roles with <code>flees: no</code> fight on. 0: never.</td>
+</tr>
+<tr>
+<td><code>recovery_team</code></td>
+<td>number</td>
+<td>all</td>
+<td>App 0.22.166: how many disabled craft come home after a win, besides one for each grappler and each working tractor beam of the player's side (<a href="../missions/#recovery">Recovery</a>). Without the key all of them do.</td>
 </tr>
 <tr>
 <td><code>surrender</code></td>
@@ -10792,6 +10923,12 @@ give shape or slots, not both</code>; <code>shape: 'y' is not vee, line_abreast,
 <td>table</td>
 <td>none</td>
 <td>App 0.22.155: what the beams, the shields and switched-on systems leave of the budget drives the engines. <code>rated</code> (required): the steps left at which a craft flies at its class's <code>max_speed</code> and <code>acceleration</code>. <code>speed</code>, <code>thrust</code> (100 %): how much of a change in power the top speed and the acceleration follow: factor = 1 + (left / rated − 1) × share. <code>least</code> (25 %): the floor of both. <code>ai</code> (<code>false</code>): whether computer pilots are bound by it too. For campaigns without <code>flight.drive</code>, which has its own <code>power_cost</code>.</td>
+</tr>
+<tr>
+<td><code>steady_fire</code></td>
+<td>2 numbers</td>
+<td>6, 3</td>
+<td>App 0.22.168: seconds of fire with all guns from a full battery at the start settings. A craft that lasts at least the first is well supplied, one that lasts less than the second is overtaxed. Only the hangar's <a href="../screens/">power report</a> uses it.</td>
 </tr>
 <tr>
 <td><code>start_beam</code></td>

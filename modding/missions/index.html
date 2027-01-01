@@ -5019,6 +5019,34 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Disabled enemies">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#recovery" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Recovery
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#a-disabled-ship-that-several-sides-want" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A disabled ship that several sides want
+      
+    </span>
+  </a>
+  
 </li>
       
         <li class="md-nav__item">
@@ -7266,6 +7294,34 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Disabled enemies">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#recovery" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Recovery
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#a-disabled-ship-that-several-sides-want" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A disabled ship that several sides want
+      
+    </span>
+  </a>
+  
 </li>
       
         <li class="md-nav__item">
@@ -7584,6 +7640,12 @@ definitions), <code>src/mission/</code> (the runtime, <a href="../../implementat
 <td>App 0.22.126: the attacked ship's own fighters. A campaign that knows how many it has says so (a research ship's escorts).</td>
 </tr>
 <tr>
+<td><code>recovers_all</code></td>
+<td>bool</td>
+<td><code>no</code></td>
+<td>After a win every disabled enemy craft is brought home, whoever there is to fetch them, and none blows up in tow (<a href="#recovery">Recovery</a>; app 0.22.169). For battles at a base, which can send its own people out. Default campaign: <code>defend_station</code> and <code>pirate_strike</code>.</td>
+</tr>
+<tr>
 <td><code>jump_only</code></td>
 <td>bool</td>
 <td><code>no</code></td>
@@ -7702,7 +7764,7 @@ definitions), <code>src/mission/</code> (the runtime, <a href="../../implementat
 <td><code>class</code></td>
 <td>id, or list of ids</td>
 <td><em>required</em></td>
-<td>A class, or a list: <strong>each member picks one at random</strong> (repeat an id to weight it).</td>
+<td>A class, or a list: <strong>each member picks one at random</strong> (repeat an id to weight it), or takes the next with <code>in_turn</code>.</td>
 </tr>
 <tr>
 <td><code>count</code></td>
@@ -7783,6 +7845,12 @@ definitions), <code>src/mission/</code> (the runtime, <a href="../../implementat
 <td>What the group was sent to do (<a href="#goals-and-flights">below</a>), with optional <code>respond</code> and <code>leash</code> distances (app 0.22.70).</td>
 </tr>
 <tr>
+<td><code>in_turn</code></td>
+<td>bool</td>
+<td><code>false</code></td>
+<td>App 0.22.164: with a list as <code>class</code>, the members take its classes one after the other (and from the first again) instead of by lot. <code>class: [a, b, c], in_turn: yes, count: 3</code> brings one of each. A wave begins with the first again.</td>
+</tr>
+<tr>
 <td><code>as_written</code></td>
 <td>bool</td>
 <td><code>false</code></td>
@@ -7823,6 +7891,12 @@ definitions), <code>src/mission/</code> (the runtime, <a href="../../implementat
 <td>role name</td>
 <td>none</td>
 <td>App 0.22.144: <strong>generators</strong>. One of them stands <code>at.distance</code> from each member of that role (<code>count</code> is then not needed), and when it is destroyed its own one is disabled for good. The role must stand further up in <code>roles:</code>. Test for <code>active(flak) == 0</code>, not <code>count</code>, so that a battery without power counts as beaten.</td>
+</tr>
+<tr>
+<td><code>flees</code></td>
+<td>bool</td>
+<td>yes</td>
+<td>App 0.22.166: <code>no</code>: its members fight on, however often they are disabled (<a href="../reference/#flightdisabled"><code>flees_after</code></a>).</td>
 </tr>
 <tr>
 <td><code>stays_disabled</code></td>
@@ -7891,10 +7965,22 @@ definitions), <code>src/mission/</code> (the runtime, <a href="../../implementat
 <td>App 0.22.127: while it holds, the player's wingmen do not shoot at its members or their modules unless ordered to. <code>armed(station) == 0</code> keeps a silenced station standing.</td>
 </tr>
 <tr>
-<td><code>superweapon</code></td>
-<td><code>{target, when}</code></td>
+<td><code>part_of</code></td>
+<td>role name</td>
 <td>none</td>
-<td>App 0.22.161: its members charge the <a href="#superweapons-and-lost-causes">superweapon</a> of their class and fire it at the nearest member of the role <code>target</code>; from <code>when</code> on, or as soon as they are there.</td>
+<td>App 0.22.163: its members are not new craft but modules of that role's members: those whose class is in <code>class:</code>. Goals, conditions, <code>holds_out:</code>, <code>falls:</code> and <code>protect:</code> can then speak of a station's parts. The role it names must stand before it; <code>count:</code>, <code>at:</code> and <code>arrive:</code> have no meaning here. Two roles may share a part.</td>
+</tr>
+<tr>
+<td><code>falls</code></td>
+<td>condition</td>
+<td>none</td>
+<td>App 0.22.163: once it holds, every member is destroyed, whatever it has left. It is nobody's kill.</td>
+</tr>
+<tr>
+<td><code>superweapon</code></td>
+<td><code>{target, when, fires}</code></td>
+<td>none</td>
+<td>App 0.22.161: its members charge the <a href="#superweapons-and-lost-causes">superweapon</a> of their class and fire it at the nearest member of the role <code>target</code>; from <code>when</code> on, or as soon as they are there. App 0.22.163: with <code>fires: &lt;condition&gt;</code> a charged gun holds its shot until that is true.</td>
 </tr>
 <tr>
 <td><code>holds_out</code></td>
@@ -7971,9 +8057,9 @@ definitions), <code>src/mission/</code> (the runtime, <a href="../../implementat
 </tr>
 <tr>
 <td><code>jump_point</code></td>
-<td><code>random</code>, <code>other</code>, <code>nearest</code> or a number</td>
+<td><code>random</code>, <code>other</code>, <code>nearest</code>, <code>entry</code> or a number</td>
 <td>none</td>
-<td>App 0.22.127: it comes out of one of the battle's <a href="#jump-points">jump points</a>: any, drawn by lot for each arrival; any but the player's own (<code>other</code>, app 0.22.130); the one nearest to <code>from</code>; or, by its number from 1, one of the mission's own <code>jump_points:</code> (app 0.22.131). It faces the <code>from</code> role. <code>distance</code> and <code>bearing</code> do not count then.</td>
+<td>App 0.22.127: it comes out of one of the battle's <a href="#jump-points">jump points</a>: any, drawn by lot for each arrival; any but the player's own (<code>other</code>, app 0.22.130); the one nearest to <code>from</code>; the one the player came by (<code>entry</code>, app 0.22.166); or, by its number from 1, one of the mission's own <code>jump_points:</code> (app 0.22.131). It faces the <code>from</code> role. <code>distance</code> and <code>bearing</code> do not count then.</td>
 </tr>
 </tbody>
 </table>
@@ -8811,6 +8897,9 @@ reinforcements and radio lines move with it.</p>
 <li><strong>Leave out <code>win</code>.</strong> The result is then <code>lose</code>, and no screen says <em>victory</em>. Put what the player did achieve into <code>secondary</code>
   objectives with rewards of their own, and tell of it with <code>debrief_if</code>.</li>
 <li><strong><code>holds_out</code> instead of enormous hit points.</strong> The target shows every hit it takes, and still falls at its time and not before.</li>
+<li><strong>Lose it piece by piece</strong> (app 0.22.163). <code>part_of:</code> makes a station's modules roles, each with its own <code>holds_out:</code> and a <code>falls:</code> a little
+  later: a good defence wins time, and the piece goes all the same. <code>superweapon: {fires: gone(coils)}</code> ties the shot to the last of them.
+  The Battle of Gateway does this with the three rings of its <a href="../reference/#portals">portal</a>.</li>
 <li><strong>Do not give it away.</strong> Neither the briefing nor the radio should say that the station is lost before it is. Roles with
   <code>surprise: yes</code> stay out of the briefing's picture of the forces.</li>
 <li><strong>Give a new order after the shot</strong>, with a radio line at <code>fired(role)</code>.</li>
@@ -8824,7 +8913,178 @@ reinforcements and radio lines move with it.</p>
 <strong>no enemy that can fight is left</strong>, station guns included. <code>win</code>, <code>secured</code>, <code>arrive</code>, <code>scuttle</code> and the <code>when</code> of a wave then see
 disabled enemies as destroyed (<code>destroyed_all</code>, <code>destroyed_any</code>), as gone (<code>count</code>), and as captured (<code>captured_any</code>) if their class is
 <code>capturable</code> or <code>towable</code>. <code>lose</code> and <code>draw</code> do not. After a win those that can be taken count as captured
-without being towed out. While anybody can still fight for them, disabled craft can recover.</p>
+without being towed out. While anybody can still fight for them, disabled craft can recover. Craft that were towed out of the battle, or ran from it for good
+(<code>flees_after</code>), count as destroyed too (app 0.22.166).</p>
+<h3 id="recovery">Recovery<a class="headerlink" href="#recovery" title="Permanent link">&para;</a></h3>
+<p><em>App 0.22.166; with <code>flight.disabled.recovery_team</code>.</em> Somebody has to bring a disabled craft home.</p>
+<ul>
+<li><strong>During the battle:</strong> the campaign's <a href="../strategy/#grapplers">grapplers</a> wait outside. For each enemy fighter, drone or freighter that drifts
+  helpless, one comes in by the jump point the player came by (<code>flight.jump_points</code>; without it, where the player started), takes it in tow
+  and jumps out. If its craft is destroyed or recovers, it goes for the next. Each comes once and takes one craft.</li>
+<li><strong>After a win:</strong> as many come home as there is somebody for: one for each grappler not lost, one for each craft of the player's squadron with
+  a working tractor beam, and <code>recovery_team</code> more, less those already towed out. What is in tow comes first, then the most valuable,
+  by the prices of the parts and the crew that <a href="../strategy/#captures"><code>captures</code></a> makes of them.</li>
+<li><strong>What the mission wants</strong> is not counted and always comes home: craft of a role with <code>stays_disabled</code>, or one that <code>win</code> or <code>secured</code> asks about with
+  <code>disabled</code>, <code>captured_any</code>, <code>inspected</code> or <code>active</code>. Grapplers leave it alone, and it never blows up in tow.</li>
+<li><strong>With <code>recovers_all: yes</code></strong> (app 0.22.169) all of them come home after a win, and none blows up. Grapplers work as usual during the battle.</li>
+</ul>
+<h2 id="a-disabled-ship-that-several-sides-want">A disabled ship that several sides want<a class="headerlink" href="#a-disabled-ship-that-several-sides-want" title="Permanent link">&para;</a></h2>
+<p><em>App 0.22.170.</em> <code>claim:</code> makes a battle a race for one big ship that drifts without engines. Each side sends recovery craft, one kind after
+another, and whoever gets her going flies her home.</p>
+<div class="highlight"><pre><span></span><code><span class="nt">roles</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">hulk</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">class</span><span class="p">:</span><span class="w"> </span><span class="nv">dominion_frigate</span><span class="p p-Indicator">,</span><span class="nt"> ai</span><span class="p">:</span><span class="w"> </span><span class="nv">enemy</span><span class="p p-Indicator">,</span><span class="nt"> hull</span><span class="p">:</span><span class="w"> </span><span class="nv">45%</span><span class="p p-Indicator">,</span><span class="nt"> at</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">distance</span><span class="p">:</span><span class="w"> </span><span class="nv">3.5km</span><span class="p p-Indicator">}}</span>
+<span class="w">  </span><span class="nt">their_shuttles</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">class</span><span class="p">:</span><span class="w"> </span><span class="nv">dominion_shuttle</span><span class="p p-Indicator">,</span><span class="nt"> behaviour</span><span class="p">:</span><span class="w"> </span><span class="nv">hulk_shuttle</span><span class="p p-Indicator">,</span><span class="nt"> ai</span><span class="p">:</span><span class="w"> </span><span class="nv">enemy</span><span class="p p-Indicator">,</span><span class="nt"> count</span><span class="p">:</span><span class="w"> </span><span class="nv">2</span><span class="p p-Indicator">,</span><span class="nt"> arrive</span><span class="p">:</span><span class="w"> </span><span class="s">"false"</span><span class="p p-Indicator">,</span><span class="nt"> at</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">jump_point</span><span class="p">:</span><span class="w"> </span><span class="nv">1</span><span class="p p-Indicator">,</span><span class="nt"> from</span><span class="p">:</span><span class="w"> </span><span class="nv">hulk</span><span class="p p-Indicator">}}</span>
+<span class="w">  </span><span class="nt">our_rescue</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">class</span><span class="p">:</span><span class="w"> </span><span class="nv">rescue_transport</span><span class="p p-Indicator">,</span><span class="nt"> behaviour</span><span class="p">:</span><span class="w"> </span><span class="nv">hulk_rescue</span><span class="p p-Indicator">,</span><span class="nt"> ai</span><span class="p">:</span><span class="w"> </span><span class="nv">enemy</span><span class="p p-Indicator">,</span><span class="nt"> protect</span><span class="p">:</span><span class="w"> </span><span class="nv">true</span><span class="p p-Indicator">,</span><span class="nt"> arrive</span><span class="p">:</span><span class="w"> </span><span class="s">"false"</span><span class="p p-Indicator">,</span><span class="nt"> at</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">jump_point</span><span class="p">:</span><span class="w"> </span><span class="nv">2</span><span class="p p-Indicator">,</span><span class="nt"> from</span><span class="p">:</span><span class="w"> </span><span class="nv">hulk</span><span class="p p-Indicator">}}</span>
+<span class="w">  </span><span class="nt">pods</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">class</span><span class="p">:</span><span class="w"> </span><span class="nv">dominion_escape_pod</span><span class="p p-Indicator">,</span><span class="nt"> ai</span><span class="p">:</span><span class="w"> </span><span class="nv">enemy</span><span class="p p-Indicator">,</span><span class="nt"> count</span><span class="p">:</span><span class="w"> </span><span class="nv">3</span><span class="p p-Indicator">,</span><span class="nt"> arrive</span><span class="p">:</span><span class="w"> </span><span class="s">"false"</span><span class="p p-Indicator">,</span><span class="nt"> at</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">distance</span><span class="p">:</span><span class="w"> </span><span class="nv">150m</span><span class="p p-Indicator">,</span><span class="nt"> from</span><span class="p">:</span><span class="w"> </span><span class="nv">hulk</span><span class="p p-Indicator">}}</span>
+<span class="nt">claim</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">ship</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">hulk</span>
+<span class="w">  </span><span class="nt">sides</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">dominion</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">shuttles</span><span class="p">:</span><span class="w"> </span><span class="nv">their_shuttles</span><span class="p p-Indicator">}</span><span class="w">     </span><span class="c1"># her owner first</span>
+<span class="w">    </span><span class="nt">guard</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">rescue</span><span class="p">:</span><span class="w"> </span><span class="nv">our_rescue</span><span class="p p-Indicator">,</span><span class="nt"> grapplers</span><span class="p">:</span><span class="w"> </span><span class="nv">yes</span><span class="p p-Indicator">}</span>
+<span class="w">  </span><span class="nt">tugs</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">2</span>
+<span class="w">  </span><span class="nt">tugs_for</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">dominion_carrier</span><span class="p">:</span><span class="w"> </span><span class="nv">3</span><span class="p p-Indicator">}</span>
+<span class="w">  </span><span class="nt">flees</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">heads_home</span>
+<span class="w">  </span><span class="nt">leaves</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">heads_home</span>
+<span class="w">  </span><span class="nt">pods</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">pods</span>
+<span class="nt">objectives</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">win</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">salvaged(hulk) or destroyed(hulk)</span>
+<span class="w">  </span><span class="nt">lose</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">carried_off(hulk)</span>
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Type</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ship</code></td>
+<td>role</td>
+<td>needed</td>
+<td>The ship, one craft. She is helpless from the start: no engines and no guns, and she does not recover by herself</td>
+</tr>
+<tr>
+<td><code>sides</code></td>
+<td>by faction</td>
+<td>needed</td>
+<td>Who wants her, <strong>the side she belongs to first</strong></td>
+</tr>
+<tr>
+<td><code>sides.&lt;faction&gt;.rescue</code></td>
+<td>role</td>
+<td>none</td>
+<td>One visit takes her over and repairs her</td>
+</tr>
+<tr>
+<td><code>sides.&lt;faction&gt;.shuttles</code></td>
+<td>role</td>
+<td>none</td>
+<td>The first to dock takes her over, the second repairs her</td>
+</tr>
+<tr>
+<td><code>sides.&lt;faction&gt;.tugs</code></td>
+<td>role</td>
+<td>none</td>
+<td>Tugs (<code>do: tow</code>) that drag her out together</td>
+</tr>
+<tr>
+<td><code>sides.&lt;faction&gt;.grapplers</code></td>
+<td>bool</td>
+<td>no</td>
+<td>The player's <a href="../strategy/#grapplers">grapplers</a> are this side's tugs</td>
+</tr>
+<tr>
+<td><code>sides.&lt;faction&gt;.first</code></td>
+<td>time</td>
+<td><code>first</code></td>
+<td>When this side's first craft come</td>
+</tr>
+<tr>
+<td><code>sides.&lt;faction&gt;.taken</code>, <code>repaired</code></td>
+<td>text</td>
+<td>none</td>
+<td>The messages when she changes hands and when she is under way. <code>{name}</code> is the ship</td>
+</tr>
+<tr>
+<td><code>tugs</code>, <code>tugs_for</code></td>
+<td>number, by class</td>
+<td>2</td>
+<td>How many tugs it takes to move her</td>
+</tr>
+<tr>
+<td><code>first</code>, <code>next</code></td>
+<td>time</td>
+<td>30s, 15s</td>
+<td>The first craft come after <code>first</code>; when all of one kind are lost, the next kind comes after <code>next</code></td>
+</tr>
+<tr>
+<td><code>repair</code></td>
+<td>fraction</td>
+<td>60%</td>
+<td>The share of their hit points her engines get back</td>
+</tr>
+<tr>
+<td><code>flees</code></td>
+<td>behaviour</td>
+<td>needed</td>
+<td>Flies her out once she is repaired</td>
+</tr>
+<tr>
+<td><code>leaves</code></td>
+<td>behaviour</td>
+<td>needed</td>
+<td>Takes the recovery craft home when there is nothing left to do</td>
+</tr>
+<tr>
+<td><code>fuse</code></td>
+<td>time</td>
+<td>60s</td>
+<td>When her owners have nobody left to send, she blows up after this long, unless somebody gets aboard</td>
+</tr>
+<tr>
+<td><code>pods</code></td>
+<td>role</td>
+<td>none</td>
+<td>Her escape pods, launched at that moment. They are nobody's kill</td>
+</tr>
+<tr>
+<td><code>abandoned</code></td>
+<td>text</td>
+<td>none</td>
+<td>The message then</td>
+</tr>
+</tbody>
+</table>
+<p>Every role a side names needs <code>arrive: "false"</code>: the race calls it in. A kind with <code>count: 0</code> is passed over. A repaired ship can be stopped
+again, and then the race goes on with the craft that are left. Once repaired she belongs to the faction that did it, guns and all.
+One of the player's grapplers may take an enemy's escape pod in tow instead; each fetches one.</p>
+<table>
+<thead>
+<tr>
+<th>Condition</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>salvaged(role)</code></td>
+<td>The ship has left in the hands of the player's side</td>
+</tr>
+<tr>
+<td><code>carried_off(role)</code></td>
+<td>She has left in somebody else's</td>
+</tr>
+<tr>
+<td><code>abandoned(role)</code></td>
+<td>Her owners have given her up</td>
+</tr>
+</tbody>
+</table>
+<p>The campaign starts such battles by itself: see <a href="../capital-ships/#ships-adrift">Ships adrift</a>. The twelve of the default campaign are in
+<code>resources/default/missions/hulks.yaml</code>.</p>
 <h2 id="hazards">Hazards<a class="headerlink" href="#hazards" title="Permanent link">&para;</a></h2>
 <p><code>hazards:</code> (app 0.5.1) puts a battle in an asteroid belt, a minefield, next to a black hole or in
 an ion storm. It works the same in a mission and in a <a href="../scenarios/">scenario</a>. Each part is
@@ -9070,7 +9330,7 @@ misspelled role is an error with file and line. Difficulty level names are const
 <tr>
 <td><code>time_to_fire(role)</code></td>
 <td>number</td>
-<td>App 0.22.161: seconds until the next member fires; 0 once one has, and very large while nobody charges.</td>
+<td>App 0.22.161: seconds until the next member is charged; 0 from then on (also while it holds its shot, <code>fires:</code>), and very large while nobody charges.</td>
 </tr>
 <tr>
 <td><code>stolen(role)</code>, <code>stranded(role)</code>, <code>retaken(role)</code></td>
@@ -9469,7 +9729,7 @@ only once, use an <a href="../story/#intelligence">intelligence table</a> with <
 <tr>
 <td><code>battle_of_gateway</code></td>
 <td>defends a station that cannot be saved, sees its shuttles away, and destroys the ring that burns it (app 0.22.161)</td>
-<td><a href="#superweapons-and-lost-causes"><code>superweapon:</code>, <code>holds_out:</code></a>, <code>friendly:</code>, <code>debrief_if:</code>, <code>each:</code>, no <code>win:</code></td>
+<td><a href="#superweapons-and-lost-causes"><code>superweapon:</code>, <code>holds_out:</code></a>, <code>part_of:</code>, <code>falls:</code>, <code>friendly:</code>, <code>debrief_if:</code>, <code>each:</code>, no <code>win:</code></td>
 </tr>
 <tr>
 <td><code>supply_raid</code></td>

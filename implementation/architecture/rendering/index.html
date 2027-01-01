@@ -3742,6 +3742,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#a-hyperspace-portal-renderportal-app-022163" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A hyperspace portal (render::portal, app 0.22.163)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#inside-a-jump-point-renderjump-app-022120" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7160,6 +7171,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#a-hyperspace-portal-renderportal-app-022163" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A hyperspace portal (render::portal, app 0.22.163)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#inside-a-jump-point-renderjump-app-022120" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7639,6 +7661,11 @@ and flickers where <code>strike</code> jumps.</p>
 <code>superweapon::beam</code> two ribbons with <code>beams::push_bolt</code>; all three are plain functions with unit tests. <code>Renderer::draw_superweapons</code> draws them
 with the additive glow material: nothing is written to the depth buffer and no face is culled, so the disc is seen through and from both
 sides. The pictures and their movement are those of the arcs above. The beam's texture is painted once for its two colours.</p>
+<h2 id="a-hyperspace-portal-renderportal-app-022163">A hyperspace portal (<code>render::portal</code>, app 0.22.163)<a class="headerlink" href="#a-hyperspace-portal-renderportal-app-022163" title="Permanent link">&para;</a></h2>
+<p><code>portal::cone</code> makes a funnel from mouth to tail whose picture is twisted and drawn inwards by <code>portal::lay</code>; <code>Renderer::draw_portals</code> draws two of
+them, one inside the other, each over a faint veil of the same colour, with the glow material. A portal with rings missing wears the
+pictures of the disabled or broken craft, moved by the same <code>arcs::strike</code> and <code>arcs::burn</code>. At the collapse <code>portal::left</code> sucks the
+funnel in within half a second and <code>portal::flash</code> drives a <code>jump::flare_of</code> whose size is a share of the view, not of the distance.</p>
 <h2 id="inside-a-jump-point-renderjump-app-022120">Inside a jump point (<code>render::jump</code>, app 0.22.120)<a class="headerlink" href="#inside-a-jump-point-renderjump-app-022120" title="Permanent link">&para;</a></h2>
 <p><code>Renderer::draw_jump_point</code> draws three spheres round the jump point's middle while the eye is inside, after the glows and with the same
 additive material. Their texture coordinates are bent and moved with time, which makes the lightning swirl.</p>

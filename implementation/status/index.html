@@ -9031,6 +9031,32 @@ shares (they measured against a budget the original does not have, and hardly mo
 instead of flying at the hull's top speed. Unit-tested; MT-6-328, 329 by hand. X-Wing and TIE Fighter work
 alike, by <a href="https://www.gog.com/forum/star_wars_tie_fighter_special_edition/protips_for_the_confused_normal_recharge_speed_no_recharge">their players' accounts</a>
 (read 2026-12-31): recharging guns and shields faster lowers the top speed.</p>
+<p><strong>Gateway Station</strong> (app 0.22.163) is the structure of the technical manual: a hoop 800 m across with twelve coil houses, three gate rings in its
+mouth, and a manned station below with fins and rings in the Senate's colours; the rings and the station are modules. New for every pack:
+a class's <code>portal:</code> (<code>content/portal.rs</code>, <code>sim/portal.rs</code>, <code>render/portal.rs</code>) and <code>aim_ring:</code>, a role's <code>part_of:</code> and <code>falls:</code>, and
+<code>superweapon.fires:</code>. In the Battle of Gateway the fleet goes for the rings first; the portal sparks with one lost, burns with two and
+collapses with the third, and only then does the big ring fire. Tested with the real data (<code>soak/gateway.rs</code>); by hand: MT-6-391.</p>
+<p><strong>Ships adrift</strong> (app 0.22.170): a capital ship left helpless stays on the map for four days, and a battle decides who gets her: twelve
+missions with the new <code>claim:</code> (<code>mission/claim.rs</code>), the campaign's side in <code>hulks:</code> (<code>campaign/hulks.rs</code>), escape pods and a Dominion
+tender. A Dominion ship that is won joins the fleet. Tested with the real data (<code>soak/hulks.rs</code>) and flown by the computer pilot; by hand:
+MT-6-420 to 424. <code>interceptor</code> is unchanged.</p>
+<p><strong>Recovery at the base</strong> (app 0.22.169): after a won battle at one of the player's bases every disabled enemy is recovered (<code>recovers_all</code>). Hand test
+MT-6-404 is open.</p>
+<p><strong>The Archive, figures and power</strong> (app 0.22.168): the Archive is sorted by owner, and the pages of craft and equipment begin with figures worked out
+from the rules (<code>app/strategy/specs.rs</code>); the hangar has a power report; the Regent has a figure of his own; the Paralyzer ray is now the Nerve ray
+and slows whoever fires it (<code>beams.numbs</code>); what is being built is a wire frame that turns solid (<code>base_types.view.wire</code>). Hand tests MT-6-399 to 403
+are open.</p>
+<p><strong>Crashes and drifting</strong> (app 0.22.167): disabled craft keep their way and spin, and come to rest on what they fall on instead of hammering on it;
+a collision without shields does damage by the square of the speed (<code>flight.collision.crash</code>). Hand tests MT-6-396 to 398 are open.</p>
+<p><strong>Grapplers and recovery</strong> (app 0.22.166): disabled craft drift for four to six minutes, run after the second time, and saucers blow themselves up the
+third. The Guard grappler tows disabled enemies out of a battle (<code>mission/recovery.rs</code>), and after a win only as many come home as there is somebody to fetch
+them. Tested with the real data (<code>soak/recovery.rs</code>); by hand: MT-6-393 to 395. <code>interceptor</code> is unchanged.</p>
+<p><strong>The Battle of Gateway, faster and fuller</strong> (app 0.22.164): the ring comes at 1:00 and fires at 3:30 to 3:45, with half its hull; the pirates
+come 20 s after the ring (app 0.22.165), into a fight under way; every pirate craft, every kind of saucer and robot, a dreadnought and the fleet's train take part, and the
+Senate sends rockets of three sizes (new: <code>senate_scout</code>, <code>senate_heavy</code>). New for every pack: a role's <code>in_turn:</code>.</p>
+<p><strong>The pirates' own craft</strong> (app 0.22.162): the Patchwork and the Landlady have models of their own (<code>tools/default_assets/models.py</code>), all
+the Black Comet's craft go by the names on their hulls, with Archive pages. A Charabanc comes to <code>pirate_siege</code>, sometimes a Landlady to
+<code>pirate_ambush</code>. <code>escalation.&lt;faction&gt;.keeps</code> holds back a share of pilots in the usual craft. <code>interceptor</code> is unchanged.</p>
 <p><strong>The Battle of Gateway</strong> (app 0.22.161): chapter 15 of <code>default</code>, between the test beam and the finale. A Dominion fleet and the humming
 ring, now a superweapon, fall on Gateway Station; the station cannot be saved, its shuttles and the Guard's honour can. New for every
 pack: a class's <code>superweapon:</code> (<code>content/superweapon.rs</code>, <code>sim/superweapon.rs</code>, <code>render/superweapon.rs</code>), a role's <code>superweapon:</code> and

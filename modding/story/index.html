@@ -8036,7 +8036,7 @@ condition holds are listed on the strategy screen's <strong>Archive</strong> tab
 <tr>
 <td><code>category</code></td>
 <td><code>General</code></td>
-<td>The heading it is listed under (text or <code>@key</code>). A <code>databank</code> list shows one heading at a time, in the order the entries first name them; <code>category(next)</code> turns the page.</td>
+<td>The heading it is listed under (text or <code>@key</code>). A <code>databank</code> list shows one heading at a time, in the order the entries first name them in the file (since app 0.22.168 whether those are open yet or not), then the topics' own; <code>category(next)</code> turns the page.</td>
 </tr>
 <tr>
 <td><code>met</code></td>
@@ -8076,11 +8076,11 @@ condition holds are listed on the strategy screen's <strong>Archive</strong> tab
 <tr>
 <td><code>about</code></td>
 <td>none</td>
-<td>A list of the things it describes: <code>items.x</code>, <code>hulls.x</code>, <code>modules.x</code>. A right click on one of them opens this entry (app 0.22.96).</td>
+<td>A list of the things it describes: <code>items.x</code>, <code>hulls.x</code>, <code>modules.x</code>. A right click on one of them opens this entry (app 0.22.96). Since app 0.22.168 also <code>ships.x</code>, <code>beams.x</code> and <code>missiles.x</code>, for what the player cannot own. A list with <a href="../screens/#figures-before-the-text"><code>statistics: yes</code></a> puts the figures of all of them before the text, so the text need not repeat any.</td>
 </tr>
 </tbody>
 </table>
-<p>A known topic that no entry is about is listed under <code>General</code> with its own description.</p>
+<p>A known topic that no entry is about is listed with its own <code>report</code> under the topic's <a href="../strategy/"><code>category</code></a>, or else under <code>General</code>.</p>
 <h3 id="a-model-for-an-entry">A model for an entry<a class="headerlink" href="#a-model-for-an-entry" title="Permanent link">&para;</a></h3>
 <p>A thing that never appears in a battle needs only a model and a model set (app 0.22.106):</p>
 <div class="highlight"><pre><span></span><code><span class="c1"># rules/equipment.yaml</span>
@@ -8105,7 +8105,7 @@ screen that has a <code>databank</code> list, turned to the page about it. The p
 <p>Without either, a short message says that there is no entry yet. So a new weapon that research unlocks needs nothing
 more than its topic's <code>description</code>; what is there from the start needs an entry:</p>
 <div class="highlight"><pre><span></span><code><span class="nt">encyclopaedia</span><span class="p">:</span>
-<span class="w">  </span><span class="nt">blaster</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">category</span><span class="p">:</span><span class="w"> </span><span class="nv">Guard equipment</span><span class="p p-Indicator">,</span><span class="nt"> title</span><span class="p">:</span><span class="w"> </span><span class="nv">Blaster</span><span class="p p-Indicator">,</span><span class="nt"> about</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">items.blaster</span><span class="p p-Indicator">],</span><span class="nt"> text</span><span class="p">:</span><span class="w"> </span><span class="s">"The</span><span class="nv"> </span><span class="s">standard</span><span class="nv"> </span><span class="s">ray</span><span class="nv"> </span><span class="s">gun…"</span><span class="p p-Indicator">,</span><span class="nt"> unlock</span><span class="p">:</span><span class="w"> </span><span class="nv">day &gt;= 0</span><span class="p p-Indicator">}</span>
+<span class="w">  </span><span class="nt">blaster</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">category</span><span class="p">:</span><span class="w"> </span><span class="nv">Guard weapons</span><span class="p p-Indicator">,</span><span class="nt"> title</span><span class="p">:</span><span class="w"> </span><span class="nv">Blaster</span><span class="p p-Indicator">,</span><span class="nt"> about</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">items.blaster</span><span class="p p-Indicator">],</span><span class="nt"> text</span><span class="p">:</span><span class="w"> </span><span class="s">"The</span><span class="nv"> </span><span class="s">standard</span><span class="nv"> </span><span class="s">ray</span><span class="nv"> </span><span class="s">gun…"</span><span class="p p-Indicator">,</span><span class="nt"> unlock</span><span class="p">:</span><span class="w"> </span><span class="nv">day &gt;= 0</span><span class="p p-Indicator">}</span>
 </code></pre></div>
 <h2 id="actions">Actions<a class="headerlink" href="#actions" title="Permanent link">&para;</a></h2>
 <p>Every action list in the story — <code>do</code>, <code>choices[].do</code>, <code>warnings[].do</code>, <code>complete</code> — and the

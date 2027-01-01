@@ -3602,6 +3602,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#portals-and-hollow-targets-simportal-app-022163" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Portals and hollow targets (sim::portal, app 0.22.163)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#jump-points-simjump-app-022120" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7171,6 +7182,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#portals-and-hollow-targets-simportal-app-022163" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Portals and hollow targets (sim::portal, app 0.22.163)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#jump-points-simjump-app-022120" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8192,6 +8214,12 @@ and <code>spent</code>. <code>superweapon::step</code> runs in each tick between
 does nothing here. The strike is <code>combat::blow_up</code> or an ordinary <code>apply_hit</code> in the firer's name; afterwards <code>break_systems</code> sets
 <code>Ship::burnt_out</code>, which <code>systems::is_disabled</code> honours for ever. <code>Ship::hull_floor</code> and <code>shield_floor</code> are the mission's <code>holds_out</code>, applied
 where a hit reaches the hull or a bank; at 0 the arithmetic is the old one to the last bit. <code>SimEvent::SuperweaponFired</code> plays the sound.</p>
+<h2 id="portals-and-hollow-targets-simportal-app-022163">Portals and hollow targets (<code>sim::portal</code>, app 0.22.163)<a class="headerlink" href="#portals-and-hollow-targets-simportal-app-022163" title="Permanent link">&para;</a></h2>
+<p><code>World::portals</code> has one entry for each station placed with a <code>portal:</code> and at least one of its rings. <code>portal::step</code> counts the rings that
+stand, after the modules of destroyed stations are gone, and writes down when the last fell (<code>closed</code>, <code>SimEvent::PortalClosed</code>). Nothing
+touches a portal and it does nothing to anybody; the list is empty in other battles, and no random number is drawn.</p>
+<p><code>World::mark(id, from)</code> is where somebody at <code>from</code> aims at a ship: its position, or for a class with <code>aim_ring:</code> the nearest point of that
+circle. The AI's picture of its target, the missiles' guidance and the lead marker use it.</p>
 <h2 id="jump-points-simjump-app-022120">Jump points (<code>sim::jump</code>, app 0.22.120)<a class="headerlink" href="#jump-points-simjump-app-022120" title="Permanent link">&para;</a></h2>
 <p><code>World::jump_points</code> holds the ways out of a battle in space. <code>World::may_jump</code> is the one question everybody asks: the hyperdrive
 (<code>systems::toggle_hyperspace</code> and the countdown), the AI (<code>ai::make_for</code>), and the screen. <code>World::way_out</code> says where a craft has to go, and
