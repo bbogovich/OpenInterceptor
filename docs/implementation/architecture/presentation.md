@@ -795,3 +795,11 @@ activity map's colour class. `StrategyScreen::draw_graph` and `draw_activity_map
 *App 0.22.138.* `hud/received.rs` holds what was received in this mission: the rows on screen, those that wait, the turns of the speakers'
 pictures, and the list with its scrolling. `app/comms.rs` finds the face for a speaker, `app/flight/ticks.rs` feeds in mission lines and
 `SimEvent::Radio`, and `hud/draw.rs` draws. `content/rules/messages.rs` reads `flight.messages`. Nothing in the simulation depends on it.
+
+## Hits and the breaking cockpit
+
+*App 0.22.157.* `hud/trauma.rs` holds one number between 0 and 1 for how hard the pilot has just been hit; `FlightSession::feel_hits`
+adds to it from the tick's `SimEvent::Hit` (where) and what the craft lost since the last tick (how hard). The shake of the
+view, the static, the jump of the needles and the flash are all worked out from it. `Wear::at` gives an instrument's step from the
+hull and `cockpits.<id>.breaks`. Every instrument, on 2D art and on a 3D dashboard, goes through `hud::draw::draw_instrument`, which
+draws the reading (`draw_reading`) and then what is wrong with it. The simulation knows nothing of this.

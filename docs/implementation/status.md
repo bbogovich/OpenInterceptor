@@ -1302,6 +1302,10 @@ reputation, and below 10 % they refuse to sell: their goods are unavailable (`tr
 of them. `campaign/relations.rs`, `content/relations.rs`. Unit-tested; the missions flown by the computer; the prompt, the market and the
 battles are not yet tried by hand (MT-6-319 to 323).
 
+**Hits you notice** (app 0.22.157): a hit shakes the view, puts static on the instruments and lights the edge it came from; as the
+hull gives way the instruments crack and go dark (`hud/trauma.rs`, `flight.hit_feedback`, `cockpits.<id>.breaks`, scenario
+`cockpit-damage`). Not yet: the original's own damage pictures in the X-COM cockpits.
+
 **Workshops that do not stand still** (app 0.22.156): with `trade.supply_from_earth` a job's missing parts come from Earth when no
 company has them in stock; before, one factory wound all ray emitters, three in six days. An emitter's recipe takes one day
 instead of two. Iron, gold, cosmium and dilithium are wares to buy, sell and send (`strategy/wares.yaml`), and so is

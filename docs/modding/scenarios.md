@@ -14,6 +14,7 @@ type and default: [Mod file reference › scenario files](reference.md#scenario-
 | `title`, `description`, `order` | Launcher title, text and sort key (lower first). |
 | `player` | A ship class id, or `choose` (default) to let the launcher pick among playable classes. |
 | `player_position`, `player_rotation` | Metres; yaw, pitch, roll in degrees (positive yaw turns left). |
+| `player_hull` | The hull the player's craft has left at the start, e.g. `42%` (default all of it). |
 | `sun` | Direction *towards* the sun. |
 | `starfield_seed` | The same seed always gives the same sky. |
 | `music` | Read but not played yet (Stage 5). |

@@ -5025,3 +5025,21 @@ Replaced by MT-6-167: since app 0.22.115 fuel, not a number of systems, decides.
 | **Preconditions** | None. |
 | **Steps** | 1. Market, Buy, *Supplies*: order iron and gold. 2. Sell: sell some of the iron the base started with. 3. With two bases: Send some. |
 | **Expected** | Each has a price, a picture in the Archive and a seller. The iron from the start is in the Sell list. Its price falls when much is sold. |
+
+### MT-6-350 — A hit is felt
+
+| | |
+|---|---|
+| **Scenario** | `cockpit-damage`, then any campaign battle |
+| **Preconditions** | Cockpit view, sound on. |
+| **Steps** | 1. Let a hot rod shoot at you with the shields up. 2. Let the shields go down. 3. Take a missile. |
+| **Expected** | Each hit is heard, shakes the view, puts static on the screens and lights the edge on its side: blue on shields, red after that. A missile is much stronger than a ray. You can still aim, and nothing flickers fast. |
+
+### MT-6-351 — The cockpit breaks
+
+| | |
+|---|---|
+| **Scenario** | `cockpit-damage` (it starts with 42 % of the hull) |
+| **Preconditions** | Cockpit view. |
+| **Steps** | 1. Look at the instruments. 2. Lose more hull. 3. In a campaign, fly the same craft again before and after its repair. |
+| **Expected** | Screens are cracked but can be read; one dial is dark. More go dark one after another, the forward radar last. Messages always show. The damage is there again in the next battle and gone after the repair. |

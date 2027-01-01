@@ -339,3 +339,41 @@ Open a model straight in the viewer: `openinterceptor --model <ship id or mesh n
 viewer, **W** cycles solid / solid + wireframe / wireframe, **[ ]** select faces (Shift: ten at
 a time) and show each face's number, corner count, texture, flags, overlay layer and UVs, **I**
 labels every face towards the camera, and **O** hides overlay-flagged faces.
+
+## Hits and damage in the cockpit
+
+*App 0.22.157.* Two things are pack data: what a **hit** does while it is felt, and how the instruments **break** as the hull
+gives way. Both are display only; the simulation is the same with and without them.
+
+```yaml
+flight:
+  hit_feedback: {full: 40, shielded: 40%, shake: 1.2, time: 0.8s, interference: 80%, flash: 80%}
+cockpits:
+  guard:
+    breaks:
+      mfd: [75%, 55%, 35%, 20%]     # four steps: three times more cracks, then dark
+      radar_rear: [70%, 40%]
+    art:
+      static: {frames: {first: images/static.png, count: 1}, rate: 15}
+      broken:
+        mfd: {frames: [images/crack1.png, images/crack2.png, images/crack3.png, images/dead.png]}
+```
+
+| `flight.hit_feedback` | Default | Meaning |
+|---|---|---|
+| `full` | 40 | Damage points of a blow at full strength. Weaker ones do less, but every hit is noticed. |
+| `shielded` | 40% | How strong a hit is felt that the shields took. |
+| `shake` | 1.2 | Degrees a full blow throws the view about. |
+| `time` | 0.8s | How long until a full blow has died away. |
+| `interference` | 80% | Static on the screens, and needles that jump. |
+| `flash` | 80% | The light at the window's edge on the side of the hit: blue on the shields, red on the hull. A new flash waits until the last has faded: rapid fire gives about three a second at most. `0%`: none. |
+
+A campaign without `hit_feedback` shows none of this.
+
+`cockpits.<id>.breaks` names an instrument and the **shares of the hull** at which it takes another step. Before the last step
+it can still be read; at the last it is dark. The state depends only on the hull, so it comes back with a damaged craft in its
+next battle and goes when the craft is repaired. An instrument that is not named never breaks (leave out `message`: radio
+messages should always show). Without pictures the engine draws the cracks; `art.broken.<instrument>` gives one picture per
+step, and `art.static` the interference on the radar scopes.
+
+To see it, start the scenario `cockpit-damage`, or give any scenario [`player_hull`](scenarios.md).

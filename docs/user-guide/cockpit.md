@@ -140,3 +140,12 @@ planet an artificial horizon with a pitch ladder is drawn ahead.
 - The message line says when the marked craft is destroyed or jumps away.
 
 A joystick's profile leaves both without a button; give them one in the Controls menu.
+
+## When you are hit
+
+*App 0.22.157.* A hit throws the view about, puts static on the screens and makes the needles jump. The edge of the window lights
+up on the side it came from: **blue** when the shields took it, **red** when it went through to the armour or hull.
+
+As the hull gives way the instruments of the default campaign's cockpit break. The centre screen cracks first, below three quarters
+of the hull. Below half, some of them go dark for good, and below an eighth none is left. The message line, the weapons at the top and
+the sight always work. The instruments work again once the craft has been repaired.
