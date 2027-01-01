@@ -475,6 +475,7 @@ To look at them without playing: `--screen load`, `--credits`, and
 | `destination` | The base transfers go to; empty with one base (app 0.22.51). |
 | `origin`, `distance`, `arrival`, `carrier`, `carrier_kind` | App 0.22.160, with `logistics.carriers`: the place that transfers leave from; how far the goal is by lane; how long the goods take; the ship and its cost, or why none can go; the kind of ship asked for. |
 | `craft`, `craft_pilot` | The chosen craft and its pilot (app 0.22.51). |
+| `craft_power` | App 0.22.168: the chosen craft's power report, a line each: a verdict ([`power.steady_fire`](reference.md#power)), what the plant makes, what each kind of gun takes, how long all guns fire from a full battery, and what the shields, switched-on systems and engines take. Use it with `kind: text`, which scrolls. |
 | `category` | The databank's heading (app 0.22.52). |
 | `mission`, `briefing` | The name of the battle about to be flown, and its briefing (app 0.22.53). |
 | `you_fly` | In the launch dialog: the craft the player will fly (app 0.22.98). |
@@ -534,6 +535,13 @@ the art (audit D-32 – D-38). Each part goes where the art has room for it:
 | Rows | Below the strip, one every `row_height` (default: the font's line height + 2, the original's list box), each `row_size` tall, text centred in it and cut with "..." to fit. The selected row has the skin's `highlight` behind it. Rows with no action are dimmed. A thin scroll bar shows when there are more rows than fit; the wheel scrolls by one. |
 | Selected row in full | Wrapped from the top of `detail`, in `detail_font`; lines that would end below it are left out. |
 | Its actions | Text buttons ([skin `text_button`](skins.md#text-buttons-and-dialogs-app-0227)) in `buttons`: a row of equal buttons when each is at least 60 px wide (at most 150), else a column of 20 px buttons. |
+
+#### Figures before the text
+
+App 0.22.168: a `list` with `statistics: yes` begins the selected row's `detail` with the figures of what the row is about:
+a gun's damage, range and energy, a missile's reach, what a shield holds and costs to fill, a motor's speed and endurance,
+a craft's hull, speed, arms and sockets. They are worked out from the rules, so they follow every change to them. It
+works for the `databank` list (the entry's [`about`](story.md#encyclopaedia)) and the hangar's `fit` list. The default is `no`.
 
 A double click on a row still does its first action. The compact list style of the original
 (columns, the pulsing bar, scroll arrows) is plan M2 #124.

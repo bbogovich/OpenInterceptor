@@ -5340,3 +5340,48 @@ Replaced by MT-6-167: since app 0.22.115 fuel, not a number of systems, decides.
 | **Preconditions** | App 0.22.167 or later, default campaign |
 | **Steps** | 1. Touch the station at about 30 m/s with full shields. 2. Put all power in the guns until the shields are down, and do it again. 3. Ram it at full speed. |
 | **Expected** | 1. The shield drops by a fifth. 2. The craft loses a good part of its armour and hull, and systems break. 3. It is destroyed. |
+
+### MT-6-399 — The Archive by owner
+
+| | |
+|---|---|
+| **Scenario** | Campaign › Archive |
+| **Preconditions** | App 0.22.168 or later, default campaign |
+| **Steps** | 1. Turn through all headings with the arrows. 2. Open a gun, a shield, a motor and a craft. 3. Open Regent Vexor under *Powers of the void*. |
+| **Expected** | 1. Guard, Dominion, pirates, visitors and commercial craft have headings of their own. 2. Each text begins with figures. 3. A hat, a coat and a cape with nobody in them, and a monocle in the air. |
+
+### MT-6-400 — The power report
+
+| | |
+|---|---|
+| **Scenario** | Campaign › Hangar |
+| **Preconditions** | App 0.22.168 or later, default campaign |
+| **Steps** | 1. Choose a craft and fit one gun after another. 2. Do the same with the largest guns in store. 3. Scroll the report. 4. Open CREW and FITS. |
+| **Expected** | 1. The report changes with every gun. 2. The first line goes from AMPLE towards OVERTAXED. 3. The last line is about the engines. 4. The report is not there. |
+
+### MT-6-401 — The nerve ray
+
+| | |
+|---|---|
+| **Scenario** | Any battle in a craft with two nerve rays |
+| **Preconditions** | App 0.22.168 or later, default campaign |
+| **Steps** | 1. Hold the trigger and turn hard. 2. Let go and keep turning. |
+| **Expected** | 1. The craft turns more and more slowly, to about half. 2. Within two seconds it turns as usual. |
+
+### MT-6-402 — A module being built
+
+| | |
+|---|---|
+| **Scenario** | Campaign › Bases |
+| **Preconditions** | App 0.22.168 or later, default campaign |
+| **Steps** | 1. Order a module. 2. Let days go by and look again. |
+| **Expected** | 1. A blue wire frame stands at its place. 2. It turns solid from the top down and is whole on the day it is finished. |
+
+### MT-6-403 — A base being built
+
+| | |
+|---|---|
+| **Scenario** | Campaign › Bases |
+| **Preconditions** | App 0.22.168 or later, default campaign |
+| **Steps** | 1. Order a new base. 2. Look at it after one and after two weeks. |
+| **Expected** | The whole station is a wire frame that turns solid, and its modules with it. It is whole on the day it opens. |

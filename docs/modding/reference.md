@@ -106,6 +106,7 @@ Times take `s`, `min`, `h` and, since app 0.6.7, `d` (days): `10d`.
 | `knock` | number | 0 | App 0.22.69: a hit shoves the ship straight away from where it struck, by this many m/s for a 10-tonne ship and less for a heavier one. Stations stay put. `interceptor`: 2 for the Heavy Laser and the Plasma Cannon (**verified**). |
 | `ai_near`, `ai_far` | `preferred`, `normal`, `never` | `normal` | App 0.22.82: how gladly a pilot with `skill: {choose_guns: yes}` picks this beam within and beyond `flight.ai.gun_split`. |
 | `psi` | `{bonus, panic_above, control_above, lasts}` | none | App 0.22.69: hits do no damage and strike the pilot's mind: see [Psi beams](#psi-beams). |
+| `numbs` | `{per_shot, most, recovers, spares}` | none | App 0.22.168: firing the gun slows the turning of the craft that fires it. Each shot takes `per_shot` (a fraction) of the turn rate, up to `most` in all; after the last shot the full `most` is regained in `recovers` (time). `spares`: factions whose pilots do not feel it. Default campaign: the Nerve ray (`paralyzer_ray`). |
 | `hit_points` | number | 0 | A mount's hit points (app 0.22.6), struck by [`damage.system_table`](#damage); damaged, it fires at half rate or not at all (`damage.mounts`). 0: it cannot be damaged. `interceptor`: the beam section's `HitPoints` (inherited; Laser Cannon 20, **verified**). |
 | `look` | map | a bolt in `color` | App 0.22.81: how its bolts are drawn ([Missiles and mines › How beam bolts look](weapons.md#how-beam-bolts-look-app-02281)). |
 | `sound` | asset | none | Firing sound. |
@@ -944,6 +945,7 @@ formations:
 | `shield_recharge` | list of numbers | 0, 0.25, 0.5, 0.75, 1 | Per level: fraction of the ship's `shield_recharge`. As many levels as `beam_recharge`. |
 | `budget` | number | 6 | Power steps shared by both settings (level index, A = 0) and switched-on systems. |
 | `engines` | table | none | App 0.22.155: what the beams, the shields and switched-on systems leave of the budget drives the engines. `rated` (required): the steps left at which a craft flies at its class's `max_speed` and `acceleration`. `speed`, `thrust` (100 %): how much of a change in power the top speed and the acceleration follow: factor = 1 + (left / rated − 1) × share. `least` (25 %): the floor of both. `ai` (`false`): whether computer pilots are bound by it too. For campaigns without `flight.drive`, which has its own `power_cost`. |
+| `steady_fire` | 2 numbers | 6, 3 | App 0.22.168: seconds of fire with all guns from a full battery at the start settings. A craft that lasts at least the first is well supplied, one that lasts less than the second is overtaxed. Only the hangar's [power report](screens.md) uses it. |
 | `start_beam` | number | 3 | Starting beam level (0 = A). |
 | `start_shield` | number | 3 | Starting shield level. |
 | `shield_energy` | number | 0 | App 0.22.123: energy a regained shield point costs. Shields and beams then draw on one pool. 0: shields recharge for nothing. Default campaign: 2. |

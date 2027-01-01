@@ -415,7 +415,7 @@ condition holds are listed on the strategy screen's **Archive** tab and in a `da
 
 | Key | Default | Meaning |
 |---|---|---|
-| `category` | `General` | The heading it is listed under (text or `@key`). A `databank` list shows one heading at a time, in the order the entries first name them; `category(next)` turns the page. |
+| `category` | `General` | The heading it is listed under (text or `@key`). A `databank` list shows one heading at a time, in the order the entries first name them in the file (since app 0.22.168 whether those are open yet or not), then the topics' own; `category(next)` turns the page. |
 | `met` | none | App 0.22.118: ship, station or module classes. The entry is listed once the player has met one of them in a battle they flew. |
 | `score` | 0 | App 0.22.118: what the first such meeting scores. |
 | `until` | none | App 0.22.161: a condition; the entry is taken out again once it holds. |
@@ -423,9 +423,9 @@ condition holds are listed on the strategy screen's **Archive** tab and in a `da
 | `shows` | none | What a [`model` widget](screens.md#3d-views) with `source: selected` shows (app 0.22.55): a ship or object class or, since app 0.22.106, a [model set](looks.md), so that a gun, a rocket or a station module needs no object of its own. |
 | `topic` | none | The research topic it is about. Without an `unlock`, the entry opens when that topic is known; it replaces the topic's own row, and the research screen shows its picture. |
 | `given` | `no` | `yes`: the entry is listed only once a `page(id)` action has handed it out, such as a [mission's reward](missions.md#actions). Not yet in a released version. |
-| `about` | none | A list of the things it describes: `items.x`, `hulls.x`, `modules.x`. A right click on one of them opens this entry (app 0.22.96). |
+| `about` | none | A list of the things it describes: `items.x`, `hulls.x`, `modules.x`. A right click on one of them opens this entry (app 0.22.96). Since app 0.22.168 also `ships.x`, `beams.x` and `missiles.x`, for what the player cannot own. A list with [`statistics: yes`](screens.md#figures-before-the-text) puts the figures of all of them before the text, so the text need not repeat any. |
 
-A known topic that no entry is about is listed under `General` with its own description.
+A known topic that no entry is about is listed with its own `report` under the topic's [`category`](strategy.md), or else under `General`.
 
 ### A model for an entry
 
@@ -459,7 +459,7 @@ more than its topic's `description`; what is there from the start needs an entry
 
 ```yaml
 encyclopaedia:
-  blaster: {category: Guard equipment, title: Blaster, about: [items.blaster], text: "The standard ray gun…", unlock: day >= 0}
+  blaster: {category: Guard weapons, title: Blaster, about: [items.blaster], text: "The standard ray gun…", unlock: day >= 0}
 ```
 
 ## Actions

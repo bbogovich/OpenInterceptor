@@ -207,6 +207,32 @@ in the shop and the workshop, among a base's modules and the modules to build, a
 what could go there. Closing the page brings you back. What you have not learned about yet has no page.
 (App 0.22.96.)
 
+In the default campaign the Archive is sorted by who a thing belongs to (app 0.22.168): craft, weapons and technology of
+the Guard and of the Dominion, pirate craft, visitors, commercial craft, and then the powers, papers and prisoners' stories.
+The page of a craft, gun, rocket, shield, plating or motor begins with its figures, so that two of them can be compared.
+
+### Will the plant feed the guns?
+
+*App 0.22.168, default campaign.* Below the list on the hangar's **WEAPONS** and **SYSTEMS** tabs is the craft's power
+report. It changes with everything that you fit:
+
+| First line | All guns fire from a full battery for |
+|---|---|
+| **AMPLE** | 6 seconds or longer |
+| **ENOUGH FOR SHORT BURSTS** | 3 to 6 seconds |
+| **OVERTAXED** | less than 3 seconds |
+
+The lines below say what the plant makes each second, what each kind of gun takes, and what the shields, a switched-on
+system and the engines need. All of them are for the power settings with which a battle starts.
+
+The **nerve ray** has a price that no plant can pay: each shot slows your craft's turning by 8%, up to half, and it
+takes two seconds without firing to recover from the worst. Fire in short bursts and turn in between.
+
+### What is being built
+
+On the bases screen, a module under construction is a blue wire frame that turns solid from the top down as the work goes
+on. A new base does the same, with the modules that come with it (app 0.22.168, default campaign).
+
 ## The lists
 
 | List | Rows | Buttons on the selected row |
@@ -371,7 +397,7 @@ do no such harm. A craft your mission is about never does.
 6. Each questioning takes one prisoner and gives one answer: a hint, notes for a topic, the course of a Dominion flight, or a piece of
    their story. Longer answers are kept in the Archive under *What prisoners say*.
 
-Captured paralyzer rays, death rays and saucer screens can be fitted once *Dominion ray guns* and *Saucer screens* are
+Captured nerve rays (called paralyzer rays before app 0.22.168), death rays and saucer screens can be fitted once *Dominion ray guns* and *Saucer screens* are
 researched. Nobody can make more of them.
 
 ## The scientists

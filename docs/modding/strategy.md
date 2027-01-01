@@ -242,6 +242,7 @@ raises the alarm when one is wrecked. `default`: `links: research`. A topic's `d
 | `unlocks` | list | none | What finishing it makes available: `items.<id>`, `hulls.<id>`, `modules.<id>` (or `base_modules.<id>`), `base_types.<id>`. Something a topic unlocks cannot be bought, made or built until the topic is known. |
 | `description` | text | empty | What the question is: shown while the topic can be, or is being, studied. |
 | `report` | text | `description` | App 0.22.137: what the answer is. Shown in the Archive once the topic is known, never before. |
+| `category` | text | `General` | App 0.22.168: the Archive heading under which the topic is listed while no entry is about it. |
 | `early` | `{when, text}` | none | App 0.22.137: the topic is listed while `when` holds although its `requires` does not yet. It cannot be begun, and `text`, shown instead of `description`, says what has to be learnt first. |
 | `slot` | slot id | none | App 0.22.137: where it is studied once that slot is open: see [`slots`](#a-second-topic-slots). |
 | `shows` | ship or object class, or (app 0.22.106) a [model set](looks.md) | the first hull it unlocks | What a screen's [3D view](screens.md#3d-views) shows for the topic (app 0.22.51). |
@@ -1351,6 +1352,7 @@ base; without it nothing is drawn.
 | `fights` | App 0.22.114: `yes`: a battle over such a base is fought with the modules it has, where they stand, instead of the class's own `modules:`. Only the defence modules built shoot. Modules shot off are wrecks at the base; the base itself is not lost with them. |
 | `modules` | Module id, module group or `default` → the class that stands for it, looked up in that order. |
 | `chosen` | App 0.22.106: `[r, g, b]` (0 to 1), the colour of a ring round the module selected in a `modules` list: bold where it is seen, thin where the hub hides it. Without it there is no ring, as in the original. |
+| `wire` | App 0.22.168: `[r, g, b]` (0 to 1). A module that is being built, or a whole base, then stands as a wire frame of this colour, and the finished share of it is solid, from the top down. What comes with a new base grows together with its hub. Without it, modules being built are shown whole, in amber, as in the original. |
 | `defences` | The module groups that `overlay(defences)` points out (app 0.22.52). |
 | `defence_marks` | App 0.22.89: module group → `[r, g, b]` (0 to 1), the colour that view points it out in; groups not named are then left out. Without it all of `defences` are red. `interceptor`: beam turrets red, missile turrets blue (**verified**, `0x47ddd9`). |
 
