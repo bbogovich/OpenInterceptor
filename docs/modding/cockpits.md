@@ -356,7 +356,7 @@ flight:
 # rules/cockpits.yaml
 cockpits:
   comet:
-    overhead: {model: models/guard_console.obj}
+    overhead: {model: models/guard_console.obj, rise: 74, tuck: 84, slide: 0.4s}
 ```
 
 - **`flight.messages.tv`** turns the screen on. One message shows at a time; words that do not fit go on a second page. The glow takes
@@ -365,8 +365,10 @@ cockpits:
   instrument. When nobody speaks it shows damaged systems and what the craft is doing. The `message` strip then shows only short
   notices, such as a new target.
 - **`overhead.model`** is a second model, placed and scaled like the cockpit's own. Its `instrument_<name>` materials work in the same
-  way. The engine tilts it so that it stays at the top of the window on screens of different shapes; `rise` says how far it may go
-  (see the [reference](reference.md)).
+  way. The engine tilts it so that it stays at the top of the window on screens of different shapes; `rise` says how far it may go.
+- **`tuck` and `slide`** (app 0.22.175) keep the view clear: while nobody speaks, the top `tuck` design pixels of the console are out of sight
+  above the window. A message brings it down within `slide`, and after the last one it goes up again. Put the radio's screen at the top of the
+  model and what must always show below it. Without `tuck` the console stays where it is.
 - **`breaks: {comms: [70%, 45%, 25%]}`** cracks the glass in steps and adds bursts of interference. Unlike the other instruments it never
   goes dark: messages can still be read through the cracks.
 

@@ -53,9 +53,10 @@ speed is on the first instrument), and the round ship display shows shields outs
 *App 0.22.138.* When somebody calls you, you hear a short burst of static and the speaker appears on the MFD for five seconds; then
 the page you had returns. The words stay for **ten seconds**, and nothing removes them sooner.
 
-*App 0.22.174, default campaign:* messages have a **screen of their own**, in the console above the window. It shows the speaker's face, the name
+*App 0.22.174, default campaign:* messages have a **screen of their own**, in the console above the window. The screen slides down when a message
+comes and up again after the last one (app 0.22.175); the weapons, throttle and speed below it always show. It shows the speaker's face, the name
 under it and the words, in the colour of their side. One message shows at a time, for ten seconds, or six when another waits; a long one goes
-on a second page. When nobody speaks the screen reports on your craft, for example a damaged system. Its glass cracks as your hull fails, and
+on a second page. Damaged systems are on the dashboard. The screen's glass cracks as your hull fails, and
 interference crosses it, but you can always read it. In the outside views the same screen is a flat panel. In the X-COM campaign two messages can show at
 once on the message display; more wait their turn.
 

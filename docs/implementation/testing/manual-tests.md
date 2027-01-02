@@ -5572,8 +5572,8 @@ Replaced by MT-6-167: since app 0.22.115 fuel, not a number of systems, decides.
 |---|---|
 | **Scenario** | Scenario `cockpit-damage`, then a battle in which your hull fails |
 | **Preconditions** | App 0.22.174 or later, default campaign |
-| **Steps** | 1. Look at the screen while nobody speaks. 2. Take more damage and read a message. |
-| **Expected** | The glass cracks in three steps like a broken phone's, with short bursts of interference. Damaged systems are listed while nobody speaks. Every message can still be read. |
+| **Steps** | 1. Take damage and read a message. 2. Take more damage and read another. |
+| **Expected** | The glass cracks in three steps like a broken phone's, with short bursts of interference. Every message can still be read. |
 
 ### MT-6-440 — The X-COM cockpit is unchanged
 
@@ -5583,3 +5583,12 @@ Replaced by MT-6-167: since app 0.22.115 fuel, not a number of systems, decides.
 | **Preconditions** | App 0.22.174 or later, your own X-COM data |
 | **Steps** | 1. Fly a battle with messages. |
 | **Expected** | No console and no screen: messages and weapons are where they were. |
+
+### MT-6-441 — The screen comes down for a message
+
+| | |
+|---|---|
+| **Scenario** | `--no-original --campaign default --mission all_in` |
+| **Preconditions** | App 0.22.175 or later, default campaign, sound on |
+| **Steps** | 1. Stay in the cockpit for the first minute. 2. Look outside and back during a message and after it. 3. Pause while the screen moves. |
+| **Expected** | At first only the weapons, throttle and speed hang from the top of the window. The screen slides down smoothly when somebody calls, stays while more messages wait, and goes up after the last. The letters stay on the console while it moves. Paused, it stops where it is. |
