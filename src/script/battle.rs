@@ -78,6 +78,7 @@ pub mod id {
     pub const SALVAGED: u16 = 51;
     pub const CARRIED_OFF: u16 = 52;
     pub const ABANDONED: u16 = 53;
+    pub const PLAYER_DAMAGE: u16 = 54;
 }
 
 /// The battle context's queries (index = id above).
@@ -356,6 +357,12 @@ pub static QUERIES: &[QueryDef] = &[
         result: Type::Bool,
         doc: "the owners of the ship of the mission's claim: (its role) have given it up and taken to the pods",
     },
+    QueryDef {
+        name: "player_damage",
+        args: &[Arg::Num],
+        result: Type::Num,
+        doc: "how much damage the player has done to members of the role while there was no quarrel with them: player_damage(watchers) > 60",
+    },
 ];
 
 /// The battle schema for a mission: its role names and the campaign's difficulty level
@@ -429,6 +436,7 @@ mod tests {
             (id::SALVAGED, "salvaged"),
             (id::CARRIED_OFF, "carried_off"),
             (id::ABANDONED, "abandoned"),
+            (id::PLAYER_DAMAGE, "player_damage"),
         ];
         assert_eq!(names.len(), QUERIES.len());
         for (i, n) in names {

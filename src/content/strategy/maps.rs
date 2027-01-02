@@ -68,9 +68,24 @@ fn map_systems(g: Get, at: &str, errors: &mut Vec<String>) -> Vec<SystemDef> {
                 secret: s.bool("secret").unwrap_or(false),
                 habitable: s.bool("habitable"),
                 bodies: s.list("bodies"),
+                landmarks: s.node("landmarks").and_then(|n| n.as_seq()).unwrap_or(&[]).iter().map(landmark).collect(),
             }
         })
         .collect()
+}
+
+/// One of a system's `landmarks:`.
+fn landmark(n: &crate::formats::yaml::Node) -> crate::content::strategy::Landmark {
+    let g = Get(n);
+    let c = g.nums("color").unwrap_or_default();
+    let part = |i: usize| c.get(i).copied().unwrap_or(1.0);
+    crate::content::strategy::Landmark {
+        name: g.str("name").unwrap_or_default().to_string(),
+        orbit: g.num("orbit").map_or(1, |n| n.max(1.0) as usize),
+        icon: g.str("icon").unwrap_or("base").to_string(),
+        color: [part(0), part(1), part(2)],
+        text: g.str("text").unwrap_or_default().to_string(),
+    }
 }
 
 /// The `lanes:`; each joins two of the map's systems. Second: which of them are `secret`.

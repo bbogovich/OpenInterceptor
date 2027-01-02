@@ -403,6 +403,19 @@ impl StrategyScreen {
             }
         }
 
+        // --- Places to be seen, each beside its planet (or on its orbit, where there is none) -----
+        let id = &self.campaign.systems[sys].id;
+        for l in def.map.systems.iter().filter(|d| d.id == *id).flat_map(|d| &d.landmarks) {
+            let Some(orbit) = view.orbits.get(l.orbit - 1).copied() else { continue };
+            let body = bodies.list.iter().find(|b| b.orbit + 1 == l.orbit);
+            let planet = body.map_or([0.0, orbit[1]], |b| on_orbit(orbit, b.angle(seconds)));
+            let at = [planet[0] + i.distance, planet[1] - i.distance * 0.6];
+            if let Some(t) = self.mark_icon(&[&l.icon]) {
+                self.draw_mark(t, on.at(at), on.layout.scale * 1.4, l.color);
+            }
+            labels.push((l.name.clone(), at, [l.color[0], l.color[1], l.color[2], 1.0]));
+        }
+
         // --- Whoever is there now ------------------------------------------------------
         let planet = bodies.home.as_ref().map_or([0.0, i.distance], |h| place(h, 0.0));
         self.draw_visitors(on, sys, [planet[0], planet[1] + i.fleet]);

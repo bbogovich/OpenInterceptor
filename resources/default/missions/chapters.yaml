@@ -872,7 +872,252 @@ missions:
       - {result: retreat, when: fired(ring), text: "@debrief.gateway.left"}
       - {result: killed, when: destroyed(ring), text: "@debrief.gateway.killed_ring"}
 
-  # Chapter 16, the last.
+  # Chapter 16: everybody the Dominion has robbed sits at one table, at the Senate's station above
+  # Gateway-4, and the Dominion comes to clear it. The shuttles are moored when the battle begins
+  # and leave after five minutes; each then has a grappler after it. A treaty needs all three
+  # parties: one shuttle of each has to get away. At three minutes somebody else looks in, takes no
+  # side and leaves again, unless the player shoots at them (`turns`, `player_damage`).
+  the_summit:
+    name: "@mission.summit.name"
+    briefing: "@mission.summit.brief"
+    orders: "@orders.summit"
+    order: 30
+    starfield_seed: 136
+    environment: gateway_orbit
+    player: {class: choose}
+    hostile: [[dominion, raiders], [dominion, company]]
+    friendly: [[guard, raiders], [guard, senate], [guard, company], [senate, raiders], [senate, company], [raiders, company],
+               [visitors, senate], [visitors, raiders], [visitors, company], [visitors, dominion]]
+    # The first is the Dominion's; the fourth, on the quays' other side, is for its grapplers. The
+    # shuttles make for whichever is nearest.
+    jump_points:
+      - {distance: 6km, from: station, bearing: [20, 8]}
+      - {distance: 6.2km, from: station, bearing: [145, -6]}
+      - {distance: 6.2km, from: station, bearing: [-120, 10]}
+      - {distance: 6.2km, from: station, bearing: [75, -12]}
+    roles:
+      wing: {class: comet, ai: wingman, count: 2, at: {distance: 0m, spread: 80m}}
+      station: {class: summit_station, ai: enemy, protect: true, at: {distance: 3km, bearing: [0, 0]}}
+      # The delegates: two shuttles of each party.
+      senators: {class: senate_shuttle, behaviour: delegate, ai: enemy, protect: true, count: 2, goal: {guard: station}, at: {docked: station}}
+      directors: {class: corporate_shuttle, faction: company, behaviour: delegate, ai: enemy, protect: true, count: 2, goal: {guard: station}, at: {docked: station}}
+      captains: {class: raider_shuttle, behaviour: delegate, ai: enemy, protect: true, count: 2, goal: {guard: station}, at: {docked: station}}
+      # The Senate's ships lie on either side of the station until there is somebody to fight.
+      senate_carrier:
+        class: senate_carrier
+        ai: enemy
+        at: {distance: 1.3km, from: station, bearing: [-25, 14]}
+        orders:
+          - {do: hold}
+          - {when: arrived(carrier), do: attack, of: carrier, behaviour: escort_captain}   # she would rather keep away
+          - {when: gone(carrier), do: attack, of: [frigates, dreadnought]}
+      senate_frigates:
+        class: senate_frigate
+        ai: enemy
+        count: 2
+        at: {distance: 1.2km, from: station, bearing: [60, -8], spread: 500m}
+        orders:
+          - {do: hold}
+          - {when: arrived(frigates), do: attack, of: frigates}
+          - {when: gone(frigates), do: attack, of: [carrier, dreadnought]}
+      # Three patrols, which for once do not shoot at each other.
+      patrols:
+        class: [senate_patrol, senate_heavy, senate_scout]
+        in_turn: yes
+        ai: enemy
+        flight: true
+        count: 3
+        at: {distance: 1km, from: station, bearing: [-80, 5], spread: 200m}
+        orders:
+          - {do: patrol, of: station, radius: 900m}
+          - {when: arrived(saucers), do: defend, of: station, respond: 3km, leash: 4km}
+      # The Black Comet goes for the biggest thing there is, then for what is left.
+      rods:
+        class: [bad_debt, magpie, tuned_rod, hotrod]
+        in_turn: yes
+        as_written: yes
+        ai: enemy
+        flight: true
+        count: 4
+        at: {distance: 1km, from: station, bearing: [170, 10], spread: 200m}
+        orders:
+          - {do: patrol, of: station, radius: 1.2km}
+          - {when: arrived(dreadnought), do: attack, of: dreadnought, respond: 500m}
+          - {when: gone(dreadnought), do: attack, of: [saucers, catchers], respond: 3km}
+      # The Dominion, three quarters of a minute in.
+      carrier:
+        class: dominion_carrier
+        ai: enemy
+        surprise: true
+        arrive: "time >= 30s"
+        at: {jump_point: 1, from: station}
+        orders:
+          - {do: attack, of: station}
+          - {when: "count(senators) + count(directors) + count(captains) == 0", behaviour: carrier_leaves}
+      frigates:
+        class: dominion_frigate
+        ai: enemy
+        surprise: true
+        count: 2
+        arrive: "time >= 30s"
+        at: {jump_point: 1, from: station, spread: 800m}
+        orders:
+          - {do: attack, of: station}
+          - {when: "count(senators) + count(directors) + count(captains) == 0", behaviour: frigate_leaves}
+      dreadnought:
+        class: dreadnought
+        surprise: true
+        goal: {attack: station, respond: 2km, leash: 5km}
+        arrive: "time >= 30s"
+        at: {jump_point: 1, from: station, spread: 600m}
+        change: {when: "count(senators) + count(directors) + count(captains) == 0", behaviour: heads_home}
+      saucers:
+        class: [raider_saucer, monocle_saucer, scout_saucer, marshal_saucer]
+        in_turn: yes
+        surprise: true
+        flight: true
+        goal: {attack: station, at_least: 1, respond: 2km, leash: 5km}
+        count: {per_level: [3, 4, 5, 6]}
+        arrive: "time >= 30s"
+        at: {jump_point: 1, from: station, spread: 400m}
+        change: {when: "count(senators) + count(directors) + count(captains) == 0", behaviour: heads_home}
+      # For the shuttles, once they have cast off: saucers with arrester rays to stop them, and a
+      # grappler for each. (They open their jump point while the last hands are being shaken.)
+      catchers:
+        class: gateway_catcher
+        surprise: true
+        flight: true
+        goal: {take: [senators, directors, captains], at_least: 1, respond: 0m}
+        count: {per_level: [3, 4, 4, 5]}
+        arrive: "time >= 280s"
+        at: {jump_point: 4, from: station, spread: 300m}
+        change: {when: "count(senators) + count(directors) + count(captains) == 0", behaviour: heads_home}
+      senate_tugs:
+        class: grappler
+        behaviour: catcher_tug
+        ai: enemy
+        surprise: true
+        priority: true
+        goal: {take: senators}
+        count: 2
+        arrive: "docked(senators) > 0 or time >= 290s"
+        at: {jump_point: 4, from: station, spread: 500m}
+        change: {when: "count(senators) + count(directors) + count(captains) == 0", behaviour: heads_home}
+      company_tugs:
+        class: grappler
+        behaviour: catcher_tug
+        ai: enemy
+        surprise: true
+        priority: true
+        goal: {take: directors}
+        count: 2
+        arrive: "docked(directors) > 0 or time >= 290s"
+        at: {jump_point: 4, from: station, spread: 500m}
+        change: {when: "count(senators) + count(directors) + count(captains) == 0", behaviour: heads_home}
+      pirate_tugs:
+        class: grappler
+        behaviour: catcher_tug
+        ai: enemy
+        surprise: true
+        priority: true
+        goal: {take: captains}
+        count: 2
+        arrive: "docked(captains) > 0 or time >= 290s"
+        at: {jump_point: 4, from: station, spread: 500m}
+        change: {when: "count(senators) + count(directors) + count(captains) == 0", behaviour: heads_home}
+      # And at three minutes, somebody else. They hang there for half a minute, a mile off.
+      great_wedge:
+        class: visitor_great_wedge
+        faction: neutral
+        ai: enemy
+        surprise: true
+        arrive: "time >= 180s"
+        at: {distance: 3.9km, from: station, bearing: [75, 14]}
+        turns: {when: "player_damage(triangle) + player_damage(wedge) + player_damage(great_wedge) > 60", faction: visitors}
+        orders:
+          - {do: travel, point: [-1350, 650, -3100], behaviour: visitor_passes}
+          - {when: "time >= 235s", do: travel, point: [-9000, 2600, -8000], behaviour: visitor_strolls}
+          - {when: "time >= 300s", do: escape}
+          # Whoever shoots at them finds out.
+          - {when: "player_damage(triangle) + player_damage(wedge) + player_damage(great_wedge) > 60", behaviour: visitor_pilot}
+      triangle:
+        class: visitor_triangle
+        faction: neutral
+        ai: enemy
+        surprise: true
+        arrive: "time >= 180s"
+        at: {distance: 3.9km, from: station, bearing: [70, 20]}
+        turns: {when: "player_damage(triangle) + player_damage(wedge) + player_damage(great_wedge) > 60", faction: visitors}
+        orders:
+          - {do: travel, point: [-1150, 980, -2700], behaviour: visitor_passes}
+          - {when: "time >= 235s", do: travel, point: [-8600, 2900, -7300], behaviour: visitor_strolls_along}
+          - {when: "time >= 300s", do: escape}
+          # Whoever shoots at them finds out.
+          - {when: "player_damage(triangle) + player_damage(wedge) + player_damage(great_wedge) > 60", behaviour: visitor_pilot}
+      wedge:
+        class: visitor_wedge
+        faction: neutral
+        ai: enemy
+        surprise: true
+        arrive: "time >= 180s"
+        at: {distance: 3.9km, from: station, bearing: [80, 20]}
+        turns: {when: "player_damage(triangle) + player_damage(wedge) + player_damage(great_wedge) > 60", faction: visitors}
+        orders:
+          - {do: travel, point: [-1250, 980, -3600], behaviour: visitor_passes}
+          - {when: "time >= 235s", do: travel, point: [-8800, 2900, -8900], behaviour: visitor_strolls_along}
+          - {when: "time >= 300s", do: escape}
+          # Whoever shoots at them finds out.
+          - {when: "player_damage(triangle) + player_damage(wedge) + player_damage(great_wedge) > 60", behaviour: visitor_pilot}
+    waves:
+      - {role: saucers, when: "active(saucers) <= 1 and arrived(saucers) and count(senators) + count(directors) + count(captains) > 0", after: 35s, times: 3}
+      - {role: catchers, when: "gone(catchers) and count(senators) + count(directors) + count(captains) > 0", after: 25s, times: 2}
+    objectives:
+      # (A shuttle left lying with its engines shot out is fetched in by the station afterwards.)
+      win: >-
+        (count(senators) + count(directors) + count(captains) == 0 or time >= 7min) and alive(station)
+        and escaped(senators) > 0 and escaped(directors) > 0 and escaped(captains) > 0
+      # Without one of the three there is nothing to sign.
+      lose: >-
+        destroyed(station) or count(senators) + escaped(senators) == 0
+        or count(directors) + escaped(directors) == 0 or count(captains) + escaped(captains) == 0
+    # (Somebody adrift and forgotten by friend and enemy does not keep the battle open for good.)
+    timer: {after: 14min, then: draw}
+    secondary:
+      delegates_away: {each: escaped(senators) + escaped(directors) + escaped(captains), of: members(senators) + members(directors) + members(captains), text: "@task.delegates_away", reward: ["money(40000)"]}
+      carrier_down: {when: destroyed(carrier), text: "@task.carrier_down", hidden: true, reward: ["money(300000)", score(flagship_lost)]}
+    outcomes:
+      win: [score(treaty_signed), "money(500000)", "relation(senate, +15)", "relation(raiders, +15)", set_flag(treaty_signed), "message(The Treaty of Concordia is signed: the Senate, the companies and the Black Comet will pay for the war together)", salvage]
+      draw: [salvage]
+      lose: [score(summit_lost), "relation(senate, -10)", salvage]
+    chatter:
+      - {when: "time > 2s", line: "@chat.summit_hello", speaker: senate_patrol}
+      - {when: "time > 11s", line: "@chat.summit_pirates", speaker: raider_pilot}
+      - {when: "time > 20s", line: "@chat.summit_company", speaker: civilian_ship}
+      - {when: arrived(carrier), line: "@chat.summit_fleet"}
+      - {when: arrived(carrier), after: 7s, line: "@chat.summit_regent", speaker: dominion_pilot}
+      - {when: arrived(carrier), after: 15s, line: "@chat.summit_senate", speaker: senate_patrol}
+      - {when: arrived(dreadnought), after: 23s, line: "@chat.summit_dreadnought", speaker: raider_pilot}
+      - {when: "time > 135s", line: "@chat.summit_talks", speaker: senate_patrol}
+      - {when: arrived(great_wedge), after: 2s, line: "@chat.summit_visitors", speaker: guard_pilot}
+      - {when: arrived(great_wedge), after: 12s, line: "@chat.summit_hold_fire"}
+      - {when: arrived(great_wedge), after: 26s, line: "@chat.summit_dominion_sees", speaker: dominion_pilot}
+      - {when: "player_damage(triangle) + player_damage(wedge) + player_damage(great_wedge) > 60", line: "@chat.summit_provoked"}
+      - {when: "time > 242s and not (player_damage(triangle) + player_damage(wedge) + player_damage(great_wedge) > 60)", line: "@chat.summit_visitors_go", speaker: guard_pilot}
+      - {when: "hull(station) < 60%", line: "@chat.summit_station_hurt", speaker: senate_patrol}
+      - {when: "hull(station) < 30%", line: "@chat.summit_station_worse", speaker: senate_patrol}
+      - {when: "time > 278s", line: "@chat.summit_signed", speaker: senate_patrol}
+      - {when: "docked(senators) + docked(directors) + docked(captains) > 0", line: "@chat.summit_leaving", speaker: civilian_ship}
+      - {when: arrived(senate_tugs), after: 5s, line: "@chat.summit_grapplers", speaker: guard_pilot}
+      - {when: "disabled(senators) + disabled(directors) + disabled(captains) > 0", line: "@chat.summit_stopped", speaker: civilian_ship}
+      - {when: "escaped(captains) > 0", line: "@chat.summit_captains_away", speaker: raider_pilot}
+      - {when: "escaped(senators) > 0", line: "@chat.summit_senators_away", speaker: senate_patrol}
+      - {when: "count(senators) + count(directors) + count(captains) == 0 and alive(station)", line: "@chat.summit_over"}
+    debrief: {win: "@debrief.summit.win", draw: "@debrief.summit.draw", lose: "@debrief.summit.lose", killed: "@debrief.summit.killed", retreat: "@debrief.summit.retreat"}
+    # The first that fits.
+    debrief_if:
+      - {result: lose, when: destroyed(station), text: "@debrief.summit.station"}
+
+  # Chapter 17, the last.
   # The finale: break the Regent's fleet at the Eclipse Engine and destroy it.
   eclipse_assault:
     name: "@mission.eclipse_assault.name"

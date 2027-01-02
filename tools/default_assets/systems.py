@@ -238,11 +238,16 @@ def mark(which):
         a = min(a, math.pi / 2 - a)
         return 0.66 <= r <= 0.8 or (0.6 <= r <= 1.0 and r * math.sin(a) < 0.13)
 
-    shape = {"gate": gate, "base": base, "mining": mining, "manufacturing": manufacturing, "research": research, "colony": colony}[which]
+    def senate(x, y):  # a parliament: a dome on columns, and steps
+        dome = math.hypot(x, y + 0.2) < 0.62 and y <= -0.2
+        columns = -0.05 <= y <= 0.6 and abs(x) < 0.8 and (x + 0.8) % 0.4 < 0.2
+        return dome or columns or box(x, y, -0.8, -0.2, 0.8, -0.05) or box(x, y, -0.95, 0.6, 0.95, 0.85)
+
+    shape = {"senate": senate, "gate": gate, "base": base, "mining": mining, "manufacturing": manufacturing, "research": research, "colony": colony}[which]
     return write(f"ui_mark_{which}.png", 32, lambda x, y: ((255, 255, 255), 1.0 if shape(x, y) else 0.0))
 
 
-MARKS = ("gate", "base", "mining", "manufacturing", "research", "colony")
+MARKS = ("gate", "base", "mining", "manufacturing", "research", "colony", "senate")
 
 
 def make(job):

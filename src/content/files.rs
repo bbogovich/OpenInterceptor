@@ -867,6 +867,7 @@ fn mission_fields() -> Vec<Field> {
             f("spread", dist(), "how far apart the members are (default 120m)"),
             f("portal", name(), "it comes out of the hyperspace portal of this role's station, for as long as that is open"),
             f("hangar", name(), "it comes out of the hangar of this role's ship, instead of the rest"),
+            f("docked", name(), "it is moored to this role's ship or station from the start, each member at a free dock point; its behaviour's do: dock state (with that role as its goal) says how long it stays"),
             f(
                 "jump_point",
                 Ty::Text,
@@ -1244,6 +1245,7 @@ fn behaviour() -> Ty {
             Ty::Bool,
             "dock: with nowhere to dock, or when it is done, it keeps still instead of jumping out; stand_off: it stops once it is near enough (no)",
         ),
+        f("ordered", Ty::Bool, "turret: first the enemy its ship has orders to attack, when that is in reach (no)"),
         f("closes", Ty::Bool, "turret: with engines and no goal it makes for its target until its guns reach (no)"),
         f("speed", Ty::Qty(Unit::Fraction), "fraction of top speed"),
         f("missiles", time(), "seconds between missile launches (0 = none)"),

@@ -664,7 +664,103 @@ def bailiff_hull():
     return c
 
 
-TEXTURES += [("senate_turret", senate_turret), ("raider_turret", raider_turret), ("bailiff_hull", bailiff_hull)]
+def corporate_hull():
+    """The directors' shuttle: deep teal over cream with gold lines, and on each side the only crest
+    a board of directors could agree on, a graph that goes up."""
+    c = Canvas(512, 256)
+    teal, cream, gold = (0.04, 0.42, 0.44), (0.96, 0.93, 0.84), (0.95, 0.76, 0.30)
+    two_tone(c, teal, cream, gold, split=0.25, stripe_w=3)
+    for y in (48, 208):  # a second, thinner line above the first
+        c.rect(0, y - 1, 512, y + 1, gold)
+    panel_lines(c, [150, 420], [], (0.02, 0.24, 0.26), (0.55, 0.85, 0.85), 11)
+    for x0, x1 in ((6, 20), (490, 506)):
+        chrome_band(c, x0, x1)
+    # The hull is as far round as it is long, and the picture is twice as wide as it is high: what
+    # is to be round on the ship is drawn twice as wide here.
+    def oval(cx, cy, r, color):
+        c.polygon([(cx + 2 * r * math.cos(k * math.pi / 12), cy + r * math.sin(k * math.pi / 12)) for k in range(24)], color)
+
+    for y, up in ((34, -1), (222, 1)):  # v runs over the top, so "up" differs from side to side
+        for i in range(5):  # picture windows, none of them small
+            x = 150 + i * 38
+            oval(x, y, 7.5, (0.92, 0.94, 0.97))
+            oval(x, y, 5.6, (1.0, 0.92, 0.66))
+        oval(378, y, 11.5, gold)
+        oval(378, y, 10, teal)
+        graph = [(363, -4), (372, 0), (380, -2), (393, 5)]
+        for (xa, ya), (xb, yb) in zip(graph, graph[1:]):
+            for i in range(25):
+                t = i / 24
+                oval(xa + (xb - xa) * t, y + up * (ya + (yb - ya) * t), 1.0, gold)
+    return c
+
+
+def visitor_vast():
+    """The skin of the visitors' great ship: one dark sheet, a shade lighter here and there, and so
+    few seams that one is never sure of having seen any."""
+    c = Canvas(256, 256)
+    n = noise_grid(2401, c.w, c.h, 64, 4, step=2)
+    c.shade(lambda x, y, p: mix((0.115, 0.12, 0.14), (0.19, 0.195, 0.225), n[y][x]))
+    for k in range(256):
+        c.blend(k, k, (0.30, 0.31, 0.36), 0.5)
+        c.blend(k, 255 - k, (0.30, 0.31, 0.36), 0.5)
+    c.rect(0, 128, 256, 129, (0.28, 0.29, 0.33), 0.5)
+    return c
+
+
+def summit_chamber():
+    """The wall of Concordia's council chamber, in the around layout: four tall arched windows with
+    light behind them, between white pilasters on a navy wall. Row 255 is the floor."""
+    c = Canvas(256, 256)
+    navy, white, gold, warm = (0.12, 0.17, 0.42), (0.95, 0.95, 0.97), (0.95, 0.74, 0.25), (1.0, 0.90, 0.58)
+    c.shade(lambda x, y, p: navy)
+    for k in range(4):
+        x = 64 * k
+        c.rect(x, 0, x + 9, 256, white)
+        c.rect(x + 9, 0, x + 11, 256, (0.60, 0.62, 0.70))
+        mid = x + 37
+        c.disc(mid, 82, 19, gold)
+        c.rect(mid - 19, 82, mid + 19, 214, gold)
+        c.disc(mid, 82, 15, warm)
+        c.rect(mid - 15, 82, mid + 15, 210, warm)
+        c.rect(mid - 1, 67, mid + 1, 210, navy)
+        for y in (82, 124, 167):
+            c.rect(mid - 15, y, mid + 15, y + 3, navy)
+    for y0, y1, col in ((0, 20, white), (20, 26, gold), (232, 238, gold), (238, 256, white)):
+        c.rect(0, y0, 256, y1, col)
+    grime(c, 2201, 0.05)
+    return c
+
+
+def summit_petal():
+    """One petal of Concordia, from its root (u = 0) to the landing pad (u = 1): marble flags with a
+    navy carpet up the middle, gold lines that follow the edge, and the Senate's sun."""
+    c = Canvas(512, 256)
+    navy, gold, white = (0.11, 0.16, 0.40), (0.95, 0.74, 0.25), (0.95, 0.95, 0.96)
+    n = noise_grid(2301, c.w, c.h, 40, 4, step=2)
+    c.shade(lambda x, y, p: mix((0.86, 0.87, 0.91), (0.97, 0.97, 0.98), n[y][x]))
+    for x in range(0, 512, 32):  # the joints between the flags
+        c.rect(x, 0, x + 1, 256, (0.66, 0.68, 0.74))
+    for y in range(0, 256, 32):
+        c.rect(0, y, 512, y + 1, (0.66, 0.68, 0.74))
+    half = [(0, 24), (26, 37), (56, 42), (84, 36), (108, 24), (128, 17)]  # the leaf, in metres (models.py)
+    for side in (-1, 1):
+        for (r0, w0), (r1, w1) in zip(half, half[1:]):
+            edge = lambda r, w, inset: (r * 4.0, 128 + side * (w - inset) * 256 / 88)
+            c.polygon([edge(r0, w0, 4.5), edge(r1, w1, 4.5), edge(r1, w1, 7.5), edge(r0, w0, 7.5)], gold)
+    c.rect(0, 108, 512, 148, gold)
+    c.rect(0, 111, 512, 145, navy)
+    for x in range(24, 512, 36):  # lamps along the carpet
+        for y in (101, 155):
+            c.disc(x, y, 3.2, (1.0, 0.92, 0.6))
+    sunburst_seal(c, 226, 128, 44, gold, navy, white)
+    grime(c, 2302, 0.05)
+    return c
+
+
+TEXTURES += [("senate_turret", senate_turret), ("raider_turret", raider_turret), ("bailiff_hull", bailiff_hull),
+             ("corporate_hull", corporate_hull), ("summit_chamber", summit_chamber), ("summit_petal", summit_petal),
+             ("visitor_vast", visitor_vast)]
 
 
 def deco_panel():

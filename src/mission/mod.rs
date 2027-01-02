@@ -360,6 +360,10 @@ impl Context for BattleCx<'_> {
                 };
                 (r.members.len() - r.members.iter().filter(sound).count()) as f32
             })),
+            id::PLAYER_DAMAGE => n(role(args[0]).map_or(0.0, |r| {
+                let by = self.run.player;
+                w.trespasses.iter().filter(|(a, m, _)| *a == by && r.members.contains(m)).map(|(_, _, d)| d).sum()
+            })),
             id::FIRED => b(role(args[0]).is_some_and(|r| superweapon::fired(w, r))),
             id::SALVAGED | id::CARRIED_OFF => {
                 let ours = self.run.hulk_away(w).filter(|_| self.run.is_claimed(args[0] as usize));
@@ -989,6 +993,14 @@ impl MissionRun {
         // Generators: one for each member there is of the role they feed.
         let fed = role.powers.map(|r| self.roles[r].members.clone());
         let n = fed.as_ref().map_or(n, |f| f.len() as u32);
+        // Moored to a ship or a station: with that gone, nobody comes.
+        let quay = match at.docked {
+            Some(r) => match self.roles[r].members.iter().copied().find(|m| w.get(*m).is_some()) {
+                Some(q) => Some(q),
+                None => return Ok(0),
+            },
+            None => None,
+        };
         // Out of a hangar: with no such ship there any more, nobody comes.
         let port = match at.hangar {
             Some(r) => match self.port_of(w, r, at.portal) {
@@ -1109,6 +1121,9 @@ impl MissionRun {
                 goal: None,
             };
             let id = w.spawn_placement(&p, self.player)?;
+            if let Some(quay) = quay {
+                crate::sim::docking::moor(w, id, quay);
+            }
             if let Some(own) = fed.as_ref().map(|f| f[k as usize]) {
                 self.power.push((id, own));
                 if let Some(s) = w.get_mut(id) {

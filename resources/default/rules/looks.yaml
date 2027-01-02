@@ -58,6 +58,12 @@ debris:
     speed: [10, 45]
     spin: [40, 160]
     life: 25s
+  visitor_great_wedge:
+    pieces: [models/visitor_great_wedge_debris1.obj, models/visitor_great_wedge_debris2.obj, models/visitor_great_wedge_debris3.obj, models/visitor_great_wedge_debris4.obj, models/visitor_great_wedge_debris5.obj, models/visitor_great_wedge_debris6.obj]
+    pick: [5, 6]
+    speed: [10, 45]
+    spin: [2, 15]
+    life: 60s
   visitor_sphere:
     pieces: [models/visitor_sphere_debris1.obj, models/visitor_sphere_debris2.obj, models/visitor_sphere_debris3.obj, models/visitor_sphere_debris4.obj]
     pick: [3, 4]
@@ -551,6 +557,26 @@ debris:
     spin: [30, 120]
     life: 15s
     chunks: {models: [models/chunk2.obj, models/chunk3.obj], count: 3, speed: [30, 80]}
+  summit_station:
+    pieces: [models/summit_station_debris1.obj, models/summit_station_debris2.obj, models/summit_station_debris3.obj, models/summit_station_debris4.obj, models/summit_station_debris5.obj, models/summit_station_debris6.obj, models/summit_station_debris7.obj]
+    pick: [6, 7]
+    speed: [10, 45]
+    spin: [2, 15]
+    life: 60s
+    chunks: {models: [models/chunk1.obj, models/chunk2.obj, models/chunk3.obj], count: 20, speed: [20, 90]}
+  senate_frigate:
+    pieces: [models/senate_frigate_debris1.obj, models/senate_frigate_debris2.obj, models/senate_frigate_debris3.obj, models/senate_frigate_debris4.obj, models/senate_frigate_debris5.obj, models/senate_frigate_debris6.obj]
+    pick: [5, 6]
+    speed: [10, 40]
+    spin: [10, 60]
+    life: 25s
+    chunks: {models: [models/chunk1.obj, models/chunk2.obj, models/chunk3.obj], count: 10, speed: [30, 90]}
+  corporate_shuttle:
+    pieces: [models/corporate_shuttle_debris1.obj, models/corporate_shuttle_debris2.obj, models/corporate_shuttle_debris3.obj, models/corporate_shuttle_debris4.obj]
+    pick: [3, 4]
+    speed: [10, 45]
+    spin: [10, 60]
+    life: 25s
   senate_courier:
     pieces: [models/senate_courier_debris1.obj, models/senate_courier_debris2.obj, models/senate_courier_debris3.obj, models/senate_courier_debris4.obj, models/senate_courier_debris5.obj]
     pick: [4, 5]
@@ -1123,6 +1149,37 @@ modelsets:
       - {at: [0, -2.6, -4], size: 5, color: [1.0, 0.22, 0.15], pulse: 3s}
       - {at: [-11, 0, 7.6], size: 5, color: [0.7, 0.5, 1.0]}
       - {at: [11, 0, 7.6], size: 5, color: [0.7, 0.5, 1.0]}
+  # Too large to be lit up like the others: what one sees of it is where the stars are not.
+  visitor_great_wedge:
+    intact: models/visitor_great_wedge.obj
+    damage:
+      - {below: 66%, textures: {visitor_vast: textures/visitor_vast_scorched.png}}
+      - {below: 33%, textures: {visitor_vast: textures/visitor_vast_burnt.png}}
+    debris: visitor_great_wedge
+    destroyed_effect: explosion_plasma
+    lights:
+      - {at: [-11.8, 0, -296.0], size: 14, color: [0.62, 0.68, 0.80]}
+      - {at: [-33.3, 0, -233.8], size: 14, color: [0.62, 0.68, 0.80]}
+      - {at: [-54.9, 0, -171.5], size: 14, color: [0.62, 0.68, 0.80]}
+      - {at: [-76.4, 0, -109.3], size: 14, color: [0.62, 0.68, 0.80]}
+      - {at: [-98.0, 0, -47.0], size: 14, color: [0.62, 0.68, 0.80]}
+      - {at: [-119.6, 0, 15.3], size: 14, color: [0.62, 0.68, 0.80]}
+      - {at: [-141.1, 0, 77.5], size: 14, color: [0.62, 0.68, 0.80]}
+      - {at: [-162.7, 0, 139.8], size: 14, color: [0.62, 0.68, 0.80]}
+      - {at: [-184.2, 0, 202.0], size: 14, color: [0.62, 0.68, 0.80]}
+      - {at: [11.8, 0, -296.0], size: 14, color: [0.62, 0.68, 0.80]}
+      - {at: [33.3, 0, -233.8], size: 14, color: [0.62, 0.68, 0.80]}
+      - {at: [54.9, 0, -171.5], size: 14, color: [0.62, 0.68, 0.80]}
+      - {at: [76.4, 0, -109.3], size: 14, color: [0.62, 0.68, 0.80]}
+      - {at: [98.0, 0, -47.0], size: 14, color: [0.62, 0.68, 0.80]}
+      - {at: [119.6, 0, 15.3], size: 14, color: [0.62, 0.68, 0.80]}
+      - {at: [141.1, 0, 77.5], size: 14, color: [0.62, 0.68, 0.80]}
+      - {at: [162.7, 0, 139.8], size: 14, color: [0.62, 0.68, 0.80]}
+      - {at: [184.2, 0, 202.0], size: 14, color: [0.62, 0.68, 0.80]}
+      - {at: [0, -15.5, -190], size: 34, color: [0.62, 0.68, 0.80]}
+      - {at: [96, -15.5, 170], size: 34, color: [0.62, 0.68, 0.80]}
+      - {at: [-96, -15.5, 170], size: 34, color: [0.62, 0.68, 0.80]}
+      - {at: [0, -37, 120], size: 60, color: [0.85, 0.16, 0.10], pulse: 7s}
   visitor_sphere:
     intact: models/visitor_sphere.obj
     damage:
@@ -1286,6 +1343,27 @@ modelsets:
       destroyed: {textures: {raider_turret: textures/raider_turret_wrecked.png}}
     debris: raider_turret
     destroyed_effect: explosion_small
+  summit_station:
+    intact: models/summit_station.obj
+    damage:
+      - {below: 66%, textures: {summit_chamber: textures/summit_chamber_scorched.png, summit_petal: textures/summit_petal_scorched.png}}
+      - {below: 33%, textures: {summit_chamber: textures/summit_chamber_burnt.png, summit_petal: textures/summit_petal_burnt.png}}
+    debris: summit_station
+    destroyed_effect: explosion_station
+  senate_frigate:
+    intact: models/senate_frigate.obj
+    damage:
+      - {below: 66%, textures: {senate_hull: textures/senate_hull_scorched.png}}
+      - {below: 33%, textures: {senate_hull: textures/senate_hull_burnt.png}}
+    debris: senate_frigate
+    destroyed_effect: explosion_large
+  corporate_shuttle:
+    intact: models/corporate_shuttle.obj
+    damage:
+      - {below: 66%, textures: {corporate_hull: textures/corporate_hull_scorched.png}}
+      - {below: 33%, textures: {corporate_hull: textures/corporate_hull_burnt.png}}
+    debris: corporate_shuttle
+    destroyed_effect: explosion_large
   senate_courier:
     intact: models/senate_courier.obj
     damage:

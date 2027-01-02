@@ -1,6 +1,6 @@
 //! # Relations in play: raids that never stop, help in battle, and invitations
 //!
-//! The runtime of [`crate::content::relations`], the four optional parts of `relations:`.
+//! The runtime of [`crate::content::relations`], the optional parts of `relations:`.
 //!
 //! 1. **`returns`** — the monthly drift of a standing goes to a place of its own
 //!    ([`Campaign::drift_standings`]).
@@ -15,13 +15,17 @@
 //!    site, or one of its freighters. The invitation is part of the campaign's state, so a saved
 //!    game still has it. The player answers it on the screen; what follows is in
 //!    [`Campaign::decline_raid`] and [`Campaign::joint_result`].
+//! 5. **`pacts`** — [`Campaign::pact`] says whether a faction is an ally for good. It is worked out
+//!    from the campaign's flags each time, so it needs no place in a saved game, and a game saved
+//!    before the campaign had pacts has them too.
 
+use super::hulks::Company;
 use super::logistics::{add, Convoy, Facility};
 use super::{Campaign, Delivery, Event, NoticeKind, Product};
 use crate::content::environment::Physics;
 use crate::content::logistics::Role;
 use crate::content::mission::{MissionDef, Reinforcement, StandIn};
-use crate::content::relations::Invite;
+use crate::content::relations::{Invite, Pact, StandsIn};
 use crate::content::rules::Ruleset;
 use crate::content::scenario::AiRole;
 use crate::content::strategy::StrategyDef;
@@ -85,7 +89,7 @@ impl Campaign {
     /// none, unless it goes on raiding whatever its stance (`relations.raiding`): then the better
     /// the standing the fewer. `ambush`: the same question for its ambushes.
     pub fn raid_share(&self, def: &StrategyDef, faction: &str, ambush: bool) -> f32 {
-        if self.veiled(def, faction) {
+        if self.veiled(def, faction) || self.pact(def, faction).is_some() {
             return 0.0;
         }
         let Some(r) = def.story.relations.as_ref().filter(|r| r.dynamic) else { return 1.0 };
@@ -94,6 +98,49 @@ impl Campaign {
             Some(on) => on.share(*standing, r.hostile_until(), ambush),
             None if r.stance(*standing) == "hostile" => 1.0,
             None => 0.0,
+        }
+    }
+
+    /// The pact with `faction`, once it holds.
+    pub fn pact<'a>(&self, def: &'a StrategyDef, faction: &str) -> Option<&'a Pact> {
+        let r = def.story.relations.as_ref().filter(|r| r.dynamic)?;
+        r.ties.pacts.iter().find(|p| p.faction == faction && self.flags.contains(&p.since))
+    }
+
+    /// Who flies in the places of the factions the player has a pact with.
+    pub(super) fn stand_ins(&self, def: &StrategyDef) -> Vec<StandsIn> {
+        let Some(r) = &def.story.relations else { return Vec::new() };
+        let held = r.ties.pacts.iter().filter(|p| self.pact(def, &p.faction).is_some());
+        held.filter_map(|p| p.instead.clone()).collect()
+    }
+
+    /// Keeps the pacts that hold: the standing stays where it was agreed, and whoever of that
+    /// faction is still on the map after the player or somebody else turns back.
+    fn keep_pacts(&mut self, def: &StrategyDef) {
+        let Some(r) = def.story.relations.as_ref().filter(|r| r.dynamic && !r.ties.pacts.is_empty()) else { return };
+        for p in &r.ties.pacts {
+            if self.pact(def, &p.faction).is_none() {
+                continue;
+            }
+            if let Some((_, v)) = self.story.standing.iter_mut().find(|(f, _)| *f == p.faction) {
+                *v = p.standing;
+            }
+            if def.hulks.as_ref().is_some_and(|h| h.rival.as_ref() == Some(&p.faction)) {
+                for h in self.hulks.iter_mut().filter(|h| h.company == Company::Rivals) {
+                    h.company = Company::Friends;
+                }
+            }
+            // (A battle that is being fought is fought to its end.)
+            let gone: Vec<u32> = (self.contacts.iter())
+                .filter(|c| def.raids[c.raid].faction == p.faction && !self.fighting(c.id) && self.hulk(c.id).is_none())
+                .map(|c| c.id)
+                .collect();
+            for id in gone {
+                if let Some(prey) = self.prey_of(id) {
+                    self.let_go(prey);
+                }
+                self.contacts.retain(|c| c.id != id);
+            }
         }
     }
 
@@ -110,6 +157,9 @@ impl Campaign {
     /// changing relations.
     pub fn is_enemy(&self, def: &StrategyDef, faction: &str) -> bool {
         let Some(r) = def.story.relations.as_ref().filter(|r| r.dynamic) else { return true };
+        if self.pact(def, faction).is_some() {
+            return false;
+        }
         let standing = self.story.standing.iter().find(|(f, _)| f == faction);
         standing.is_none_or(|(_, v)| r.stance(*v) == "hostile") || r.ties.raids_on(faction).is_some()
     }
@@ -123,8 +173,10 @@ impl Campaign {
         let firms = &self.logistics.firms.list;
         let corps = def.logistics.as_ref().map_or(&[][..], |l| &l.corporations);
         let gone = |id: &str| corps.iter().zip(firms).any(|(c, f)| f.defected && c.id == id);
+        let pacts: Vec<String> =
+            (r.ties.pacts.iter()).filter(|p| self.flags.contains(&p.since)).map(|p| p.faction.clone()).collect();
         for (faction, v) in &mut self.story.standing {
-            if gone(faction) {
+            if gone(faction) || pacts.contains(faction) {
                 continue;
             }
             let (to, by) = r.ties.returns_to(faction).map_or((0.0, r.drift.max(0.0)), |x| (x.to, x.by));
@@ -181,7 +233,8 @@ impl Campaign {
             ((z ^ (z >> 31)) >> 40) as f32 / (1u64 << 24) as f32
         };
         for a in &r.ties.allies {
-            let drawn = lot() < a.chance;
+            let chance = self.pact(def, &a.faction).and_then(|p| p.help).unwrap_or(a.chance);
+            let drawn = lot() < chance;
             let number = lot();
             let class = rules.ship_id(&a.class).map(|id| rules.ship(id));
             if !drawn
@@ -496,6 +549,11 @@ fn filled(text: &str, names: &[(String, String)]) -> String {
 
 /// One slice of `dt` hours: an invitation lapses, or a new one comes.
 pub(super) fn step(c: &mut Campaign, def: &StrategyDef, dt: f64, events: &mut Vec<Event>) {
+    c.keep_pacts(def);
+    // Allies who keep a pact rob nobody the player is on terms with.
+    if c.story.raids.invitation.as_ref().is_some_and(|i| c.pact(def, &i.by).is_some()) {
+        c.settle_invitation();
+    }
     let Some(r) = def.story.relations.as_ref().filter(|r| r.dynamic && !r.ties.invites.is_empty()) else { return };
     if let Some(i) = &c.story.raids.invitation {
         // Time passed it by (nobody could fly), or somebody else was quicker. Neither is a no.
@@ -512,7 +570,12 @@ pub(super) fn step(c: &mut Campaign, def: &StrategyDef, dt: f64, events: &mut Ve
         let every = i.every as f64;
         let due = (c.hours / every).floor() > ((c.hours - dt) / every).floor();
         let rested = c.story.raids.last.is_none_or(|h| c.hours >= h + i.rest as f64);
-        if !due || !rested || c.story.standing(&i.faction) < i.above || c.veiled(def, &i.faction) {
+        if !due
+            || !rested
+            || c.story.standing(&i.faction) < i.above
+            || c.veiled(def, &i.faction)
+            || c.pact(def, &i.faction).is_some()
+        {
             continue;
         }
         // Only at a moment when it can be taken up: in peace, with somebody to fly, and with

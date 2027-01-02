@@ -424,11 +424,17 @@ behaviours:
       - {from: engage, to: dodge, when: "hit_recently(0.3s) and random(0.3)"}
       - {from: dodge, to: engage, when: "time_in_state > 0.8s"}
       - {from: "*", to: leave, when: "shields < 50%"}
-  # The great wedge keeps off and lets its lances speak.
+  # The wedge keeps off and lets its lances speak.
   visitor_watcher:
     inherit: visitor_pilot
     states:
       engage: {close: tail, keep: 1.2km, range: 1.9km}
+  # The great ship does not chase, dodge or flee. It turns towards whoever has annoyed it.
+  visitor_elder:
+    prefer: {player: 1}
+    states:
+      regard: {do: stand_off, keep: 1.6km, range: 2.8km, speed: 50%}
+    skill: {aim: 0.8, reaction: 1s}
   # Spheres, cubes and capsules never leave a fight.
   visitor_minder:
     inherit: visitor_pilot

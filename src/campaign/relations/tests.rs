@@ -450,3 +450,55 @@ fn the_players_own_faction_has_no_standing_and_loses_the_one_an_old_save_gave_it
     let back = save::read(&save::write(&c, def, "default", &[]), def, &[]).unwrap();
     assert_eq!(back.story.standing, before);
 }
+
+#[test]
+fn with_gateway_gone_the_pirates_are_allies_for_good() {
+    let rules = default_rules();
+    let def = rules.strategy.as_ref().unwrap();
+    let mut c = Campaign::new(def, 0, 11);
+    c.hours = 24.0 * 200.0;
+    set(&mut c, "raiders", -90.0);
+    let raid = def.raids.iter().position(|r| r.faction == "raiders").unwrap();
+    c.launch(def, raid);
+    assert!(c.contacts.iter().any(|k| k.raid == raid) && c.is_enemy(def, "raiders"));
+    // Nothing yet: the flag decides.
+    step(&mut c, def, 1.0, &mut Vec::new());
+    assert!(c.pact(def, "raiders").is_none() && c.stand_ins(def).is_empty());
+    c.flags.push("gateway_fallen".into());
+    step(&mut c, def, 1.0, &mut Vec::new());
+    assert_eq!(c.story.standing("raiders"), 100.0);
+    assert!(!c.contacts.iter().any(|k| k.raid == raid), "whoever was on the way has turned back");
+    assert!(!c.is_enemy(def, "raiders") && c.is_enemy(def, "dominion"));
+    assert_eq!((c.raid_share(def, "raiders", false), c.raid_share(def, "raiders", true)), (0.0, 0.0));
+    c.drift_standings(def);
+    assert_eq!(c.story.standing("raiders"), 100.0, "and they do not forget");
+    // No invitations to rob anybody, however long one waits.
+    let sure = certain(&rules);
+    assert!(!invited(&sure, &mut c));
+}
+
+#[test]
+fn others_take_the_pirates_places_in_missions() {
+    let rules = default_rules();
+    let def = rules.strategy.as_ref().unwrap();
+    let mut c = Campaign::new(def, 0, 11);
+    let classes = |c: &Campaign, id: &str| {
+        let fits = c.fit_context(def, &rules, Some("comet"), Vec::new());
+        let m = rules.missions.iter().find(|m| m.id == id).unwrap().settled(3);
+        let m = crate::content::escalation::escalate(&rules, &m, &fits);
+        // Everybody who flies for the pirates in it.
+        let pirate = |x: &str| rules.ship_id(x).is_some_and(|s| rules.faction(rules.ship(s).faction).id == "raiders");
+        let roles = m
+            .roles
+            .iter()
+            .filter(|r| r.faction.as_deref().map_or_else(|| r.classes.iter().any(|x| pirate(x)), |f| f == "raiders"));
+        roles.map(|r| r.name.clone()).collect::<Vec<_>>()
+    };
+    assert_eq!(classes(&c, "convoy_ambush"), ["hotrods"]);
+    assert!(classes(&c, "station_turned").len() >= 5);
+    let gateway = classes(&c, "battle_of_gateway");
+    c.flags.push("gateway_fallen".into());
+    assert!(classes(&c, "convoy_ambush").is_empty() && classes(&c, "station_turned").is_empty());
+    // Where the mission itself has them as friends they stay.
+    assert!(!gateway.is_empty() && classes(&c, "battle_of_gateway") == gateway);
+}

@@ -61,6 +61,8 @@ scores:
   charts_burnt: 40
   gateway_lost: -150       # nobody could have held it
   ring_destroyed: 400
+  treaty_signed: 350
+  summit_lost: -100
   engine_destroyed: 5000
 
 # What a battle is worth: every line of the debriefing's table, whose sum is the battle's

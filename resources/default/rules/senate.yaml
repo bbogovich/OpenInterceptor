@@ -1,5 +1,14 @@
 # yaml-language-server: $schema=../../../schemas/rules.schema.json
-# The Solar Senate's envoys: a courier with a shuttle in its hangar (missions/envoys.yaml).
+# The Solar Senate's envoys: a courier with a shuttle in its hangar (missions/envoys.yaml); its
+# warships; and Concordia, the station where it holds its conferences.
+
+beams:
+  # The Senate's own ray, for its frigates and for Concordia: about as strong as a Dominion pod's.
+  senate_ray:
+    inherit: heavy_heat_ray
+    name: "@beam.senate_ray.name"
+    damage: 82
+    rate_of_fire: 1
 
 behaviours:
   # To within five kilometres of whoever is to be met, and there it stays.
@@ -17,6 +26,15 @@ behaviours:
   courier_leaves:
     states:
       run: {do: travel, range: 10m, speed: 100%}
+  # The big ships' gunners have their orders: her equal first, and the saucers when she is out of reach.
+  senate_gunner:
+    inherit: naval_gunner
+    states:
+      guns: {ordered: yes}
+  senate_light_gunner:
+    inherit: station_turret
+    states:
+      guns: {ordered: yes}
   # One gunner, who is also the steward.
   courier_gunner:
     states:
@@ -38,9 +56,41 @@ objects:
   # value is the naval turret's, rules/capital.yaml, so that the two ships stay a match.)
   senate_battery:
     inherit: naval_turret
+    behaviour: senate_gunner
     name: "@object.senate_battery.name"
     model_set: senate_turret
     faction: senate
+
+  # The guns of the frigate and of Concordia: a Guard turret with one barrel, because the other spoiled the line.
+  senate_light_battery:
+    inherit: guard_turret
+    behaviour: senate_light_gunner
+    name: "@object.senate_light_battery.name"
+    model_set: senate_turret
+    faction: senate
+    beams: [senate_ray]
+
+  # Concordia, in orbit of the planet Gateway-4: a council chamber in a flower of landing pads. It
+  # is there for the whole campaign and has a mission of its own. Its model names six dock points
+  # (dock1-dock6), one on each pad: whoever docks there sits on top of it, 236 m from the middle.
+  # Built for talking, not for a siege, but the Senate does not count what it spends on itself.
+  summit_station:
+    name: "@object.summit_station.name"
+    description: "@object.summit_station.desc"
+    model_set: summit_station
+    faction: senate
+    point_defence: {range: 1.5km, rate: 4, chance: 40%, energy: 3}
+    hit_points: 38000
+    shields: 9000
+    shield_recharge: 20
+    armor: 4000
+    modules:
+      - {slot: turret1, class: senate_light_battery}
+      - {slot: turret2, class: senate_light_battery}
+      - {slot: turret3, class: senate_light_battery}
+      - {slot: turret4, class: senate_light_battery}
+      - {slot: shield1, class: guard_shield_generator}
+      - {slot: shield2, class: guard_shield_generator}
 
 ships:
   # The Senate's only carrier, and a parliament besides. About as strong as the Guard's: a little
@@ -64,6 +114,36 @@ ships:
       - {slot: gun2, class: senate_battery}
       - {slot: gun3, class: senate_battery}
       - {slot: gun4, class: senate_battery}
+  # The carrier's small sister and a match for the Dominion's frigate: a little less hull and plate,
+  # more screen, and as many guns.
+  senate_frigate:
+    name: "@ship.senate_frigate.name"
+    description: "@ship.senate_frigate.desc"
+    model_set: senate_frigate
+    voice: senate_patrol
+    faction: senate
+    kind: capital
+    mass: 480000
+    playable: false
+    recovery: 4
+    hit_points: 8200
+    shields: 2800
+    shield_recharge: 10
+    armor: 1600
+    max_speed: 90
+    acceleration: 20
+    roll_rate: 15
+    pitch_rate: 8
+    yaw_rate: 8
+    angular_damp: 6
+    lock_speed: 500
+    behaviour: frigate_hunt
+    engine_color: [0.70, 0.85, 1.0]
+    modules:
+      - {slot: gun1, class: senate_light_battery}
+      - {slot: gun2, class: senate_light_battery}
+      - {slot: gun3, class: senate_light_battery}
+      - {slot: gun4, class: senate_light_battery}
   senate_courier:
     name: "@ship.senate_courier.name"
     description: "@ship.senate_courier.desc"
@@ -104,3 +184,12 @@ ships:
     behaviour: envoy_shuttle
     engine_color: [0.70, 0.85, 1.0]
     modules: []
+  # The companies' answer to it: as sturdy, as unarmed, and a good deal shinier.
+  corporate_shuttle:
+    inherit: senate_shuttle
+    name: "@ship.corporate_shuttle.name"
+    description: "@ship.corporate_shuttle.desc"
+    model_set: corporate_shuttle
+    voice: civilian_ship
+    faction: company
+    engine_color: [0.70, 1.0, 0.95]

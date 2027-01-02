@@ -82,6 +82,9 @@ pub struct Arrival {
     pub hangar: Option<usize>,
     /// `hangar` is the station whose hyperspace portal it comes out of (`portal:`).
     pub portal: bool,
+    /// It is moored to this role's ship or station from the start (`docked:`), each member at a dock
+    /// point of its own; then the rest does not matter.
+    pub docked: Option<usize>,
     /// It comes by one of the battle's jump points (`jump_point: random`), where there are any.
     pub jump_point: Option<JumpWay>,
 }
@@ -114,6 +117,7 @@ impl Default for Arrival {
             clear: None,
             hangar: None,
             portal: false,
+            docked: None,
             jump_point: None,
         }
     }
@@ -754,6 +758,10 @@ fn arrival(g: Get, roles: &[String]) -> Result<Arrival, String> {
             _ => None,
         },
         portal: g.str("portal").is_some(),
+        docked: match g.str("docked") {
+            Some(r) => Some(roles.iter().position(|x| x == r).ok_or(format!("at.docked: unknown role '{r}'"))?),
+            None => None,
+        },
         jump_point: match g.str("jump_point") {
             None => None,
             Some("random") => Some(JumpWay::Random),
@@ -1487,6 +1495,7 @@ impl MissionDef {
                     clear: None,
                     hangar: None,
                     portal: false,
+                    docked: None,
                     jump_point: None,
                 },
                 ..RoleDef::empty()
@@ -1545,6 +1554,7 @@ impl MissionDef {
                     clear: None,
                     hangar: None,
                     portal: false,
+                    docked: None,
                     jump_point: None,
                 },
                 ..RoleDef::empty()

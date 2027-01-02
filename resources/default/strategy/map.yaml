@@ -27,7 +27,10 @@ maps:
       port_meridian: {name: Port Meridian, pos: [500, 5500], class: red_dwarf, bodies: [planet 5, planet 5, belt, planet 2, planet 5]}
       orrery: {name: Orrery, pos: [1000, -1050], class: white, habitable: yes, bodies: [planet 5, belt, none, belt]}
       # The way to Earth: its hyperspace gate is in logistics.yaml (`trade: earth: gate`).
-      coppersmith: {name: Gateway Station, pos: [-3450, 3450], class: red_dwarf, bodies: [none, planet 2, none, planet 3, planet 1]}
+      coppersmith: {name: Gateway Station, pos: [-3450, 3450], class: red_dwarf, bodies: [none, planet 2, none, planet 3, planet 1],
+                    # There from the first day to the last, whatever becomes of the gate (chapter 16).
+                    landmarks: [{name: "Concordia, the Senate's station", orbit: 4, icon: senate, color: [0.55, 0.75, 1.0],
+                                 text: "Above the fourth planet hangs Concordia, where the Senate of the Reach meets, dines and adjourns."}]}
       saint_elmo: {name: Saint Elmo, pos: [3400, -1850], class: red_dwarf, bodies: [planet 3, planet 1, planet 4, none, belt]}
       farthing: {name: Farthing, pos: [5150, -600], class: orange, bodies: [planet 4, planet 4, belt]}
       kestrels_rest: {name: "Kestrel's Rest", pos: [1950, 8250], class: red_dwarf, bodies: [planet 4, belt, planet 5, planet 5, planet 5]}

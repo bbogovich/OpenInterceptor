@@ -866,6 +866,11 @@ fn fly(
             let from = *st.anchor.get_or_insert(ship.position);
             let far = p.jump_beyond <= 0.0 || w.jump_bound(me) || ship.position.distance(from) >= p.jump_beyond;
             let mut c = retreat(w, me, p.jump && far);
+            // `speed:` under 100 %: with dignity, that is without the afterburner.
+            if p.speed < 1.0 {
+                c.afterburner = false;
+                c.hold_speed = c.hold_speed.map(|v| v.min(top_speed(w, ship) * p.speed));
+            }
             // `fighting`: it shoots at whoever comes after it all the same.
             let after = targeting::nearest_hostile(w, me).filter(|_| p.fighting);
             if let Some(t) = after {
@@ -1730,6 +1735,15 @@ fn turret_target(
             && in_arc(ship, w.rules.ship(ship.class), dir)
             && sight_clear(w, me, ship, t, to.normalize_or(ship.forward()))
     };
+    // `ordered`: what the big ship it stands on was told to attack, if this gun can reach that.
+    let orders = || {
+        let (hub, _, _) = ship.mount.filter(|_| p.ordered)?;
+        let Pilot::Ai(captain) = &w.get(hub)?.pilot else { return None };
+        super::tactics::objective(w, hub, &captain.goal?).filter(|t| open(*t))
+    };
+    if let Some(t) = orders() {
+        return Some(t);
+    }
     current.filter(|t| open(*t)).or_else(|| targeting::preferred_among(w, me, prefer, open).map(|(t, _)| t)).or(current)
 }
 

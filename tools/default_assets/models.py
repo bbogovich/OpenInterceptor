@@ -26,7 +26,7 @@ import os
 import random
 import zlib
 
-from common import (Model, Part, Face, lathe, torus, sphere, cylinder_between, prism, box, oriented_box, frame, icosphere, frame_from_z,
+from common import (Model, Part, Face, lathe, torus, sphere, cylinder_between, prism, box, oriented_box, frame, icosphere, frame_from_z, triangulate,
                     Z_TO_Y, IDENTITY, rot_x, rot_y, rot_z, scale_m, mat_apply, add, sub, mul, dot, cross, norm, length,
                     validate_model, write_model, make_debris, signed_volume, PACK)
 
@@ -2906,6 +2906,263 @@ def pirate_frigate():
     return m
 
 
+# The board of directors': the Senate's shuttle as a company would order it.
+CORPORATE = {
+    "hull": ((1, 1, 1), "corporate_hull.png"),
+    "teal": ((0.05, 0.50, 0.50), None),
+    "cream": ((0.96, 0.93, 0.84), None),
+    "chrome": ((0.90, 0.92, 0.96), None),
+    "gold": ((0.95, 0.74, 0.25), None),
+    "glass": ((0.60, 0.90, 1.0), None),
+    "dark": ((0.10, 0.10, 0.12), None),
+    "red": ((1.0, 0.16, 0.10), None),
+    "exhaust": ((0.70, 1.0, 0.95), None),
+}
+
+
+def corporate_shuttle():
+    """The board of directors' shuttle, ~22 m: the same boat as the others under a great deal of
+    chrome. It has a grille, a figure on the bonnet, speed lines along the sides and the tail fins
+    of an expensive motor car, each with its two red lamps."""
+    m = shuttle("corporate_shuttle", CORPORATE, "teal", "chrome", "chrome", "dark", "glass")
+    for s in (-1, 1):
+        for k in range(3):  # speed lines, each shorter than the one above it
+            y = 0.55 - 0.55 * k
+            m.add(box("speed_line", s * 3.36 - 0.14, s * 3.36 + 0.14, y - 0.1, y + 0.1, -3.9 + k * 0.5, 4.8 - k * 1.5, "chrome"))
+        # The motor-car fins on the engine drums, and the lamps that are their whole point.
+        x = s * 4.1
+        m.add(prism("tail_fin", [(0.9, 1.5), (0.9, 7.2), (1.5, 9.2), (2.9, 9.9), (2.5, 7.4)], [0.5, 0.5, 0.5, 0.16, 0.16], "teal",
+                    (x, 0, 0), (0, 1, 0), (0, 0, 1), side_mat="chrome"))
+        for y in (1.15, 1.75):
+            m.add(lathe("tail_lamp", [(8.3, 0.22, "chrome"), (9.3, 0.26, "red"), (9.9, 0.0, "red")], "chrome", 8)
+                  .transformed(IDENTITY, (x, y, 0)))
+        m.add(torus("drum_ring", 1.3, 0.13, "gold", 16, 5).transformed(IDENTITY, (x, -0.2, 2.2)))
+    for k in range(5):  # the grille
+        m.add(box("grille", -1.5, 1.5, -1.66 + k * 0.17, -1.58 + k * 0.17, -8.1, -6.2, "chrome"))
+    # The figure on the bonnet: somebody with wings, leaning into a wind that is not there.
+    m.add(cylinder_between("figure", (0, 1.0, -7.9), (0, 2.1, -8.7), 0.17, "gold", 6, radius_b=0.07))
+    m.add(prism("wings", [(0.0, -8.3), (0.75, -7.4), (0.0, -7.8), (-0.75, -7.4)], 0.1, "gold", (0, 1.65, 0), (1, 0, 0), (0, 0, 1)))
+    return m
+
+
+def senate_frigate():
+    """Solar Senate frigate, ~125 m: the carrier's small sister. The same white needle with a gold
+    spear, a navy hall with lit windows under the keel, gun decks like short wings, and instead of
+    a temple only the round summer-house out of its garden, with the bridge in it."""
+    m = Model("senate_frigate", dict(SENATE, chrome=(CHROME, None), lights=((1.0, 0.92, 0.55), None), **SLOT), CAPITAL)
+    prof = [(-66, 0.0, "gold"), (-58, 0.7, "gold"), (-54, 1.2, "gold")] + ogive(-54, -32, 8.6, 6, "white")[1:] + [
+        (-31.6, 9.4, "gold"), (-29.2, 9.4, "gold"), (-28.8, 8.8, "hull"), (-6, 9.8, "hull"), (22, 9.8, "hull"), (22.4, 10.7, "gold"),
+        (25, 10.7, "gold"), (25.4, 9.6, "navy"), (40, 7.0, "navy"), (47, 5.2, "gold"), (49, 5.0, "gold")]
+    m.add(lathe("body", prof, "hull", 24, uv=(0, 1, 0, 1)))
+    # The gun decks, with a gold edge and a navy carpet a little proud of them.
+    for s in (-1, 1):
+        edge = [(s * 6, -22), (s * 13, -18), (s * 23, -1), (s * 23, 17), (s * 6, 21)]
+        m.add(prism("deck", edge, 2.0, "white", (0, -4.0, 0), (1, 0, 0), (0, 0, 1), side_mat="gold"))
+        carpet = [(s * 9, -15), (s * 12.5, -14), (s * 20, 0), (s * 20, 14), (s * 9, 16)]
+        m.add(prism("carpet", carpet, 2.5, "navy", (0, -4.0, 0), (1, 0, 0), (0, 0, 1)))
+        for z in (1, 7, 13):
+            m.add(box("deck_light", s * 18.2 - 0.35, s * 18.2 + 0.35, -2.8, -2.5, z - 1.5, z + 1.5, "lights"))
+    # The hall under the keel, between two rows of pilasters on a gold plinth.
+    m.add(box("hall", -4.6, 4.6, -15.4, -7.5, -24, 24, "navy"))
+    m.add(box("windows", -4.85, 4.85, -12.2, -10.4, -22, 22, "lights"))
+    m.add(box("plinth", -6.4, 6.4, -16.8, -15.2, -27, 27, "gold"))
+    for s in (-1, 1):
+        for k in range(7):
+            z = -23 + k * 7.67
+            m.add(cylinder_between("column", (s * 5.5, -15.4, z), (s * 5.5, -6.5, z), 0.62, "white", 6, radius_b=0.5))
+    # The summer-house: three steps, twelve columns round a glass bridge, and the gold dome.
+    steps = [(6.0, 11.6, "white"), (9.6, 11.6, "white"), (9.6, 10.6, "white"), (10.8, 10.6, "white"), (10.8, 9.6, "gold"), (12.0, 9.6, "gold")]
+    m.add(upright(lathe("steps", steps, "white", 24), z=-3.0))
+    m.add(upright(lathe("bridge", [(11.8, 5.6, "navy"), (14.0, 5.6, "glass"), (18.0, 5.6, "navy"), (20.4, 5.6, "navy")], "navy", 16), z=-3.0))
+    for k in range(12):
+        d = horizontal(30 * k)
+        m.add(cylinder_between("column", (8.2 * d[0], 11.8, -3 + 8.2 * d[2]), (8.2 * d[0], 20.3, -3 + 8.2 * d[2]), 0.72, "white", 6, radius_b=0.58))
+    roof = [(20.0, 9.4, "gold"), (21.0, 9.8, "gold"), (22.0, 9.8, "gold"), (22.2, 8.4, "white"), (23.6, 8.4, "white")]
+    for i in range(7):
+        a = i / 6 * math.pi / 2
+        roof.append((23.6 + 7.6 * math.sin(a), 1.3 + 6.8 * math.cos(a), "gold"))
+    roof += [(33.0, 1.3, "lights"), (34.6, 1.2, "navy"), (35.8, 0.6, "gold"), (42.0, 0.0, "gold")]
+    m.add(upright(lathe("dome", roof, "gold", 20), z=-3.0))
+    for a in (0, 130, 230):
+        m.add(fin(f"fin{a}", a, [(8.5, 24), (5.0, 46), (23, 60), (25, 58), (25, 52)], "navy", 1.5, 0.6))
+    for s in (-1, 1):
+        x = s * 20
+        drum = ogive(14, 21, 3.6, 5, "gold") + [(21.4, 3.7, "white"), (39, 3.7, "gold"), (41, 4.0, "gold"), (43.5, 3.0, "gold")]
+        m.add(lathe("nacelle", drum, "white", 14).transformed(IDENTITY, (x, -4, 0)))
+        m.add(bell("engine", 43, 7, 2.1, 3.5, 12, "gold", "dark", "exhaust").transformed(IDENTITY, (x, -4, 0)))
+        m.add(cylinder_between("spar", (s * 5, -2, 35), (s * 18, -4, 35), 1.1, "gold", 8))
+    m.add(bell("engine", 48, 11, 3.2, 5.6, 16, "gold", "dark", "exhaust"))
+    for k, (at, normal) in enumerate([((0, 9.0, -24), (0, 1, 0)), ((0, -16.8, 4), (0, -1, 0)), ((23, -4, 8), (1, 0, 0)),
+                                      ((-23, -4, 8), (-1, 0, 0))], start=1):
+        m.add(slot(f"slot_gun{k}", at, normal, 2.0))
+    return m
+
+
+def summit_station():
+    """Concordia, the Senate's conference station, ~530 m across: a flower of white marble. A
+    council chamber under a gold dome stands in a ring of twenty-four columns; six petals rise
+    from under it with a landing pad at the tip of each, and six navy sepals droop between them
+    with the guns. Nothing in it is hollow and no two arms are joined at their ends, so there is
+    nowhere for a craft to fly in and not find the way out.
+
+    The pads are the dock points: whoever docks sits on its belly on one, 236 m out, with nothing
+    above it or beyond it."""
+    m = Model("summit_station", dict(SENATE, petal=((1, 1, 1), "summit_petal.png"), wall=((1, 1, 1), "summit_chamber.png"),
+                                     chrome=(CHROME, None), lights=((1.0, 0.92, 0.55), None), **SLOT), CAPITAL + 2000)
+    # The calyx: a gold point below, a white bowl, a lit promenade, and the steps of the chamber.
+    bowl = [(-205, 0.0, "gold"), (-134, 7.0, "gold"), (-130, 13, "navy"), (-118, 16, "white"),
+            (-92, 25, "white"), (-66, 42, "white"), (-46, 66, "white"), (-34, 88, "gold"), (-29, 92, "navy"), (-27, 92, "lights"),
+            (-20, 95, "navy"), (-17, 98, "white"), (-8, 116, "gold"), (-3, 119, "gold"), (1, 119, "white"), (1, 112, "white"),
+            (7, 112, "white"), (7, 103, "white"), (13, 103, "white")]
+    m.add(upright(lathe("calyx", bowl, "white", 32)))
+    for k in range(6):
+        a = 60 * k + 30
+        m.add(fin(f"rib{a}", a, [(14, -126), (26, -94), (44, -68), (68, -48), (74, -48), (60, -72), (36, -108), (18, -132)], "gold", 3.0, 3.0, axis="y"))
+
+    # The chamber and its columns.
+    m.add(upright(lathe("chamber", [(12.5, 84), (55, 84)], "wall", 32, uv=(0, 1, 0, 1), uv_mode="around", u_repeat=6)))
+    for k in range(24):
+        d = mul(horizontal(15 * k + 7.5), 95)
+        m.add(cylinder_between("column", add(d, (0, 12.5, 0)), add(d, (0, 54.5, 0)), 3.4, "white", 8, radius_b=2.7))
+    top = [(54, 101, "gold"), (56, 102, "white"), (63, 102, "gold"), (65, 105, "gold"), (67.5, 105, "gold"), (68, 90, "white"),
+           (72, 82, "navy"), (74, 81, "glass"), (82, 81, "navy"), (84, 81, "gold"), (86, 84, "gold"), (88, 84, "gold")]
+    for i in range(8):  # the dome leaves an eye in the middle, for the lantern
+        a = math.radians(i * 81 / 7)
+        top.append((88 + 62 * math.sin(a), 80 * math.cos(a), "gold"))
+    top += [(150.5, 13, "white"), (153, 13, "lights"), (164, 12, "white"), (166, 14, "gold"), (168, 14, "gold"), (174, 9, "gold"),
+            (215, 0.0, "gold")]
+    m.add(upright(lathe("dome", top, "gold", 32)))
+    for k in range(12):  # white ribs up the dome
+        arc = [(80 * math.cos(t) + e, 88 + 62 * math.sin(t) + e * 0.8) for e, ts in ((1.6, range(0, 7)), (-3.0, range(6, -1, -1)))
+               for t in (math.radians(j * 40 / 3) for j in ts)]
+        m.add(fin("dome_rib", 30 * k, arc, "white", 2.2, 2.2, axis="y"))
+    # The front door, over the petal at the nose: a flight of steps, six columns and a gable.
+    m.add(box("porch", -36, 36, 2, 12.9, -136, -92, "white"))
+    m.add(box("porch_step", -39, 39, 1, 8.5, -141, -92, "white"))
+    for x in (-30, -18, -6, 6, 18, 30):
+        m.add(cylinder_between("column", (x, 12.7, -130), (x, 54.5, -130), 3.2, "white", 8, radius_b=2.5))
+    m.add(box("porch_beam", -37, 37, 54, 62, -137, -88, "gold"))
+    m.add(prism("gable", [(-40, 61.5), (40, 61.5), (0, 80)], 66, "white", (0, 0, -106), (1, 0, 0), (0, 1, 0)))
+    m.add(prism("gable_edge", [(-41.5, 61.7), (-37, 61.7), (0, 78.4), (37, 61.7), (41.5, 61.7), (0, 81.6)], 3.0, "gold",
+                (0, 0, -139.5), (1, 0, 0), (0, 1, 0)))
+    m.add(prism("sun", [((7.0 if k % 2 == 0 else 3.6) * math.sin(k * math.pi / 8),
+                         (7.0 if k % 2 == 0 else 3.6) * math.cos(k * math.pi / 8)) for k in range(16)],
+                2.4, "gold", (0, 69, -139.4), (1, 0, 0), (0, 1, 0)))
+
+    # The petals. Each is a flat leaf laid along a line that climbs 8 degrees; its pad is level.
+    leaf = [(0, 24), (26, 37), (56, 42), (84, 36), (108, 24), (128, 17)]
+    outline = leaf + [(r, -w) for r, w in reversed(leaf)]
+    climb = math.radians(8)
+    for k in range(6):
+        d = horizontal(60 * k)
+        side = (-d[2], 0.0, d[0])
+        along = add(mul(d, math.cos(climb)), (0, math.sin(climb), 0))
+        root = add(mul(d, 95), (0, -2, 0))
+        m.add(prism("petal", outline, 5.0, "petal", root, along, side, uv=(1 / 128, 1 / 88, 0, 0.5), side_mat="gold"))
+        x, _, z = mul(d, DOCK_AT)
+        pad = [(4, 6, "white"), (14, 27, "gold"), (19, 28, "navy"), (19, 21, "white"), (19.3, 20.5, "white"), (19.3, 17.5, "navy")]
+        m.add(upright(lathe("pad", pad, "navy", 18), x=x, z=z))
+        for j in range(6):  # landing lamps round the edge
+            e = mul(horizontal(60 * j), 24.0)
+            m.add(upright(lathe("pad_lamp", [(18.5, 1.6, "lights"), (20.6, 0.0, "lights")], "lights", 4), x=x + e[0], z=z + e[2]))
+        m.add(cylinder_between("stem", add(mul(d, 64), (0, -40, 0)), add(mul(d, 228), (0, 8, 0)), 4.5, "gold", 8, radius_b=3.0))
+        m.add(slot(f"slot_dock{k + 1}", add(mul(d, DOCK_AT), (0, 19.5, 0)), (0, 1, 0), 3.0))
+
+    # The sepals: navy, hanging a little, each with a round gun house at its tip.
+    leaf = [(0, 15), (28, 19), (56, 14), (84, 6)]
+    outline = leaf + [(r, -w) for r, w in reversed(leaf)]
+    droop = math.radians(-14)
+    for k in range(6):
+        d = horizontal(60 * k + 30)
+        along = add(mul(d, math.cos(droop)), (0, math.sin(droop), 0))
+        m.add(prism("sepal", outline, 6.0, "navy", add(mul(d, 95), (0, -9, 0)), along, (-d[2], 0.0, d[0]), side_mat="gold"))
+        x, _, z = mul(d, 178)
+        house = [(-41, 9, "gold"), (-38, 11.5, "white"), (-34, 11.5, "lights"), (-31, 11.5, "white"), (-23, 11.5, "gold"), (-20, 9, "gold")]
+        m.add(upright(lathe("gun_house", house, "white", 12), x=x, z=z))
+        up = k % 2 == 0
+        at = (x, -20 if up else -41, z)
+        normal = (0, 1 if up else -1, 0)
+        # Guns at 30, 90, 210 and 270 degrees, by turns above and below; shields at the other two.
+        name = {0: "turret1", 1: "turret2", 3: "turret3", 4: "turret4", 2: "shield1", 5: "shield2"}[k]
+        m.add(slot(f"slot_{name}", at, normal, 3.0))
+    return m
+
+
+DOCK_AT = 236.0  # how far out the middle of each of Concordia's landing pads lies
+
+
+def visitor_great_wedge():
+    """~620 m long: a dark arrowhead with a ridge along its back and nothing else on it. One thin
+    seam runs round its edge, with faint lamps in it, and there are three dull ones and a red one
+    underneath, which is all that anybody who was under it remembers."""
+    m = Model("visitor_great_wedge", dict(VISITOR, hull=((1, 1, 1), "visitor_vast.png"), dim=((0.62, 0.66, 0.74), None), ember=((0.72, 0.17, 0.14), None)), CAPITAL)
+    half = [(0.0, -330.0), (196.0, 236.0), (186.0, 262.0), (70.0, 222.0)]
+    edge = half + [(0.0, 206.0)] + [(-x, z) for x, z in reversed(half[1:])]
+    # The seam: a band a little way in from the hull's edge, so that it lies in a groove.
+    m.add(prism("seam", [(x * 0.975, 8 + (z - 8) * 0.975) for x, z in edge], 9.0, "rim", (0, 0, 0), (1, 0, 0), (0, 0, 1)))
+
+    def shell(up, rise, crown):
+        """Half the hull: a roof over the outline at height 3, climbing to a flat-topped ridge
+        (`crown`: (x, z, share of the full rise) points, as many as the outline has)."""
+        low = [(x, up * 3.0, z) for x, z in edge]
+        high = [(x, up * (3.0 + rise * h), z) for x, z, h in crown]
+        uv = lambda p: (p[0] / 170.0, p[2] / 170.0)
+        faces = []
+        n = len(low)
+        for i in range(n):
+            j = (i + 1) % n
+            # Triangles, because these quads are not flat.
+            for tri in ((low[i], low[j], high[j]), (low[i], high[j], high[i])):
+                faces.append(Face("hull", tri, [uv(p) for p in tri]))
+        for poly, sign in ((low, 1), (high, -1)):
+            for a, b, c in triangulate([(p[0], p[2]) for p in (low if sign == 1 else high)]):
+                tri = (poly[a], poly[b], poly[c])
+                # The caps are wound by hand: the lid looks out, the bottom looks in to the seam.
+                faces.append(Face("hull" if sign == -1 else "rim", tri, [uv(p) for p in tri]))
+        return orient(Part("shell", faces))
+
+    crown = [(0.0, -250.0, 0.16), (34.0, 110.0, 1.0), (40.0, 168.0, 0.9), (20.0, 186.0, 0.8)]
+    crown = crown + [(0.0, 180.0, 0.82)] + [(-x, z, h) for x, z, h in reversed(crown[1:])]
+    m.add(shell(1, 56.0, crown))
+    m.add(shell(-1, 30.0, crown))
+    # Faint lamps in the seam, along both edges and across the stern.
+    for s in (-1, 1):
+        for k in range(9):
+            t = 0.06 + 0.11 * k
+            m.add(sphere("light", 2.4, "dim", 8, 5).transformed(IDENTITY, (s * 196 * t, 0, -330 + 566 * t)))
+        for k in range(3):
+            t = 0.2 + 0.3 * k
+            m.add(sphere("light", 2.4, "violet", 8, 5).transformed(IDENTITY, (s * (186 - 116 * t), 0, 262 - 40 * t)))
+    for at, r, mat in (((0, -12.5, -190), 9.0, "dim"), ((96, -12.5, 170), 9.0, "dim"), ((-96, -12.5, 170), 9.0, "dim"), ((0, -33.0, 120), 13.0, "ember")):
+        m.add(sphere("lamp", r, mat, 20, 8).transformed(scale_m(1, 0.3, 1), at))
+    return m
+
+
+def orient(part):
+    """Turns every face of a closed solid of triangles the right way: outward. Two triangles that
+    share an edge must run along it in opposite directions, so one face settles its neighbours',
+    and the sign of the volume settles the first one's."""
+    near = lambda p: tuple(round(v, 4) for v in p)
+    faces, todo, done = list(part.faces), [0], {0}
+    while todo:
+        i = todo.pop()
+        mine = [near(p) for p in faces[i].pts]
+        edges = {(mine[k], mine[(k + 1) % 3]) for k in range(3)}
+        for j, f in enumerate(faces):
+            if j in done:
+                continue
+            pts = [near(p) for p in f.pts]
+            theirs = {(pts[k], pts[(k + 1) % 3]) for k in range(3)}
+            if edges & theirs:
+                faces[j] = f.reversed()
+            elif not any((b, a) in theirs for a, b in edges):
+                continue
+            done.add(j)
+            todo.append(j)
+    out = Part(part.name, faces)
+    return out if signed_volume(out) > 0 else Part(part.name, [f.reversed() for f in faces])
+
+
 SHIPS = [
     (comet, 4), (meteor, 4), (thunderbolt, 4), (victory, 5),
     (scout_saucer, 4), (raider_saucer, 4), (dreadnought, 5), (robot_sentinel, 3), (grappler, 4), (cargo_orb, 4),
@@ -2959,6 +3216,8 @@ SHIPS = [
     (guard_escape_pod, 2), (dominion_escape_pod, 2), (raider_escape_pod, 2),
     # The Senate's carrier and the pirates' frigate, and the turrets in their colours.
     (senate_carrier, 6), (pirate_frigate, 6), (senate_turret, 3), (raider_turret, 3),
+    # The Summit: the conference station, its guests, and somebody who only came to watch.
+    (summit_station, 7), (senate_frigate, 6), (corporate_shuttle, 4), (visitor_great_wedge, 6),
 ]
 
 

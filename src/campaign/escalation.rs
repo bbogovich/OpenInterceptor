@@ -92,6 +92,7 @@ impl Campaign {
             stances,
             lot: 0,
             gone,
+            stand_ins: self.stand_ins(def),
         }
     }
 

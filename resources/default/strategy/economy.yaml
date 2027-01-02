@@ -11,6 +11,8 @@ economy:
 incomes:
   # (A Guard that flies with pirates is not what the Senate pays for: `joint_raids` in story.yaml.)
   senate_stipend: {name: Senate stipend, every: 30d, amount: 400000 + 60000 * systems_held + 40000 * colonies - 30000 * prisoners_held - 20000 * prisoners_lost + month_score * 200 + relation(senate) * 3000 - 100000 * joint_raids}
+  # What the Senate, the companies and the Black Comet pay into one chest once they have signed (chapter 16).
+  treaty_levy: {name: Concordia levy, every: 30d, amount: 150000, when: flag(treaty_signed)}
   cosmium_sales: {name: Cosmium sales, every: 7d, amount: 12000 * module_count(cosmium_refinery)}
 
 # Frontier colonies the Guard protects: each pays monthly from its platforms (exchange rate x

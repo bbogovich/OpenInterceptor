@@ -8,6 +8,9 @@ environments:
   orbit:
     # High orbit over a blue world: open-space physics, a planet in the sky.
     backdrop: {planet: {color: [0.30, 0.52, 0.95], size: 48, direction: [0.25, -0.55, -1]}}
+  gateway_orbit:
+    # High over Gateway-4, a rust-brown world of a red star (strategy/map.yaml, coppersmith).
+    backdrop: {planet: {color: [0.72, 0.42, 0.28], size: 62, direction: [-0.35, -0.6, -1]}}
   pocket:
     # A small, enclosed arena (a nebula pocket): tight, close-quarters fights.
     arena: 12km

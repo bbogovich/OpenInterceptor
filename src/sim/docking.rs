@@ -144,6 +144,32 @@ fn catch(w: &mut World, small: ShipId, big: ShipId) {
     }
 }
 
+/// Moors `small` to a free dock point of `big` at once, as if it had docked a moment ago. Its pilot
+/// counts the seconds from here on, in the `do: dock` state of its behaviour.
+pub fn moor(w: &mut World, small: ShipId, big: ShipId) {
+    // First beside the berth, so that the nearest pair of points is the right one.
+    let Some((at, out)) = berth(w, small, big) else { return };
+    let Some(reach) = w.get(small).map(|s| w.shapes[s.class.0 as usize].radius) else { return };
+    if let Some(s) = w.get_mut(small) {
+        s.position = at + out * reach;
+        s.velocity = Vec3::ZERO;
+    }
+    if w.rules.flight.docking.is_none() {
+        return;
+    }
+    catch(w, small, big);
+    let holder = w.get(big).map(|b| (b.position, b.rotation, b.velocity));
+    let (Some(s), Some((place, turn, velocity))) = (w.get_mut(small), holder) else { return };
+    if let Some(h) = s.hold.as_mut() {
+        h.settled = 1.0;
+        h.from = (h.at, h.turn);
+        (s.position, s.rotation, s.velocity) = (place + turn * h.at, (turn * h.turn).normalize(), velocity);
+    }
+    if let Pilot::Ai(a) = &mut s.pilot {
+        (a.docking, a.alongside) = (Some(big), TICK);
+    }
+}
+
 /// Lets go of `small`, pushing it away from its holder.
 fn release(w: &mut World, small: ShipId) {
     let Some((hold, at)) = w.get(small).and_then(|s| Some((s.hold?, s.position))) else { return };

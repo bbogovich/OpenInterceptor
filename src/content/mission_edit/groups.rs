@@ -613,9 +613,10 @@ pub fn check_name(mission: &Node, old: Option<&str>, name: &str, levels: &[Strin
 }
 
 /// Keys whose values are names of groups.
-const NAME_KEYS: [&str; 24] = [
-    "part_of", "of", "from", "portal", "hangar", "home", "powers", "escort", "attack", "guard", "take", "to", "role",
-    "cargo", "guards", "aboard", "shuttles", "ships", "boarders", "rescue", "avengers", "about", "around", "target",
+const NAME_KEYS: [&str; 25] = [
+    "part_of", "of", "from", "portal", "docked", "hangar", "home", "powers", "escort", "attack", "guard", "take", "to",
+    "role", "cargo", "guards", "aboard", "shuttles", "ships", "boarders", "rescue", "avengers", "about", "around",
+    "target",
 ];
 /// Keys whose values are conditions.
 const CONDITION_KEYS: [&str; 18] = [

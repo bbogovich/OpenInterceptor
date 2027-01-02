@@ -1,0 +1,26 @@
+# yaml-language-server: $schema=../../../schemas/rules.schema.json
+# How the guests of the summit fly (missions/chapters.yaml, the_summit). The station, the Senate's
+# frigates and the companies' shuttle are in senate.yaml, the visitors' ships in ships.yaml.
+
+behaviours:
+  # Moored when the battle begins (`at: {docked: ...}`): five minutes of talk, then to the nearest
+  # jump point, and not too fast, for there are glasses on the table.
+  delegate:
+    start: talks
+    states:
+      talks: {do: dock, duration: 5min, waits: yes}
+      home: {do: retreat, jump: true, speed: 30%}
+    transitions:
+      - {from: talks, to: home, when: docked}
+
+  # Visitors who have only come to look: slowly past, and slower away.
+  visitor_passes:
+    states:
+      pass: {do: path, speed: 60%}
+  visitor_strolls:
+    states:
+      away: {do: path, speed: 40%}
+  # The small craft could be gone in a moment. They keep to the pace of the great one.
+  visitor_strolls_along:
+    states:
+      away: {do: path, speed: 17%}

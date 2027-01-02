@@ -431,17 +431,17 @@ fn senate_and_pirates_attack_the_big_ships() {
     assert!(hits[1] * 20 < hits[0], "{hits:?}");
 }
 
-/// The story puts the battle between the test beam and the finale, once: losing it, as one must,
+/// The story puts the battle between the test beam and the summit, once: losing it, as one must,
 /// does not bring it round again, and the next chapter does not come before it.
 #[test]
-fn the_story_offers_it_once_between_the_beam_and_the_finale() {
+fn the_story_offers_it_once_between_the_beam_and_the_summit() {
     use crate::campaign::{Campaign, Event};
     let c = content("cadet");
     let def = c.rules.strategy.as_ref().expect("the default campaign");
     let event = |id: &str| def.story.event(id).unwrap();
     let steps = &def.story.arcs[0].steps;
     let place = |id: &str| steps.iter().position(|&e| e == event(id)).unwrap();
-    assert_eq!((place("ch11") + 1, place("gateway") + 1), (place("gateway"), place("ch12")));
+    assert_eq!((place("ch11") + 1, place("gateway") + 1), (place("gateway"), place("summit")));
     let mut game = Campaign::new(def, 0, 5);
     // Everything up to the test beam has been told, and all the finale asks for but its place.
     for &e in &steps[..place("gateway")] {
@@ -460,7 +460,7 @@ fn the_story_offers_it_once_between_the_beam_and_the_finale() {
     };
     assert_eq!(offered(&mut game, 2), 0, "some days pass first");
     assert_eq!(offered(&mut game, 12), 1);
-    assert_eq!(game.story.arc_step[0], place("ch12"), "the finale is next");
+    assert_eq!(game.story.arc_step[0], place("summit"), "the summit is next");
     assert!(game.earth_open(def), "the station stands until the battle has been fought");
     let title = def.story.events[event("gateway")].card_title().unwrap();
     game.chapter_flown(def, title, BATTLE, "no craft");

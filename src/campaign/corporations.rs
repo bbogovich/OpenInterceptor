@@ -1097,6 +1097,10 @@ fn hire_pirates(c: &mut Campaign, def: &StrategyDef, l: &LogisticsDef, k: usize,
     let Some(p) = &l.trade.pirates else { return };
     let raid = |id: &str| def.raids.iter().position(|r| r.id == id);
     let Some(band) = raid(&p.raid) else { return };
+    // (Pirates with a pact are not for hire.)
+    if c.pact(def, &def.raids[band].faction).is_some() {
+        return;
+    }
     if c.logistics.firms.list[k].money < p.fee as f64 * 2.0 {
         return;
     }

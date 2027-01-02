@@ -740,6 +740,14 @@ def cue_arrival_pirate():
     return once(2.1, notes, tail=0.25)
 
 
+def cue_arrival_neutral():
+    """Something that takes no side and no notice: two theremins a tritone apart, over nothing."""
+    notes = [(0.0, 2.9, midi(k), "swell", 0.16) for k in (38, 44, 50)]
+    notes += [(t, 0.6, midi(33), "drum", 0.22) for t in (0.0, 1.1, 2.2)]
+    line = [(0.0, 0.9, 74), (0.9, 0.7, 80), (1.6, 0.9, 79)]
+    return once(3.0, notes, line, 0.5, 0.35)
+
+
 def cue_kill():
     """One less: a quick leap up a bare fifth (neither major nor minor, so it suits any chord)
     over a thump. Short and plain, because it is heard many times in a battle."""
@@ -847,7 +855,8 @@ def build_all():
         for v in (0, 1):
             out.append((f"pirate_{name}{v + 1}", write(f"pirate_{name}{v + 1}", edges(fn(v)), like=like)))
     # The cues: a little above the music, so they may come nearly to full level.
-    for fn in (cue_arrival_enemy, cue_arrival_big, cue_arrival_friend, cue_arrival_pirate, cue_kill,
+    for fn in (cue_arrival_enemy, cue_arrival_big, cue_arrival_friend, cue_arrival_pirate,
+               cue_arrival_neutral, cue_kill,
                cue_wingman_lost, cue_setback):
         out.append((fn.__name__, write(fn.__name__, fn(), peak=0.92, fade=True)))
     return out

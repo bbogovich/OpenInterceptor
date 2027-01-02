@@ -94,6 +94,17 @@ fn map_fields() -> Vec<Field> {
                             f("habitable", Ty::Bool, "people can live here: a colony ship may come (the star class's)"),
                             f("bodies", Ty::List(Box::new(Ty::Text)), "what is on its orbits, from the star out: planet, planet 2 (a picture of its own), belt, none; shown at the map's closest level"),
                             f(
+                                "landmarks",
+                                Ty::List(Box::new(Ty::Struct(vec![
+                                    f("name", Ty::Text, "what it is called"),
+                                    f("orbit", Ty::Num, "which orbit it is on, counted from the star (1)"),
+                                    f("icon", Ty::Name, "its picture: a name from the star map's icons: (base)"),
+                                    f("color", Ty::Numbers(3), "its colour, [r, g, b], 0..1 (white)"),
+                                    f("text", Ty::Text, "a sentence for the star's description"),
+                                ]))),
+                                "places to be seen at the map's closest level and named in the star's description; they do nothing",
+                            ),
+                            f(
                                 "deposits",
                                 Ty::Dict(Box::new(Ty::Struct(vec![
                                     f("rate", Ty::Num, "per day, for a mining facility"),

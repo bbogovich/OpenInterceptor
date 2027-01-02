@@ -692,6 +692,40 @@ ships:
     energy_recharge: 80
     beams: [plasma_lance, plasma_lance, plasma_bolt, plasma_bolt]
     behaviour: visitor_watcher
+  # The one the others come from, or go to. It is flown like a ship that has all the time there is,
+  # and nobody is meant to win against it: three times the Dominion's carrier, and screens that
+  # come back. It cannot be taken, and leaves nothing behind. (It fires only on what its mission
+  # makes it hostile to, or on whoever has fired on it.)
+  visitor_great_wedge:
+    crew_label: Unknown
+    name: "@ship.visitor_great_wedge.name"
+    description: "@ship.visitor_great_wedge.desc"
+    model_set: visitor_great_wedge
+    faction: visitors
+    kind: capital
+    mass: 20000000
+    playable: false
+    capturable: false
+    hit_points: 96000
+    shields: 24000
+    shield_recharge: 150
+    shield_delay: 5s
+    armor: 27000
+    max_speed: 200
+    acceleration: 25
+    glide: true
+    hidden_guns: true
+    free_jump: true
+    roll_rate: 6
+    pitch_rate: 5
+    yaw_rate: 6
+    angular_damp: 6
+    lock_speed: 250
+    energy: 6000
+    energy_recharge: 600
+    beams: [plasma_lance, plasma_lance, plasma_lance, plasma_lance]
+    behaviour: visitor_elder
+    engine_color: [0.7, 0.75, 1.0]
   visitor_sphere:
     inherit: visitor_triangle
     name: "@ship.visitor_sphere.name"

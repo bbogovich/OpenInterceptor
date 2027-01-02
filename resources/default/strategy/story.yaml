@@ -1,5 +1,5 @@
 # yaml-language-server: $schema=../../../schemas/rules.schema.json
-# The serial of Perils of the Void (Stage 5.9): sixteen chapters, each triggered by the
+# The serial of Perils of the Void (Stage 5.9): seventeen chapters, each triggered by the
 # Guard's progress and the Regent's Eclipse Engine, as in the campaign definition (docs:
 # Definition > Campaigns > Default campaign). Their missions are in missions/chapters.yaml.
 
@@ -7,7 +7,7 @@ arcs:
   serial:
     gap: 4d          # a chapter has its days, even when the next one is ready at once
     retry: 3d        # one that was lost or declined is offered once more
-    steps: [ch01, ch02, runaway, ch03, ch04, ch05, ch06, ch07, ch08, ch09, harvest, flagship, ch10, ch11, gateway, ch12]
+    steps: [ch01, ch02, runaway, ch03, ch04, ch05, ch06, ch07, ch08, ch09, harvest, flagship, ch10, ch11, gateway, summit, ch12]
 
 events:
   # The Dominion is a secret until this one is won (`veiled` in raids.yaml), so it comes round
@@ -58,7 +58,7 @@ events:
   ch09:
     when: research(saucer_propulsion)
     do: ["card(Chapter 10 - The Traitor in the Guard | A defector has stolen a rocket: stop him before he reaches the Regent!)", "mission(traitor)"]
-  # Chapters 11 to 13 and 16 are places on the map (`track`): they wait there until they are won. (The
+  # Chapters 11 to 13 and 17 are places on the map (`track`): they wait there until they are won. (The
   # events' ids are older than the numbers: saves know them by id.)
   harvest:
     when: plan(eclipse_engine) >= 0.4 or (research(magnet_rays) and research(saucer_propulsion))
@@ -82,9 +82,22 @@ events:
     # However it went, and also when nobody flew: the station is lost, and the way to Earth with it
     # (`trade.earth.until` in logistics.yaml).
     settled: ["set_flag(gateway_fallen)", "message(Gateway Station is gone, and the hyperspace gate with it. Nothing will come from Earth any more: what the frontier needs, the frontier has to make.)", "news(Gateway has fallen. The companies are moving what they still made on Earth to the frontier)"]
+  # With Gateway gone everybody who lives by the Reach has the same enemy, and for once they sit down
+  # at one table: the Senate, the companies and the Black Comet. Lost, it is offered once more.
+  comet_pact:
+    when: flag(gateway_fallen)
+    do: ["message(A signal from the Black Comet: No Gateway, no cargoes. No cargoes, no piracy. Our rockets leave you and yours alone from today, and where we find you fighting the Dominion we'll be on your side.)"]
+  summit:
+    when: flag(gateway_fallen)
+    delay: [3d, 6d]
+    do: ["card(Chapter 16 - The Summit | The Senate, the companies and the Black Comet are to meet at Concordia, above Gateway-4. All who could stand up to the Dominion will be in one room.)", "mission(the_summit)"]
+  # Signed: the companies think better of whoever brought their directors home.
+  treaty_kept:
+    when: flag(treaty_signed)
+    do: ["relation(belt_mining, 8)", "relation(vulcan, 8)", "relation(meridian, 8)", "relation(faraday, 8)", "message(The first payment into the common chest of Concordia has arrived. The Black Comet paid in watches.)"]
   ch12:
     when: flag(engine_site_found) and research(victory_design)
-    do: ["card(Chapter 16 - Duel at the Eclipse Engine | Nobody can follow you to the Dark Moon but those who fly the same drive. Strike at the heart!)", "reveal(dark_moon)", "track(eclipse_engine)"]
+    do: ["card(Chapter 17 - Duel at the Eclipse Engine | Nobody can follow you to the Dark Moon but those who fly the same drive. Strike at the heart!)", "reveal(dark_moon)", "track(eclipse_engine)"]
   # A drive that is shot down takes its cosmium-115 with it. The Dominion ships more of it.
   pod_115:
     when: research(cosmium_115) and fitted(void_drive) + has(void_drive) + has(cosmium_115) / 2 < 4 and (lost(void_drive) >= 1 or fitted(void_drive) + has(void_drive) + has(cosmium_115) / 2 < 1)
@@ -141,13 +154,13 @@ events:
     do: ["message(The Senate is sending envoys to a meeting and asks the Guard for an escort.)", "mission(diplomatic_envoy)"]
   silent_passenger:
     check: scheduled
-    when: flag(dominion_returned)
+    when: flag(dominion_returned) and not flag(gateway_fallen)     # a race with pirates
     once: false
     do: ["message(A defector is hiding aboard one of three freighters. Find the right one.)", "mission(cargo_inspection)"]
 
   # A prisoner's comrade comes over (intelligence.yaml, pilot_answers).
   comrade:
-    when: flag(comrade_waits)
+    when: flag(comrade_waits) and not flag(gateway_fallen)
     do: ["message(The prisoner's comrade has hidden aboard one of three freighters. Find the right one.)", "mission(cargo_inspection)"]
   # The first time that each new craft is met (rules/ladder.yaml).
   met_works_rod:
@@ -209,6 +222,12 @@ relations:
   # From 80 % on it may turn up in a fight with the Dominion, on the Guard's side for once.
   allies:
     raiders: {above: 80%, against: dominion, chance: 10%, class: hotrod, count: [2, 4], arrive: 50s, line: "@chat.comet_help", speaker: raider_pilot}
+  # When Gateway falls the Black Comet loses its living with everybody else. From that day on it is the
+  # Guard's ally: no more raids, and no invitations to any. Where a mission would have pirates among
+  # the enemies, the Dominion sends its own.
+  pacts:
+    raiders: {since: gateway_fallen, reputation: 100%, help: 35%, instead: dominion,
+              classes: {hotrod: raider_saucer, patched_rod: scout_saucer}}
   # And it asks the Guard along to a robbery. Whatever the answer, somebody is offended.
   invites:
     raiders:
@@ -365,6 +384,7 @@ encyclopaedia:
   file_lights: {shows: chart_ruins, category: Visitors, title: "File 11: Lights", text: "SUBJECT: lights that keep to no lane. SUMMARY: There are none. Pilots who report them are to be given [REDACTED] and a week's leave. See also Files 12 to [REDACTED]. The number of reports in this file is [REDACTED], which is more than last year. NOTE IN PENCIL: they were flying in a triangle. NOTE IN INK: no, they were not.", unlock: day >= 0}
   file_triangle: {shows: visitor_triangle, category: Visitors, title: "File 23: The triangle", text: "OBJECT: three corners, a light at each. LENGTH: [REDACTED]. SPEED: the instrument was sent back to the maker. CREW: [REDACTED], or none, or [REDACTED]. It was fired on by [REDACTED] and did not seem to [REDACTED]. When it left, it did not go anywhere. The clocks aboard both rockets were afterwards [REDACTED] minutes apart. The pilots agree about everything, in the same words.", unlock: met(visitor_triangle) >= 1}
   file_wedge: {shows: visitor_wedge, category: Visitors, title: "File 31: The wedge", text: "OBJECT: large. The witness, a freight captain of [REDACTED] years' service, drew it, and then asked for the drawing back. It was accompanied by [REDACTED] of the smaller kind. Nothing was taken except [REDACTED], a jar of air, and the captain's left [REDACTED], which was returned the next day, cleaned. RECOMMENDATION: [REDACTED].", unlock: met(visitor_wedge) >= 1}
+  file_great_wedge: {shows: visitor_great_wedge, category: Visitors, title: "File 31a: The other wedge", about: [ships.visitor_great_wedge], text: "OBJECT: see File 31, but [REDACTED]. LENGTH: the observer ran out of [REDACTED]. SOUND: none. Every dog in [REDACTED] was quiet too. It passed at [REDACTED] metres and took its time, and the stars behind it went out and came back in the right order. LAMPS: few, and none of them for our benefit. INTENTIONS: it appears to have been [REDACTED]. Two of the observers are sure that it was bored. STANDING ORDER: nobody is to [REDACTED] at it. This means you, [REDACTED].", unlock: met(visitor_great_wedge) >= 1}
   file_sphere: {shows: visitor_sphere, category: Visitors, title: "File 32: The sphere", text: "OBJECT: a ball. It has no door. We have looked. ATTEMPTS TO OPEN: [REDACTED]. ATTEMPTS STILL IN PROGRESS: 0. It answers the radio, on a wavelength that we do not use, with what we said [REDACTED] seconds later. The remaining eleven pages of this file are blank, and are secret.", unlock: met(visitor_sphere) >= 1}
   file_capsule: {shows: visitor_drone, category: Visitors, title: "File 40: The cube in the cage", text: "OBJECT: a cube inside a cage, or a cage round a cube; the committee is divided. It watches a star for [REDACTED] days and then is not there. It fires only when [REDACTED]. A cadet waved at it. It is not possible that it waved back, and the cadet has been [REDACTED].", unlock: met(visitor_drone) >= 1}
   file_weapons: {shows: item_plasma_lance, category: Visitors, title: "File 44: Effects", about: [beams.plasma_bolt, beams.plasma_lance], text: "WEAPON: believed to be [REDACTED] at a temperature of [REDACTED]. It makes two kinds of hole, a small one often and a large one seldom. Screens stop it, for as long as they last. It has never been seen to run out. DEFENCE: do not [REDACTED]. If you already have, [REDACTED].", unlock: met(visitor_triangle) >= 1 or met(visitor_wedge) >= 1 or met(visitor_sphere) >= 1}
@@ -378,6 +398,8 @@ encyclopaedia:
   senate_rocket: {shows: senate_patrol, category: Commercial craft, title: "Senate patrol rocket", about: [ships.senate_patrol], text: "White, with gold trim. Under the paint it is a Meteor, and it flies as well as one. Its pilots are picked for their profile, and some of them turn out to be good.", unlock: day >= 0}
   senate_shuttle: {shows: senate_courier, category: Commercial craft, title: "Senate courier", about: [ships.senate_courier], text: "Two envoys, a cook and a letter that could have been sent by radio. It may be shot at only once, politically speaking.", unlock: day >= 0}
   senate_carrier: {shows: senate_carrier, category: Commercial craft, title: "Senate carrier", about: [ships.senate_carrier], text: "The Senate asked for a warship, the architects had only ever built parliaments, and the yard built what was on the drawing. There are twenty-six columns, and none of them holds anything up, because there is no up. Two are said to have been left out to save money. Under the temple is a real carrier, with a hangar, four naval turrets and screens a little better than those of our own. The captain sits in the dome and has to wear the sash. She comes when the Senate has voted to send her, so do not wait for her. But once she has come, get behind her.", unlock: met(senate_carrier) >= 1}
+  senate_frigate: {shows: senate_frigate, category: Commercial craft, title: "Senate frigate", about: [ships.senate_frigate], text: "The Senate has two, so that neither of them need feel lonely. She was drawn by the architects of the carrier out of what was left over: one dome, twelve columns and a spear. Each of her four turrets has one barrel, because the second spoiled the line. Put her beside a Dominion frigate, and she has a little less hull, rather more screen, and the same chance. She has never yet lost a battle. She has not been in one. Her captain would like the first to be a small one.", unlock: met(senate_frigate) >= 1}
+  corporate_shuttle: {shows: corporate_shuttle, category: Commercial craft, title: "Directors' shuttle", about: [ships.corporate_shuttle], text: "One shuttle for all the companies, which share it by the hour and dispute the bill. Every director added something to the specification and none of them took anything out, so it has a grille with nothing behind it and the tail fins of a motor car. The graph on the side goes up. It goes up on the other side as well, and for that the paint shop had to be spoken to. It carries no guns, and it is insured for more than the people in it.", unlock: met(corporate_shuttle) >= 1}
   # --- The powers of the frontier, as anybody there could tell of them on the first day.
   guard: {shows: thunderbolt, category: Powers of the void, title: The Interplanetary Guard, text: "The Guard was three rockets and a radio shack when the first colonists asked the Solar Senate for protection. It is still paid by the Senate, by the month and never on time, and its bases still stand where the Senate's cruisers will not go. It keeps the lanes open, escorts what flies in them and answers every distress call it can reach. Its pilots are volunteers. The oath is one sentence long: nobody is left out here alone.", unlock: day >= 0}
   senate: {shows: senate_courier, category: Powers of the void, title: The Solar Senate, text: "Three hundred senators sit on a station with a very good kitchen, and between them they pay for the Guard. They would like to know what they are getting. The Senate has no fleet, only white rockets with gold trim that look well beside a reviewing stand, and a few couriers. When it has something to say to a company or to the Consortium it sends two envoys across in a shuttle, because a letter can be denied. It is slower than the radio and it has prevented at least one war.", unlock: day >= 0}
@@ -392,6 +414,7 @@ encyclopaedia:
   consortium: {shows: science_station, category: Powers of the void, title: The Interstellar Science Consortium, text: "It began as a quarrel in a tearoom about the colour of a star, and by closing time there was a charter. The Consortium takes money from everybody, orders from nobody and no side in anything. Its white stations hang in places where there is nothing to dig and nobody to sell to. It buys cosmium and valves without asking the price, and does not say what for. Neither the Guard nor the companies are given its charts: somebody has to send a probe and look.", unlock: day >= 0}
   cartel: {shows: cartel_freighter, category: Powers of the void, title: The Nebula Cartel, text: "Smugglers who sell to whoever pays - the Regent included, unless the Guard makes them friends.", unlock: fired(ch07) >= 1}
   gateway_station: {shows: gateway_station, category: Powers of the void, title: Gateway Station, text: "The only door between the frontier and Earth. No natural lane runs so far, so the Senate's engineers built one: a steel ring half a mile across, hung where the lanes run out, with a station on its rim to feed it. It took nine years and most of a generation's savings. A ship that flies into the lit ring comes out in sight of the Moon, and the other way about. Everything the frontier cannot make for itself arrives here in the holds of the Earth Line and goes on to its buyer along the lanes, which is why it costs more and takes longer than what a company has on its shelves. The settlers come this way too. Few of them look back at the ring; it is said to be bad luck.", unlock: day >= 0, until: flag(gateway_fallen)}
+  concordia: {shows: summit_station, category: Powers of the void, title: Concordia, text: "The Senate's conference station, in orbit of the planet Gateway-4. When people who cannot stand each other have to sit in one room, this is the room. Its architect had been told to build something that nobody could object to. He built a flower. It has six landing pads, all of the same size and all at the same distance from the door, and that took a committee four years. The chamber is round, so that nobody sits at the head of the table, and the table has been measured by every delegation that ever came. Four turrets and two shield generators are hidden among the petals, and the guides do not mention them. So far three treaties have been signed here. Two are still in force, and the third was about parking.", unlock: day >= 0}
   gateway_wreck: {shows: gateway_ring, category: Powers of the void, title: The Fall of Gateway, text: "There was a station here, and a ring that led to Earth. The Dominion brought a ring of its own and burned them both in the time it takes to say so. What is left turns slowly about a red star. No ship has come from Earth since, and none has gone there: it took nine years to build the gate from both ends, and there is only one end now. Those who were on this side stay on this side. The companies have moved here what they used to send for, the pilots who still sign up are frontier people, and on clear nights somebody always points out the Sun.", unlock: flag(gateway_fallen)}
   # --- Told under the mind scanner, and without one.
   prisoners: {shows: module_mind_scanner, category: What prisoners say, title: Prisoners, about: [items.dominion_pilot, items.dominion_officer, items.comet_pilot], text: "A craft that drifts when the fighting is over is ours, and so is whoever sits in it. In the brig they are fed what we are fed, and they complain about it as we do. Any of them will talk to the laboratory; only under a mind scanner does one say anything. Nobody is questioned twice. When the laboratory has finished, the cell is empty in the morning. One presumes that they are in prison. Nobody is certain, and nobody has asked. There is also a buyer on the market who gives a high price and no name. Every company on the frontier hears of such a sale, and thinks the less of us; only the pirates are pleased.", unlock: salvaged(dominion_pilot) or salvaged(dominion_officer) or salvaged(comet_pilot)}

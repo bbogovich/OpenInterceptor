@@ -1013,6 +1013,9 @@ pub struct World {
     pub striker: Option<ShipId>,
     /// Every ship shot down, and by whom: `(the shooter, the ship)`.
     pub credits: Vec<(ShipId, ShipId)>,
+    /// Harm done to craft the shooter has no quarrel with: `(the shooter, the craft, how much)`, one
+    /// entry for each pair. Missions ask for it (`player_damage`).
+    pub trespasses: Vec<(ShipId, ShipId, f32)>,
     /// When a Nova bomb went off (world time), if one has (`fuse` missiles).
     pub nova_at: Option<f64>,
     /// When the battle is over (a Nova's `ends_battle_after`); the `battle_over` mission
@@ -1067,6 +1070,7 @@ impl World {
             harmless: Vec::new(),
             striker: None,
             credits: Vec::new(),
+            trespasses: Vec::new(),
             nova_at: None,
             battle_over_at: None,
             jump_held: None,

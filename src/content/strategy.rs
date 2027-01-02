@@ -198,6 +198,21 @@ pub struct SystemDef {
     /// What is on its orbits, from the star out (`belt`, `none`, `planet 2`; empty: drawn from
     /// the star's place). Only the map's closest level shows them.
     pub bodies: Vec<String>,
+    /// Places worth knowing that belong to nobody's economy (`landmarks:`).
+    pub landmarks: Vec<Landmark>,
+}
+
+/// A place in a system that is only there to be seen: a parliament in orbit, a wreck, a monument.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Landmark {
+    pub name: String,
+    /// The planet it circles, counted from the star (1 = the first orbit).
+    pub orbit: usize,
+    /// The name of its picture among the map's `icons:`.
+    pub icon: String,
+    pub color: [f32; 3],
+    /// What the star's description says about it.
+    pub text: String,
 }
 
 /// How craft travel between systems.

@@ -618,6 +618,8 @@ mod gateway;
 mod hulks;
 #[cfg(test)]
 mod recovery;
+#[cfg(test)]
+mod summit;
 
 #[cfg(test)]
 mod tests {

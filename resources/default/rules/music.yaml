@@ -27,6 +27,7 @@ music:
       arrival_big: music/cue_arrival_big.wav
       arrival_friend: music/cue_arrival_friend.wav
       arrival_raiders: music/cue_arrival_pirate.wav
+      arrival_neutral: music/cue_arrival_neutral.wav
       kill: music/cue_kill.wav
       wingman_lost: music/cue_wingman_lost.wav
       setback: music/cue_setback.wav
@@ -48,6 +49,7 @@ music:
       arrival_big: music/cue_arrival_big.wav
       arrival_friend: music/cue_arrival_friend.wav
       arrival_raiders: music/cue_arrival_pirate.wav
+      arrival_neutral: music/cue_arrival_neutral.wav
       kill: music/cue_kill.wav
       wingman_lost: music/cue_wingman_lost.wav
       setback: music/cue_setback.wav
@@ -69,6 +71,7 @@ music:
       arrival_big: music/cue_arrival_big.wav
       arrival_friend: music/cue_arrival_friend.wav
       arrival_raiders: music/cue_arrival_pirate.wav
+      arrival_neutral: music/cue_arrival_neutral.wav
       kill: music/cue_kill.wav
       wingman_lost: music/cue_wingman_lost.wav
       setback: music/cue_setback.wav

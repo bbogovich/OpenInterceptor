@@ -315,11 +315,38 @@ fn promoted(
     })
 }
 
+/// The places that faction `s.of` has among the enemies go to `s.by`, because the two sides have made
+/// peace. A mission that says itself how the player (`me`) and that faction stand keeps its word.
+fn stand_in(rules: &Ruleset, m: &mut MissionDef, s: &super::relations::StandsIn, me: Option<&str>) {
+    if me.is_some_and(|me| m.says_hostile(me, &s.of).is_some()) {
+        return;
+    }
+    for role in m.roles.iter_mut().filter(|r| r.ai == AiRole::Enemy && !r.protect) {
+        let flies_for = |c: &String| match &role.faction {
+            Some(f) => *f == s.of,
+            None => rules.ship_id(c).is_some_and(|id| rules.faction(rules.ship(id).faction).id == s.of),
+        };
+        // (Asked before anything is changed, because the answer borrows the role.)
+        if !role.classes.iter().any(flies_for) {
+            continue;
+        }
+        for c in &mut role.classes {
+            if let Some((_, other)) = s.classes.iter().find(|(from, _)| from == c) {
+                *c = other.clone();
+            }
+        }
+        role.faction = Some(s.by.clone());
+    }
+}
+
 /// The mission `m` with the better craft in it that the player's enemies have by now. Only a
 /// mission with its dice thrown can have any. Left as written are the player's side, neutrals,
 /// roles with `as_written: yes`, and factions that have no rating in `cx`.
 pub fn escalate(rules: &Ruleset, m: &MissionDef, cx: &FitContext) -> MissionDef {
     let mut m = m.clone();
+    for s in &cx.stand_ins {
+        stand_in(rules, &mut m, s, cx.against.as_deref());
+    }
     if cx.ratings.is_empty() {
         return m;
     }

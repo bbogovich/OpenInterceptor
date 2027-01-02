@@ -2,7 +2,7 @@
 //!
 //! `relations:` gives every faction a standing with the player, -100 to 100, which the player
 //! sees as a **reputation** of 0 to 100 % ([`reputation`]). By itself a standing only decides
-//! who is an enemy. This module holds four optional parts that make more of it, each for the
+//! who is an enemy. This module holds five optional parts that make more of it, each for the
 //! factions it names. A campaign that writes none of them plays exactly as it did before.
 //!
 //! ```yaml
@@ -11,6 +11,7 @@
 //!   raiding: {raiders: {least: 35%, ambush: 15%}}          # they raid you whatever they think of you
 //!   allies: {raiders: {above: 80%, against: dominion, chance: 10%, class: hotrod, count: 3}}
 //!   invites: {raiders: {above: 80%, chance: 8%, site: joint_site, freighter: joint_freighters}}
+//!   pacts: {raiders: {since: gateway_fallen, help: 35%}}   # from then on they are allies, for good
 //! ```
 //!
 //! Here is only what is written in the files and what can be worked out from it alone. What a
@@ -124,13 +125,39 @@ pub struct InviteWords {
     pub loot: String,
 }
 
-/// The four optional parts of `relations:`.
+/// `relations.pacts.<faction>`: once a flag is set, it is the player's ally for good.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Pact {
+    pub faction: String,
+    /// The flag it begins with.
+    pub since: String,
+    /// The standing it has from then on, whatever happens.
+    pub standing: f32,
+    /// How likely its help in a battle is then, instead of its `allies.chance`.
+    pub help: Option<f32>,
+    /// Who flies in its place where a mission has it among the player's enemies.
+    pub instead: Option<StandsIn>,
+}
+
+/// `pacts.<faction>.instead`: another faction takes the places of this one in battles.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct StandsIn {
+    /// Whose places (the faction of the pact).
+    pub of: String,
+    /// Who takes them.
+    pub by: String,
+    /// Ship class -> the class that comes for it. Others keep their craft and change sides.
+    pub classes: Vec<(String, String)>,
+}
+
+/// The five optional parts of `relations:`.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Ties {
     pub returns: Vec<Returns>,
     pub raiding: Vec<Raiding>,
     pub allies: Vec<Ally>,
     pub invites: Vec<Invite>,
+    pub pacts: Vec<Pact>,
 }
 
 impl Ties {
@@ -227,7 +254,24 @@ impl Ties {
                 },
             });
         }
-        Ties { returns: returns.collect(), raiding: raiding.collect(), allies, invites }
+        let mut pacts = Vec::new();
+        for (faction, n) in g.map("pacts") {
+            let g = Get(n);
+            let Some(since) = name(g, "since") else {
+                errors.push(format!("relations.pacts.{faction}: it needs `since:`, the flag it begins with"));
+                continue;
+            };
+            let classes = g.map("classes").iter();
+            let classes = classes.filter_map(|(k, v)| Some((k.clone(), v.as_str()?.to_string()))).collect();
+            pacts.push(Pact {
+                faction: faction.clone(),
+                since,
+                standing: standing_at(share(g, "reputation", 1.0)),
+                help: g.qty("help", Unit::Fraction).map(|h| h.clamp(0.0, 1.0)),
+                instead: name(g, "instead").map(|by| StandsIn { of: faction.clone(), by, classes }),
+            });
+        }
+        Ties { returns: returns.collect(), raiding: raiding.collect(), allies, invites, pacts }
     }
 
     /// Where `faction`'s standing returns to, if it has a place of its own.
@@ -251,7 +295,7 @@ impl Raiding {
     }
 }
 
-/// The schema of the four parts, for `relations:`.
+/// The schema of the five parts, for `relations:`.
 pub fn fields() -> Vec<Field> {
     let dict = |fields: Vec<Field>| Ty::Dict(Box::new(Ty::Struct(fields)));
     let share = || Ty::Qty(Unit::Fraction);
@@ -286,6 +330,17 @@ pub fn fields() -> Vec<Field> {
                 f("speaker", Ty::Name, "the voice set that says it"),
             ]),
             "faction: it may send a few ships into the player's battles with another one",
+        ),
+        f(
+            "pacts",
+            dict(vec![
+                f("since", Ty::Name, "the flag it begins with"),
+                f("reputation", share(), "its reputation from then on, whatever happens (100%)"),
+                f("help", share(), "how likely its help in a battle is then (its allies.chance)"),
+                f("instead", Ty::Name, "the faction that takes its places among the enemies in missions"),
+                f("classes", Ty::Dict(Box::new(Ty::Name)), "ship class: the class that comes for it then"),
+            ]),
+            "faction: once a flag is set it is the player's ally for good, and neither raids nor invites to raids",
         ),
         f(
             "invites",

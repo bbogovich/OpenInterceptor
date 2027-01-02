@@ -572,6 +572,8 @@ pub struct FitContext {
     pub lot: u64,
     /// The classes there was only one of, and is none any more (`better: unique`).
     pub gone: Vec<String>,
+    /// Factions whose places among the enemies others take (`relations.pacts.<faction>.instead`).
+    pub stand_ins: Vec<crate::content::relations::StandsIn>,
 }
 
 impl Default for FitContext {
@@ -585,6 +587,7 @@ impl Default for FitContext {
             stances: Vec::new(),
             lot: 0,
             gone: Vec::new(),
+            stand_ins: Vec::new(),
         }
     }
 }

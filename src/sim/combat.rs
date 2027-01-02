@@ -780,6 +780,20 @@ pub fn beam_factor(w: &World, owner: ShipId, target: ShipId) -> f32 {
     k
 }
 
+/// Notes that whoever is shooting has hit craft `id`, if the two sides have no quarrel
+/// ([`World::trespasses`]).
+fn trespass(w: &mut World, id: ShipId, amount: f32) {
+    let Some(by) = w.striker.filter(|by| *by != id) else { return };
+    let (Some(a), Some(b)) = (w.ships.get(by.index as usize), w.ships.get(id.index as usize)) else { return };
+    if a.faction == b.faction || w.rules.hostile(a.faction, b.faction) {
+        return;
+    }
+    match w.trespasses.iter_mut().find(|(s, v, _)| (*s, *v) == (by, id)) {
+        Some((_, _, sum)) => *sum += amount,
+        None => w.trespasses.push((by, id, amount)),
+    }
+}
+
 /// The layered damage model. `shield_factor` is how many shield points each point of
 /// damage costs (the original's Phase Cannon: 1.5): a shield bank that holds
 /// `amount × shield_factor` stops the hit, and one that does not stops
@@ -787,6 +801,9 @@ pub fn beam_factor(w: &World, owner: ShipId, target: ShipId) -> f32 {
 pub fn apply_hit(w: &mut World, id: ShipId, amount: f32, at: Vec3, mode: DamageMode, shield_factor: f32) {
     // A module covered by its hub's shield pool passes the hit to the hub (RQ-C-03).
     let id = super::stations::hit_target(w, id);
+    if mode != DamageMode::Systems {
+        trespass(w, id, amount);
+    }
     match mode {
         DamageMode::Normal => hit_chain(w, id, amount, at, None, true, true, shield_factor),
         DamageMode::BypassShields => hit_chain(w, id, amount, at, None, false, false, shield_factor),
@@ -816,6 +833,7 @@ fn cloak_drops_shields(s: &super::Ship, rules: &crate::content::rules::Ruleset) 
 /// affects ships only: a static object (a station) shrugs it off.
 pub fn tachyon_hit(w: &mut World, id: ShipId, amount: f32, at: Vec3, slowdown: f32) {
     let id = super::stations::hit_target(w, id);
+    trespass(w, id, amount);
     let rules = w.rules.clone();
     let Some(s) = w.get_mut(id) else { return };
     let class = rules.ship(s.class);

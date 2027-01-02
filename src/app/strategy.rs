@@ -2241,6 +2241,9 @@ impl StrategyScreen {
                 {
                     text += &format!(" {}", if c.earth_open(def) { &g.text } else { &g.lost_text });
                 }
+                for l in def.map.systems.iter().filter(|d| d.id == sys.id).flat_map(|d| &d.landmarks) {
+                    text += &format!(" {}", l.text);
+                }
                 self.probes_to(def, sys.pos, &mut acts);
                 self.ships_at(def, s, &mut text, &mut acts);
                 if c.colonies.settled.contains(&s) {
