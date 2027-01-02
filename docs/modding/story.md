@@ -23,7 +23,7 @@ in `<pack>/strategy/story.yaml`:
 
 | File | What it holds |
 |---|---|
-| `resources/default/strategy/story.yaml` | The default campaign's seventeen-chapter serial, side events, the Eclipse Engine plan, relations, the Dominion's strategist, four endings, the encyclopaedia (app 0.10.1), with an entry for each thing that is there from the start (app 0.22.96) |
+| `resources/default/strategy/story.yaml` | The default campaign's eighteen-chapter serial, side events, the Eclipse Engine plan, relations, the Dominion's strategist, four endings, the encyclopaedia (app 0.10.1), with an entry for each thing that is there from the start (app 0.22.96) |
 | `packs/interceptor/strategy/story.yaml` | The X-COM Doomsday arc, the Doomsday plan, two side missions, the alien strategist, three endings (app 0.10.2) |
 
 `events`, `arcs`, `plans`, `endings` and `encyclopaedia` are **definition sections**: they
@@ -555,7 +555,7 @@ five more queries:
 `resources/default/strategy/story.yaml` (app 0.10.1) is *Perils of the Void*'s serial, as in
 the [campaign definition](../definition/campaigns/default-campaign.md):
 
-- **Arc `serial`**, seventeen chapters (`ch01`, `ch02`, `runaway` (app 0.22.122), `ch03` – `ch09`, `harvest`, `flagship`, `ch10`, `ch11`, `gateway` (app 0.22.161), `summit` (app 0.22.172), `ch12`; saves know them by these ids), each a title card (`card(Chapter N -
+- **Arc `serial`**, eighteen chapters (`ch01`, `ch02`, `runaway` (app 0.22.122), `ch03` – `ch09`, `harvest`, `flagship`, `ch10`, `ch11`, `gateway` (app 0.22.161), `summit` (app 0.22.172), `all_in` (app 0.22.173), `ch12`; saves know them by these ids), each a title card (`card(Chapter N -
   Title | hook)`, app 0.11.1; a `message` before that) and a `mission` offer. Chapters are triggered by the Guard's progress (days,
   research, bases), its relations and the Eclipse Engine's progress (`plan(eclipse_engine)`).
   Chapter 1 is `replayable` and lifts the [veil](strategy.md#veiled) from the Dominion when it is won; chapter 2 begins when the carrier that
@@ -568,7 +568,8 @@ the [campaign definition](../definition/campaigns/default-campaign.md):
   `engine_site_found`); **14** the test beam; **15** the Battle of Gateway, some days after it (app 0.22.161): it cannot be won, so it is
   `replayable: no` and offered once, and sets `gateway_fallen` as it begins and `ring_destroyed` if the ring is destroyed; from then on the
   raid `strange_ring` does not come again; **16** *The Summit*, a few days
-  after Gateway (app 0.22.172): won, it sets `treaty_signed`, which brings a monthly income; lost, it is offered once more; **17** the finale `eclipse_assault`.
+  after Gateway (app 0.22.172): won, it sets `treaty_signed`, which brings a monthly income; lost, it is offered once more; **17** *All In* (app 0.22.173), one to two weeks after the summit however that
+  ended: the attack on the Citadel. Won, it sets `citadel_fallen` and plays the cutscene `regent_escapes`; **18** the finale `eclipse_assault`.
 - **Chapters whose bespoke mission is not built yet fly the nearest existing mission**
   (`intercept_scouts`, `pocket_ambush`, `ground_strike`, `defend_station`, `outpost_raid` …).
 - **`pod_115`** (app 0.22.116): when a cosmium-115 drive is lost, a cargo pod with metal for one more is hidden in an asteroid belt. An example

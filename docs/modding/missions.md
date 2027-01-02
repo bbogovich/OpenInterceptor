@@ -84,6 +84,7 @@ missions:
 | `chatter` | list of `{when, after, line, voice, speaker}` | none | Radio lines, each said once when its condition first holds, or with `after: 15s` (app 0.22.141) once it has held for that long without a break. `voice` (optional, app 0.6.2) is a sound asset spoken on the radio with the line: `voice: sounds/colony_control.wav`, or a `cue:<Name>` (app 0.6.7). `speaker` (optional, app 0.13.1) is the voice set whose name and face the comms panel shows while the clip plays ([Radio voices › Faces](voices.md#faces-on-the-comms-panel)). |
 | `debrief` | mapping result: text | none | The debrief text for each result (usually `@key`s). `killed` shows its own text if given, otherwise none: the `lose` text usually describes the objective failing, which is not what happened. The debrief appears `flight.debrief_delay` (30 s) after the result; the battle runs on meanwhile (app 0.7.4, [reference](reference.md#flight)). |
 | `debrief_if` | list of `{result, when, text}` | none | App 0.22.161: other words for the same result: the first entry for that result whose condition holds at the end is said instead of its `debrief`. |
+| `cutscene` | mapping `before` or a result: cutscene id | none | App 0.22.173. Short films around the battle ([Cutscenes](cutscenes.md)): `before` plays ahead of the flight, and `win`, `lose`, `draw`, `retreat` and `killed` when the battle has ended so, ahead of the debriefing. `killed` has to be named itself: `lose` does not stand in for it. An id without a file `cutscenes/<id>.yaml` is a load error. |
 | `environment` | id | open space | Where the battle happens: an [environment](environments.md) such as `orbit` or `moon_surface`. |
 | `hazards` | mapping | none | Asteroid field, minefield, black hole, ion storm ([below](#hazards)). |
 | `offer` | mapping | none | App 0.22.148: [how a campaign offers the mission](offers.md): as a flight on the map, a place, a message or a chapter. Not inherited. |
@@ -153,7 +154,7 @@ missions:
 | `clear` | distance | the bigger hull's radius, at least 25 m | App 0.22.104: free space, hull to hull, to every craft already in the battle. A member that would enter closer is moved sideways until it has it, so one ship to protect `at: {distance: 0m}` stands beside the player, not on top. |
 | `hangar` | role name | none | App 0.22.126: it comes out of the hangar of that role's ship, instead of everything above ([Carriers](#carriers-and-docking)). |
 | `portal` | role name | none | App 0.22.171: it comes out of the hyperspace portal of that role's station (`portal:` of its class), while that is open; once it has closed nobody comes. Not together with `hangar`. |
-| `docked` | role name | none | App 0.22.172: it lies at a berth of that role's ship or station (its `dock` points) when it appears, and its `do: dock` begins there: the time it stays counts from that moment. With no such ship left nobody comes. |
+| `docked` | role name | none | App 0.22.172: it lies at a berth of that role's ship or station (its `dock` points) when it appears, and its `do: dock` begins there: the time it stays counts from that moment. With no such ship left nobody comes. App 0.22.173: whoever is docked with a ship that leaves by hyperspace goes with it. |
 | `jump_point` | `random`, `other`, `nearest`, `entry` or a number | none | App 0.22.127: it comes out of one of the battle's [jump points](#jump-points): any, drawn by lot for each arrival; any but the player's own (`other`, app 0.22.130); the one nearest to `from`; the one the player came by (`entry`, app 0.22.166); or, by its number from 1, one of the mission's own `jump_points:` (app 0.22.131). It faces the `from` role. `distance` and `bearing` do not count then. |
 
 Members face the player's start. A role placed `from` another role that has not arrived (or has
@@ -402,6 +403,23 @@ station falling: the station's text is shown only when the station falls.
 The battle then freezes behind the **debrief**: the result, the debrief text, kills, losses and
 time, the optional objectives (met or not), and the outcome's campaign actions. **Enter** (pad
 **A**) flies the mission again; **Esc** or **L** returns to the launcher.
+
+### A cutscene before or after the battle
+
+App 0.22.173.
+
+```yaml
+missions:
+  all_in:
+    cutscene: {before: fleet_gathers, win: regent_escapes}
+```
+
+Each key is optional. A scene is shown once for a battle, in the campaign, for a mission from the
+list, in the simulator and in the editor's test flight; flying the mission again shows it again.
+Esc, Enter, a click or the gamepad skips it. The closing scene comes when the debriefing is due
+(or when the player leaves a campaign battle before that), and the campaign takes the result
+once, whether the scene is watched or skipped. Battles without a screen (off-screen battles,
+`--soak`) have no cutscenes. The mission editor shows the keys with the other simple ones.
 
 ### Three classes of objectives
 
@@ -843,6 +861,7 @@ misspelled role is an error with file and line. Difficulty level names are const
 | `stolen(role)`, `stranded(role)`, `retaken(role)` | number | App 0.22.127, with [`boarding:`](#ships-that-can-be-boarded): how many have been taken over so far and not won back; how many of those are stopped and still there; how many have been won back. |
 | `boardable(role)` | number | App 0.22.127: how many boarders can still take over: in the battle and never taken yet. |
 | `escaped(role)` | number | App 0.22.127: how many have left the battle safely in their own hands. |
+| `shields(role)` | number | App 0.22.173: the lowest share of their shields the role's survivors have left, both banks together (1 if none, and for craft without shields): `arrive: shields(base) < 3%`. |
 | `player_damage(role)` | number | App 0.22.172: the damage the player has done to ships of this role while they were not the player's enemies, in points before shields and armour. For `turns:`: bystanders who mind being shot at, but not a stray shot. Shots of wingmen and anybody else do not count. |
 | `distance(role, role)` | metres | App 0.22.128: between the nearest members of two roles; very large while either is not there. A trigger for arriving: `arrive: distance(courier, host) < 5km`. |
 | `docking_failed(role)` | true/false | App 0.22.127: the role came to dock (`do: dock`), none of it has, and none will: its last wave is beaten, or what it was to dock with (its `goal`, or the `ships` of [`boarding:`](#ships-that-can-be-boarded)) is gone. |
@@ -1040,6 +1059,8 @@ example of cargo, tugs, escorts and repeating waves:
 
 | Message | Cause |
 |---|---|
+| `missions.m.cutscene.win: no cutscene 'x' (cutscenes/<id>.yaml)` | `cutscene` names a file that does not exist (app 0.22.173). |
+| `cutscene.after: a cutscene plays before, or after win, lose, draw, retreat or killed` | A key that is neither `before` nor a result. |
 | `missions.x: roles.y.class: needed (a class id or a list)` | A role without `class`. |
 | `orders[0]: do: 'x' is not an order` | A misspelled order ([Orders](#orders-and-paths)). |
 | `orders[0]: do: attack needs of: (a role)` | An order about somebody, without saying who. |

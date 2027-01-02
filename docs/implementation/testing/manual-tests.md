@@ -5529,3 +5529,21 @@ Replaced by MT-6-167: since app 0.22.115 fuel, not a number of systems, decides.
 | **Preconditions** | App 0.22.172 or later, default campaign |
 | **Steps** | 1. Read the message on the day of the battle. 2. Look at Reports > Relations. 3. Play on for two months. |
 | **Expected** | The pirates stand at 100% and stay there. No pirate raid or ambush comes any more. Now and then hot-rods join a battle against the Dominion, on the Guard's side. |
+
+### MT-6-435 — All In
+
+| | |
+|---|---|
+| **Scenario** | `--mission all_in` |
+| **Preconditions** | App 0.22.173 or later, default campaign |
+| **Steps** | 1. Fly in with the fleet and help to bring the Citadel's shields down. 2. Watch the Regent's shuttle cross to his ship, and shoot at both. 3. Destroy the Citadel and the rest. |
+| **Expected** | The three fleets fight side by side and keep getting fighters. The shuttle reaches the ship whatever you do; the pirates' grapplers come too late; ten seconds after docking both are gone. When the Citadel blows up the Regent speaks, with his own face on the screen: a monocle and no face. Then the debriefing, after the cutscene. |
+
+### MT-6-436 — The Regent lives
+
+| | |
+|---|---|
+| **Scenario** | `--no-original --campaign default --cutscene regent_escapes`; then the mission *All In*, won, in the campaign |
+| **Preconditions** | App 0.22.173 or later, default campaign, sound on |
+| **Steps** | 1. Watch the whole scene with the sound on. 2. Play it again and skip it with Esc. 3. Win *All In* and watch the scene; do it again and skip it. 4. Fly it once more and lose or leave. |
+| **Expected** | The Regent's ship comes out of hyperspace and joins the Engine among capital ships and wings of saucers. The lens crackles green, the beam strikes, and the station and its five ships blow up in the same moment and go on burning. The captions can be read in time, and the music and the explosions fit. After *All In* the scene comes once, ahead of the debriefing; skipped or not, the result counts once. Lost or left, there is no scene. |

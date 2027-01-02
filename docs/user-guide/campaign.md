@@ -786,6 +786,18 @@ The treaty brings $150,000 a month and everybody's good opinion. If the talks fa
 
 The battle is over when the last shuttle has gone, or seven minutes in, if each party has at least one delegate away by then: a shuttle that is left lying is fetched in by the station.
 
+### All In
+
+*App 0.22.173, default campaign.* One to two weeks after the summit the Guard, the Senate and the Black Comet attack the **Citadel**, the
+Dominion's own base, together.
+
+- **With you:** the Senate's carrier and two frigates with fighters in pairs, and two pirate frigates with two squadrons of three.
+  New fighters keep coming while the battle lasts.
+- **Against you:** the Citadel, a carrier, two frigates, squadrons of saucers and robot sentinels, and a ring of laser mines.
+- **The shields are the clock.** When the Citadel's shields fall the Regent's own ship appears, his shuttle crosses over to it, and ten seconds
+  later he is gone. No shot stops the shuttle, and the Citadel cannot be destroyed before he has left.
+- **You win** when the Citadel and everybody who defends it are gone. Lost, the attack is offered once more.
+
 ### Enemies that get better
 
 *App 0.22.158.* The Black Comet and the Dominion notice how you are doing. The more your laboratory knows, the longer the war lasts and
