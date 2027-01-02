@@ -13,10 +13,12 @@ use super::{
 use crate::app::AppContext;
 use crate::content::rules::GaugeValue;
 use crate::hud::glyphs::{self, draw_text};
+use crate::hud::received::Picture;
+use crate::hud::tv::Call;
 use crate::hud::{self, draw::HudFrame, layout, Layout, MfdPage};
 use crate::input::View;
 use crate::render::camera::SpaceCamera;
-use glam::Vec2;
+use glam::{Quat, Vec2};
 use macroquad::prelude::*;
 
 impl FlightSession {
@@ -64,7 +66,17 @@ impl FlightSession {
         ctx.renderer.draw_jump_point(&ctx.content, &self.world, &cam);
         ctx.renderer.draw_open_jump_points(&ctx.content, &self.world, &cam);
         if let (true, View::Cockpit, Some((model, offset))) = (alive, view, &self.cockpit_model) {
-            ctx.renderer.draw_cockpit_model(&cam, model, *offset, self.sun);
+            ctx.renderer.draw_cockpit_model(&cam, model, *offset, Quat::IDENTITY, self.sun);
+            if let Some(over) = &mut self.overhead {
+                let tilt = hud::tv::console_tilt(self.design, aspect, over.rise);
+                let turn = Quat::from_rotation_x(tilt);
+                // (A tilt that is not a number yet is different from every other.)
+                if over.tilt != tilt {
+                    over.tilt = tilt;
+                    self.surfaces.extend(over.patches.iter().map(|(name, p)| (name.clone(), p.turned(turn))));
+                }
+                ctx.renderer.draw_cockpit_model(&cam, &over.model, over.offset, turn, self.sun);
+            }
         }
         set_default_camera();
         (cam, view)
@@ -104,7 +116,20 @@ impl FlightSession {
         if let Some(p) = picture {
             self.comms.load(&ctx.content, &self.world.rules, p.speaker);
         }
+        // On the radio's screen the face stays as long as the words do.
+        let messages = &self.world.rules.flight.messages;
+        let panel = messages.tv;
+        let words = panel.and_then(|_| self.received.row(0));
+        let speaker = self.received.row_speaker(0);
+        if words.is_some() {
+            self.comms.load(&ctx.content, &self.world.rules, speaker);
+        }
         let talk = picture.map(|p| self.comms.talk(p, self.world.time));
+        let call = words.map(|(words, from)| {
+            let shown = Picture { speaker, from, until: from + f64::from(messages.text) };
+            let within = messages.text_waiting.unwrap_or(messages.text);
+            Call { words, talk: self.comms.talk(shown, self.world.time), within }
+        });
         // Without an MFD (its panel is hidden, or the craft is gone) it is a small panel.
         let on_mfd = alive && instruments.contains_key("mfd") && !(custom && self.hide.iter().any(|h| h == "mfd"));
         let frame = HudFrame {
@@ -118,6 +143,8 @@ impl FlightSession {
             messages: &self.messages,
             received: &self.received,
             talk,
+            tv: panel.is_some(),
+            call,
             now: self.world.time,
             glass: !with_art,
             backdrops: !custom,
@@ -171,7 +198,13 @@ impl FlightSession {
         if alive {
             hud::draw::draw_instruments(&frame);
         }
-        if let Some(talk) = talk.filter(|_| !on_mfd) {
+        // The radio's screen, where no cockpit has it. It shows the speaker too.
+        let in_console = custom && instruments.contains_key("comms");
+        if let (Some([x, y, w, h]), Some(call), false) = (panel, call, in_console) {
+            let r = [x * screen.x, y * screen.y, w * screen.x, h * screen.y];
+            hud::draw::draw_comms_panel(r, call, self.world.time);
+        }
+        if let Some(talk) = talk.filter(|_| !on_mfd && call.is_none()) {
             // Top left, under the status line, and below the message list while that is open.
             let look = &self.world.rules.flight.messages.log;
             let list = self.message_box.since(get_time(), look.time).map(|_| hud::draw::log_rect(look, screen));
@@ -365,6 +398,9 @@ impl FlightSession {
             let pad = "Pad:  B  resume      X  restart      Y  controls      Back  leave";
             draw_centered(pad, screen.y * 0.35 + 68.0, 18.0, GRAY);
             draw_centered("?  or  Shift+F1   every key, grouped", screen.y * 0.35 + 94.0, 18.0, GRAY);
+            let simple = self.world.get(self.player).is_some_and(|s| s.simple_physics);
+            let physics = format!("Physics: {}", if simple { "Simple" } else { "Realistic" });
+            draw_centered(&physics, screen.y * 0.35 + 172.0, 18.0, LIGHTGRAY);
             if self.test.is_some() {
                 let line = "Test flight:  O  shows or hides the orders and waves";
                 draw_centered(line, screen.y * 0.35 + 146.0, 18.0, SKYBLUE);

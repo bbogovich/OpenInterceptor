@@ -715,6 +715,14 @@ fn cockpit() -> Ty {
         f("model_offset", Ty::Numbers(3), "metres from the eye: x right, y up, -z ahead"),
         f("model_scale", Ty::Num, "model units to metres"),
         f(
+            "overhead",
+            Ty::Struct(vec![
+                f("model", Ty::Asset, "the console's model, laid out at the design's top edge; offset and scale are the cockpit's"),
+                f("rise", Ty::Num, "how far it may rise above that edge on a squarer window, design px (0)"),
+            ]),
+            "3D cockpits: a second model over the pilot's view, such as a console that hangs from the canopy",
+        ),
+        f(
             "instruments",
             Ty::Dict(Box::new(Ty::Numbers(4))),
             "instrument name: [x, y, width, height] in the design space",

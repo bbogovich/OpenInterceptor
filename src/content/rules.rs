@@ -1059,6 +1059,8 @@ pub struct CockpitDef {
     pub model: Option<String>,
     pub model_offset: [f32; 3],
     pub model_scale: f32,
+    /// A second model over the pilot's view, if any (`overhead:`).
+    pub overhead: Option<Overhead>,
     /// Instrument rectangles in design-space pixels: `(x, y, w, h)`.
     pub instruments: HashMap<String, [f32; 4]>,
     /// 3D cockpits: instruments drawn in perspective on the model's surface.
@@ -1077,6 +1079,18 @@ pub struct CockpitDef {
     /// Panels not to draw at all (`hide: [power, systems]`): without this, a cockpit that
     /// places no `power` or `systems` rectangle gets a panel in the corner.
     pub hide: Vec<String>,
+}
+
+/// A console over the pilot's view (`cockpits: {<id>: {overhead: {model, rise}}}`): a model of
+/// its own, laid out at the design's top edge, that the engine tips up where a squarer window
+/// shows more above that edge.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Overhead {
+    /// Asset reference of the model; like the cockpit's, its `instrument_<name>` materials say
+    /// where instruments are.
+    pub model: String,
+    /// The most it rises, in design pixels.
+    pub rise: f32,
 }
 
 /// The geometry of the `ship_status` instrument's shield bands, so they can lie exactly on

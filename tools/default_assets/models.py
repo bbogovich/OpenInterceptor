@@ -2019,32 +2019,15 @@ COCKPIT = {
 # The panes the engine shows an instrument on: the material's name says which one, its UV map
 # where. Its colour is the dark glass behind the instrument.
 COCKPIT.update({f"instrument_{k}": COCKPIT["screen"] for k in (
-    "radar_front", "radar_rear", "mfd", "speed", "gauge2", "ship_status", "gauge4", "power", "systems", "message")})
+    "radar_front", "radar_rear", "mfd", "speed", "gauge2", "ship_status", "gauge4", "power", "systems", "message", "comms", "enemy_lock",
+    "missile", "beam", "beam_charge", "link", "status")})
 
 
-def guard_cockpit():
-    """The Guard's 3D cockpit, in metres around the pilot's eye at the origin: a 1950s
-    rocket-ship dashboard in ivory enamel and red lacquer with polished chrome.
-
-    The dashboard's face is a plane tilted back 20 degrees about 0.8 m ahead of the eye.
-    Every instrument is first laid out in design-space pixels (where the HUD will draw
-    it), then *lifted* onto that plane by casting the ray from the eye through each
-    outline pixel. The bezel therefore frames exactly the rectangle the engine draws in,
-    and the rectangles written to the .ini are measured back from the 3D geometry by
-    projecting each opening (so the two can never disagree).
-
-    The design space is 16:9, but on a squarer window the engine widens the vertical
-    field of view (to about 76 degrees on 4:3), so the red lower fascia carries the dash
-    face down to about 52 degrees below the horizon and side consoles fill the lower
-    corners - parts a 16:9 screen never shows.
-    Returns (model, {instrument: (x, y, w, h)})."""
-    m = Model("guard_cockpit", COCKPIT, CAPITAL)
-    tilt = math.radians(20)
-    n = (0.0, math.sin(tilt), math.cos(tilt))     # the dash face's normal, toward the pilot
-    P0 = (0.0, -0.33, -0.80)                       # a point on the dash face
-    U = (1.0, 0.0, 0.0)                            # right, along the face
-    V = cross(n, U)                                # up the face; (U, V, n) is right-handed
-
+def face_tools(m, P0, U, V, n):
+    """What lays things out on a flat instrument panel of model `m`: the plane through `P0`
+    with its right `U`, its up `V` and its normal `n` toward the pilot. Everything is given in
+    design-space pixels and lifted onto the plane along the line of sight (see
+    [`guard_cockpit`]). `rects` collects the openings, measured back from the geometry."""
     def lift(px, py, offset=0.0):
         """Where the ray through pixel (px, py) meets the dash face (moved `offset`
         toward the pilot), as plane coordinates (u, v)."""
@@ -2075,32 +2058,6 @@ def guard_cockpit():
                 a = math.radians(a0 + 90 * i / k)
                 pts.append((cx + rad * math.cos(a), cy - rad * math.sin(a)))
         return pts
-
-    # Dashboard body: an ivory upper face (stepped deco top edge with a raised crest
-    # for the badge) over a red lower fascia, both extruded 0.3 m away from the pilot.
-    top = [(-80, 505), (260, 505), (300, 462), (540, 462), (575, 410), (705, 410), (740, 462), (980, 462),
-           (1020, 505), (1360, 505)]
-    join, bottom = 722, 1150
-    dash_th = 0.3
-    back = sub(P0, mul(n, dash_th / 2))
-    for name, outline_px, mat in (("dash", [(-80, join), (1360, join)] + top[::-1], "ivory"),
-                                  ("fascia", [(-80, bottom), (1360, bottom), (1360, join), (-80, join)], "lacquer")):
-        m.add(prism(name, [lift(px, py) for px, py in outline_px], dash_th, mat, origin=back, s_axis=U, t_axis=V))
-    plate("fascia_trim", [(-80, join + 5), (1360, join + 5), (1360, join - 5), (-80, join - 5)], "chrome", 0.0, 0.008)
-    for k, py in enumerate((792, 816, 840)):  # chrome speed lines across the fascia
-        x0, x1 = 120 + k * 60, 1160 - k * 60
-        plate("fascia_line", [(x0, py + 4), (x1, py + 4), (x1, py - 4), (x0, py - 4)], "chrome", 0.0, 0.006)
-
-    # Chrome trim tube along the top edge of the dash.
-    tpts = [plane_point(lift(px, py), 0.012) for px, py in top]
-    for a, b in zip(tpts, tpts[1:]):
-        m.add(cylinder_between("trim", a, b, 0.012, "chrome", 6))
-    for p in tpts[1:-1]:
-        m.add(sphere("trim_joint", 0.0125, "chrome", 6, 3).transformed(IDENTITY, p))
-
-    # Red lacquer panels behind the two instrument clusters (under the bezels).
-    plate("lacquer_l", rrect_px(272, 497, 512, 712, 14), "lacquer", 0.0, 0.002)
-    plate("lacquer_r", rrect_px(768, 497, 1008, 712, 14), "lacquer", 0.0, 0.002)
 
     rects = {}
 
@@ -2164,6 +2121,60 @@ def guard_cockpit():
 
     def rect_instrument(name, x0, y0, x1, y1, rad, rim):
         bezel(name, lambda g: rrect_px(x0 - g, y0 - g, x1 + g, y1 + g, rad + g), rim)
+
+    return lift, plane_point, plate, circle_px, rrect_px, round_instrument, rect_instrument, rects
+
+
+def guard_cockpit():
+    """The Guard's 3D cockpit, in metres around the pilot's eye at the origin: a 1950s
+    rocket-ship dashboard in ivory enamel and red lacquer with polished chrome.
+
+    The dashboard's face is a plane tilted back 20 degrees about 0.8 m ahead of the eye.
+    Every instrument is first laid out in design-space pixels (where the HUD will draw
+    it), then *lifted* onto that plane by casting the ray from the eye through each
+    outline pixel. The bezel therefore frames exactly the rectangle the engine draws in,
+    and the rectangles written to the .ini are measured back from the 3D geometry by
+    projecting each opening (so the two can never disagree).
+
+    The design space is 16:9, but on a squarer window the engine widens the vertical
+    field of view (to about 76 degrees on 4:3), so the red lower fascia carries the dash
+    face down to about 52 degrees below the horizon and side consoles fill the lower
+    corners - parts a 16:9 screen never shows.
+    Returns (model, {instrument: (x, y, w, h)})."""
+    m = Model("guard_cockpit", COCKPIT, CAPITAL)
+    tilt = math.radians(20)
+    n = (0.0, math.sin(tilt), math.cos(tilt))     # the dash face's normal, toward the pilot
+    P0 = (0.0, -0.33, -0.80)                       # a point on the dash face
+    U = (1.0, 0.0, 0.0)                            # right, along the face
+    V = cross(n, U)                                # up the face; (U, V, n) is right-handed
+
+    lift, plane_point, plate, circle_px, rrect_px, round_instrument, rect_instrument, rects = face_tools(m, P0, U, V, n)
+
+    # Dashboard body: an ivory upper face (stepped deco top edge with a raised crest
+    # for the badge) over a red lower fascia, both extruded 0.3 m away from the pilot.
+    top = [(-80, 505), (260, 505), (300, 462), (540, 462), (575, 410), (705, 410), (740, 462), (980, 462),
+           (1020, 505), (1360, 505)]
+    join, bottom = 722, 1150
+    dash_th = 0.3
+    back = sub(P0, mul(n, dash_th / 2))
+    for name, outline_px, mat in (("dash", [(-80, join), (1360, join)] + top[::-1], "ivory"),
+                                  ("fascia", [(-80, bottom), (1360, bottom), (1360, join), (-80, join)], "lacquer")):
+        m.add(prism(name, [lift(px, py) for px, py in outline_px], dash_th, mat, origin=back, s_axis=U, t_axis=V))
+    plate("fascia_trim", [(-80, join + 5), (1360, join + 5), (1360, join - 5), (-80, join - 5)], "chrome", 0.0, 0.008)
+    for k, py in enumerate((792, 816, 840)):  # chrome speed lines across the fascia
+        x0, x1 = 120 + k * 60, 1160 - k * 60
+        plate("fascia_line", [(x0, py + 4), (x1, py + 4), (x1, py - 4), (x0, py - 4)], "chrome", 0.0, 0.006)
+
+    # Chrome trim tube along the top edge of the dash.
+    tpts = [plane_point(lift(px, py), 0.012) for px, py in top]
+    for a, b in zip(tpts, tpts[1:]):
+        m.add(cylinder_between("trim", a, b, 0.012, "chrome", 6))
+    for p in tpts[1:-1]:
+        m.add(sphere("trim_joint", 0.0125, "chrome", 6, 3).transformed(IDENTITY, p))
+
+    # Red lacquer panels behind the two instrument clusters (under the bezels).
+    plate("lacquer_l", rrect_px(272, 497, 512, 712, 14), "lacquer", 0.0, 0.002)
+    plate("lacquer_r", rrect_px(768, 497, 1008, 712, 14), "lacquer", 0.0, 0.002)
 
     # The openings are fixed (the rules reference these rectangles); only rims changed.
     round_instrument("radar_front", 178, 618, 78, 20, 24)
@@ -2241,6 +2252,43 @@ def guard_cockpit():
         rib(mid, top_p, (-sx * 0.006, -0.006, 0.004))
         m.add(sphere("rib_joint", 0.0095, "chrome", 6, 4).transformed(IDENTITY, mid))
     rib((-0.45, 0.62, -0.9), (0.45, 0.62, -0.9), (0.0, -0.008, 0.004))
+    return m, rects
+
+
+def guard_console():
+    """The console that hangs from the canopy's hoop over the pilot's view: the wide screen of
+    the radio, and under it the weapons and the engine's readings between two square lamps.
+
+    It is laid out at the top edge of a 16:9 window. A squarer window shows more above that
+    edge, and there the engine tips the console up about the pilot's eye (`overhead: {rise}`),
+    so that it covers as little of the view as the window allows."""
+    m = Model("guard_console", COCKPIT, CAPITAL)
+    # The face looks straight at the pilot, 0.85 m along the ray to its middle.
+    P0 = mul(unproject_dir(640, 64), 0.85)
+    n = norm(mul(P0, -1.0))
+    U = (1.0, 0.0, 0.0)
+    V = cross(n, U)
+    lift, plane_point, plate, circle_px, rrect_px, _, rect_instrument, rects = face_tools(m, P0, U, V, n)
+
+    # The body, narrower at the foot, with a red panel on its face and a chrome edge round it.
+    outline = [(352, -12), (928, -12), (928, 112), (908, 131), (372, 131), (352, 112)]
+    th = 0.10
+    m.add(prism("console_body", [lift(px, py) for px, py in outline[::-1]], th, "ivory",
+                origin=sub(P0, mul(n, th / 2)), s_axis=U, t_axis=V))
+    plate("console_panel", rrect_px(360, 84, 920, 127, 8), "lacquer", 0.0, 0.002)
+    edge = [plane_point(lift(px, py), 0.0) for px, py in outline]
+    for a, b in zip(edge, edge[1:] + edge[:1]):
+        m.add(cylinder_between("console_edge", a, b, 0.006, "chrome", 6))
+    for p in edge:
+        m.add(sphere("console_joint", 0.0063, "chrome", 6, 3).transformed(IDENTITY, p))
+
+    rect_instrument("comms", 372, 5, 908, 81, 8, 4)
+    rect_instrument("enemy_lock", 372, 91, 402, 121, 4, 2)
+    rect_instrument("link", 878, 91, 908, 121, 4, 2)
+    rect_instrument("missile", 412, 88, 620, 104, 3, 2)
+    rect_instrument("beam", 628, 88, 752, 104, 3, 2)
+    rect_instrument("beam_charge", 760, 88, 868, 104, 3, 2)
+    rect_instrument("status", 412, 109, 868, 125, 3, 2)
     return m, rects
 
 
@@ -3551,6 +3599,13 @@ def build_all(write=True):
         write_model(cockpit, folder)
         write_instruments(rects)
     report.append((cockpit, 0))
+    console, over = guard_console()
+    validate_model(console)
+    if write:
+        write_model(console, folder)
+    report.append((console, 0))
+    for k, r in over.items():
+        rects[f"(console) {k}"] = r
     return report, rects
 
 

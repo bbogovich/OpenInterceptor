@@ -46,6 +46,9 @@ pub(super) fn cockpits(resolved: &Resolved, errors: &mut Vec<String>) -> Vec<Coc
             model,
             model_offset: offset,
             model_scale: g.num("model_scale").unwrap_or(1.0),
+            overhead: g.node("overhead").map(Get).and_then(|o| {
+                Some(Overhead { model: o.str("model")?.to_string(), rise: o.num("rise").unwrap_or(0.0).max(0.0) })
+            }),
             instruments,
             anchors,
             id: id.clone(),

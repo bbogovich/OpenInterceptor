@@ -14,6 +14,13 @@ pub struct MessageRules {
     pub turn: Option<f32>,
     /// Seconds the words stay; nothing takes them away sooner.
     pub text: f32,
+    /// Seconds after which they make room for another message that waits (`None`: not before
+    /// their time is over).
+    pub text_waiting: Option<f32>,
+    /// Messages show on the radio's screen ([`crate::hud::tv`]), one at a time: in a cockpit on
+    /// its `comms` instrument, else on a panel here, `[left, top, width, height]` as shares of
+    /// the window. `None`: in the rows of the `message` instrument.
+    pub tv: Option<[f32; 4]>,
     /// How many messages show at a time, one to a row.
     pub rows: usize,
     /// How many may wait for a row. One more, and the oldest of them is only in the list.
@@ -66,6 +73,8 @@ impl Default for MessageRules {
             picture: 5.0,
             turn: None,
             text: 10.0,
+            text_waiting: None,
+            tv: None,
             rows: 2,
             backlog: 4,
             burst_gap: 1.5,
@@ -81,11 +90,18 @@ impl MessageRules {
     pub(super) fn parse(g: Get) -> MessageRules {
         let d = MessageRules::default();
         let count = |g: Get, k: &str, d: usize, most: f32| g.num(k).map_or(d, |v| v.clamp(0.0, most) as usize);
+        let tv = g.node("tv").map(Get).map(|t| match t.nums("panel").as_deref() {
+            Some(&[x, y, w, h]) => [x.clamp(0.0, 0.9), y.clamp(0.0, 0.9), w.clamp(0.1, 1.0), h.clamp(0.05, 0.5)],
+            _ => [0.27, 0.07, 0.46, 0.13],
+        });
         MessageRules {
             picture: g.qty("picture", Unit::Time).unwrap_or(d.picture).max(0.0),
             turn: g.qty("turn", Unit::Time).map(|t| t.max(0.5)),
             text: g.qty("text", Unit::Time).unwrap_or(d.text).max(1.0),
-            rows: count(g, "rows", d.rows, 5.0).max(1),
+            text_waiting: g.qty("text_waiting", Unit::Time).map(|t| t.max(1.0)),
+            tv,
+            // The screen holds one message.
+            rows: if tv.is_some() { 1 } else { count(g, "rows", d.rows, 5.0).max(1) },
             backlog: count(g, "backlog", d.backlog, 20.0),
             burst_gap: g.qty("burst_gap", Unit::Time).unwrap_or(d.burst_gap).max(0.0),
             speaker: g.str("speaker").map(str::to_string),
@@ -104,7 +120,21 @@ impl MessageRules {
                 "after this long it makes room for another speaker who waits (not before its time is over)",
             ),
             f("text", Ty::Qty(Unit::Time), "how long the words of a message stay; nothing removes them sooner (10s)"),
-            f("rows", Ty::Num, "how many messages show at a time, 1 to 5 (2)"),
+            f(
+                "text_waiting",
+                Ty::Qty(Unit::Time),
+                "after this long they make room for another message that waits (not before their time is over)",
+            ),
+            f(
+                "tv",
+                Ty::Struct(vec![f(
+                    "panel",
+                    Ty::Numbers(4),
+                    "where it is without a cockpit's comms instrument: [left, top, width, height], 0..1 of the window ([0.27, 0.07, 0.46, 0.13])",
+                )]),
+                "messages show one at a time on a wide screen, with the speaker's picture (none: in the message rows)",
+            ),
+            f("rows", Ty::Num, "how many messages show at a time, 1 to 5 (2); with tv always 1"),
             f(
                 "backlog",
                 Ty::Num,

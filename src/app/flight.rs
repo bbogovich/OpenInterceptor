@@ -473,10 +473,23 @@ fn receive(
     }
 }
 
+/// The console over the pilot's view (`overhead:`), and how far it is tipped up now.
+struct OverheadModel {
+    model: Rc<GpuModel>,
+    offset: Vec3,
+    rise: f32,
+    /// Radians; not a number until it is first drawn.
+    tilt: f32,
+    /// Its instruments as the model has them, before it is tipped up.
+    patches: HashMap<String, layout::Patch>,
+}
+
 /// What belongs to the craft the player sits in: the cockpit's pictures and where its
 /// instruments are. Loaded when a battle starts, and again when the player takes over another
 /// craft ([`FlightSession::take_over`]).
 struct Fit {
+    /// A console over the pilot's view, if the 3D cockpit has one.
+    overhead: Option<OverheadModel>,
     /// 2D cockpit art, if the player's cockpit has an image.
     cockpit: Option<Texture2D>,
     /// The cockpit's wide-screen side bands (R-HUD-013) and their extension art.
@@ -554,6 +567,20 @@ impl Fit {
             Some((gpu, Vec3::from(c.model_offset)))
         });
         let has_cockpit = cockpit.is_some() || cockpit_model.is_some();
+        // The console over the view belongs to a 3D cockpit.
+        let overhead = cockpit_def.filter(|_| cockpit_model.is_some() && cockpit.is_none()).and_then(|c| {
+            let def = c.overhead.as_ref()?;
+            let model = ctx.renderer.models.get(content, &def.model, c.image_pack, c.model_scale)?;
+            let offset = Vec3::from(c.model_offset);
+            let patch = |s: &crate::model::InstrumentSurface| {
+                let flat = layout::Patch::from_surface(s, offset);
+                // The radio's screen has the curved glass of an old television.
+                let bent = (s.name == "comms").then(|| flat.bulged(Vec2::new(0.012, 0.05))).flatten();
+                (s.name.clone(), bent.unwrap_or(flat))
+            };
+            let patches = model.model.instruments.iter().map(patch).collect();
+            Some(OverheadModel { model, offset, rise: def.rise, tilt: f32::NAN, patches })
+        });
         // Anchors apply to a 3D cockpit without 2D art.
         let anchors = match (cockpit_def, &cockpit_model, &cockpit) {
             (Some(c), Some(_), None) => c.anchors.clone(),
@@ -587,6 +614,7 @@ impl Fit {
         let hide = fitted.map(|c| c.hide.clone()).unwrap_or_default();
         let portrait = fitted.and_then(|c| c.art.screen.as_ref()).filter(|s| s.picture).map(|_| Portrait::create());
         Fit {
+            overhead,
             cockpit,
             cockpit_wide,
             wide_art,
@@ -704,6 +732,8 @@ pub struct FlightSession {
     wide_art: [Option<Texture2D>; 2],
     /// 3D cockpit model and its offset from the pilot's eye, if any.
     cockpit_model: Option<(Rc<GpuModel>, Vec3)>,
+    /// The console over the view; its instruments are among the `surfaces`.
+    overhead: Option<OverheadModel>,
     /// The cockpit's design space (instrument coordinates).
     design: Vec2,
     instruments: HashMap<String, [f32; 4]>,
@@ -839,6 +869,7 @@ impl FlightSession {
         self.cockpit_wide = fit.cockpit_wide;
         self.wide_art = fit.wide_art;
         self.cockpit_model = fit.cockpit_model;
+        self.overhead = fit.overhead;
         self.design = fit.design;
         self.instruments = fit.instruments;
         self.ship_status_look = fit.ship_status_look;
@@ -1084,6 +1115,7 @@ impl FlightSession {
             cockpit_wide: fit.cockpit_wide,
             wide_art: fit.wide_art,
             cockpit_model: fit.cockpit_model,
+            overhead: fit.overhead,
             design: fit.design,
             instruments: fit.instruments,
             ship_status_look: fit.ship_status_look,

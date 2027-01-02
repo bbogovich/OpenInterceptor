@@ -9,6 +9,7 @@ use super::faults::{self, Fault, Faults};
 use super::instruments::{self, gauge_values};
 use super::received::{self, Inbox};
 use super::trauma::{self, Trauma, Wear};
+use super::tv::{self, Call};
 use super::{
     gauge_angle, mfd_lines, power_readout, radar_point, status_flags, system_lamps, Lamp, Layout, MessageLog, MfdPage,
 };
@@ -37,6 +38,10 @@ pub struct HudFrame<'a> {
     pub received: &'a Inbox,
     /// Who is talking: shown on the MFD in place of its page.
     pub talk: Option<Talk<'a>>,
+    /// Messages show on the radio's screen (`flight.messages.tv`), and this is the one: the
+    /// `message` instrument then has only the notices of the instruments.
+    pub tv: bool,
+    pub call: Option<Call<'a>>,
     pub now: f64,
     /// Glass instruments (no cockpit art): draw scope rings and gauge dials.
     pub glass: bool,
@@ -204,7 +209,7 @@ pub fn draw_instruments(f: &HudFrame) {
 }
 
 /// Every instrument the HUD knows how to draw.
-pub const INSTRUMENTS: [&str; 22] = [
+pub const INSTRUMENTS: [&str; 23] = [
     "radar_front",
     "radar_rear",
     "gauge1",
@@ -223,6 +228,7 @@ pub const INSTRUMENTS: [&str; 22] = [
     "beam",
     "link",
     "beam_charge",
+    "comms",
     // Small lamps of the painted dashboard. The engine draws nothing there until one breaks.
     "lamp1",
     "lamp2",
@@ -247,10 +253,14 @@ const HUD_BRIGHT: Color = Color::new(0.95, 1.0, 0.95, 1.0);
 
 /// The throttle and status line: throttle, speed, and the drive and system flags.
 fn status_line(world: &crate::sim::World, me: &crate::sim::Ship) -> String {
-    let rules = &world.rules;
-    let class = rules.ship(me.class);
     let v = me.body_velocity();
-    let mut status = format!("THR {:>3.0}%  {:>4.0} m/s  {}", me.throttle * 100.0, v.z, drift_text(v));
+    // (Adding zero turns the "-0" of a craft that hardly moves into "0".)
+    let mut status = format!("THR {:>3.0}%  {:>4.0} m/s", me.throttle * 100.0, v.z.round() + 0.0);
+    // Simple physics let no craft drift, so there is nothing to tell.
+    if !me.simple_physics {
+        status += "  ";
+        status += &drift_text(v);
+    }
     if me.reverse {
         status += "  REV";
     }
@@ -262,12 +272,6 @@ fn status_line(world: &crate::sim::World, me: &crate::sim::Ship) -> String {
     }
     if let Some(h) = me.speed_hold {
         status += &format!("  HOLD {h:.0}");
-    }
-    if class.vct {
-        status += "  VCT";
-    }
-    if me.simple_physics {
-        status += "  SIMPLE";
     }
     // Over a ground (atmospheric battles): altitude above it and vertical speed.
     if let Some(alt) = altitude(world, me) {
@@ -305,6 +309,10 @@ pub fn draw_instrument(f: &HudFrame, me: &crate::sim::Ship, name: &str, r: [f32;
     let rules = &f.world.rules;
     let hull = me.hull / rules.ship(me.class).hull.max(1.0);
     let wear = harm.breaks.get(name).map(|steps| Wear::at(hull, steps)).unwrap_or_default();
+    if name == "comms" {
+        // It cracks, but it never goes dark: what is said can always be read.
+        return draw_comms(f, me, r, wear.stage, harm.trauma.interference(&rules.flight.hits));
+    }
     let px = f.instruments.get(name).map_or(f.layout.scale, |d| r[2] / d[2].max(1.0));
     if let Some(fault) = harm.faults.of(name) {
         return draw_fault(f, me, name, fault, r, px);
@@ -332,6 +340,31 @@ pub fn draw_instrument(f: &HudFrame, me: &crate::sim::Ship, name: &str, r: [f32;
         (n, Some(p)) => p.draw(n - 1, centre_of(r), px),
         (_, None) => draw_cracks(name, r, round, wear, f.text_scale, f.now),
     }
+}
+
+/// The radio's screen (`comms`) in a cockpit: whoever speaks, or what is wrong with the craft.
+fn draw_comms(f: &HudFrame, me: &crate::sim::Ship, r: [f32; 4], stage: usize, hit: f32) {
+    let report = if f.call.is_none() { tv::craft_report(f.world, me) } else { Vec::new() };
+    let screen = tv::Screen {
+        call: f.call,
+        report: &report,
+        stage,
+        // A hit throws the picture about, but the words stay readable.
+        bad: tv::bout(f.now, stage).max(hit * 0.8),
+        // On a curved glass the picture ends short of the texture's edge.
+        margin: if f.text_scale > 1.0 { 2.0 } else { 0.0 },
+        scale: f.text_scale,
+        now: f.now,
+    };
+    let noise = f.harm.map(|h| h.noise);
+    tv::draw(r, &screen, &|r, bad| noise.into_iter().for_each(|n| draw_static(n, r, false, bad, f.now)));
+}
+
+/// The radio's screen as a flat panel, in views without a cockpit: only while somebody speaks.
+pub fn draw_comms_panel(r: [f32; 4], call: Call, now: f64) {
+    let screen = tv::Screen { call: Some(call), report: &[], stage: 0, bad: 0.0, margin: 0.0, scale: 1.0, now };
+    tv::draw(r, &screen, &|r, bad| draw_static(call.talk.noise, r, false, bad, now));
+    draw_rectangle_lines(r[0], r[1], r[2], r[3], 2.0, Color::new(0.6, 0.62, 0.66, 0.9));
 }
 
 /// Whether an instrument is round (as far as cracks and static go).
@@ -680,6 +713,7 @@ fn draw_reading(f: &HudFrame, me: &crate::sim::Ship, name: &str, r: [f32; 4]) {
         "systems" => draw_systems(f, me, r),
         "status" => strip_text(f, r, &status_line(f.world, me), HUD_GREEN),
         "ship_status" => draw_ship_status(f, me, r),
+        "comms" => draw_comms(f, me, r, 0, 0.0),
         _ => {}
     }
 }
@@ -688,6 +722,10 @@ fn draw_reading(f: &HudFrame, me: &crate::sim::Ship, name: &str, r: [f32; 4]) {
 /// the newest notice of the instruments. With it, since when, and whether it was received.
 fn message_row<'a>(f: &HudFrame<'a>, k: usize) -> Option<(&'a str, f64, bool)> {
     let flight = &f.world.rules.flight;
+    if f.tv {
+        let notice = f.messages.notice(f.now).filter(|_| k == 0);
+        return notice.map(|(words, since)| (words, since, false));
+    }
     if let Some((words, since)) = f.received.row(k) {
         return Some((words, since, true));
     }
@@ -701,7 +739,7 @@ fn message_row<'a>(f: &HudFrame<'a>, k: usize) -> Option<(&'a str, f64, bool)> {
 /// The colour of a voice set's messages (`voices.<id>.color`), if it has one of its own.
 fn voice_color(world: &crate::sim::World, speaker: Option<usize>) -> Option<Color> {
     let [r, g, b] = world.rules.voices.get(speaker?)?.color?;
-    Some(Color::new(r, g, b, 1.0))
+    Some(tv::letters(Color::new(r, g, b, 1.0)))
 }
 
 /// Row `k` of the message display in rectangle `r`. Words too long for it move past, so that
@@ -871,7 +909,7 @@ pub fn draw_log(
     }
     for m in inbox.log().skip(page * look.rows).take(look.rows) {
         let color = m.speaker.and_then(|v| rules.voices.get(v)?.color);
-        let color = color.map_or(HUD_BRIGHT, |[r, g, b]| Color::new(r, g, b, 1.0));
+        let color = color.map_or(HUD_BRIGHT, |[r, g, b]| tv::letters(Color::new(r, g, b, 1.0)));
         let time = received::elapsed(m.at);
         // Room for the usual five characters, so that the words stand in a column.
         let column = glyphs::width(&time, size).max(glyphs::width("00:00", size)) + size * 0.6;

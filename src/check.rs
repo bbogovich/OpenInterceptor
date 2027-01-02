@@ -198,8 +198,11 @@ pub fn run_with(content: &Content, hints: bool) -> Report {
     }
     // 3D cockpits: the model and every texture it uses, `original:` references in its
     // materials included (a mod painting a 3D cockpit with the player's cockpit art).
-    for c in &rules.cockpits {
-        let Some(model) = &c.model else { continue };
+    let cockpit_models = rules.cockpits.iter().flat_map(|c| {
+        let over = c.overhead.as_ref().map(|o| &o.model);
+        c.model.iter().chain(over).map(move |m| (c, m))
+    });
+    for (c, model) in cockpit_models {
         match content.load_model(model, c.image_pack, c.model_scale) {
             Ok(m) => {
                 r.models += 1;

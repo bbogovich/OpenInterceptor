@@ -112,6 +112,55 @@ impl Patch {
         patch
     }
 
+    /// The patch turned about the eye by `q`.
+    pub fn turned(&self, q: glam::Quat) -> Patch {
+        Patch { points: self.points.iter().map(|(p, uv)| (q * *p, *uv)).collect(), indices: self.indices.clone() }
+    }
+
+    /// The same flat pane with its picture bent outwards like the glass of an old television:
+    /// `bulge` is how much wider and higher it is at the corners than in the middle of each side.
+    /// The corners then reach past the picture's edge, where a picture with a clear margin shows
+    /// nothing.
+    ///
+    /// The picture is laid on anew, straight as the eye sees the pane and not as it lies on it:
+    /// on a tilted pane its sides would otherwise lean. `None` for a pane that is not flat, or
+    /// not wholly ahead of the eye.
+    pub fn bulged(&self, bulge: Vec2) -> Option<Patch> {
+        let normal = |t: &[u16]| {
+            let [a, b, c] = [0, 1, 2].map(|k| self.points[t[k] as usize].0);
+            (b - a).cross(c - a)
+        };
+        let n = self.indices.chunks_exact(3).map(normal).max_by(|a, b| a.length().total_cmp(&b.length()))?;
+        let (n, at) = (n.try_normalize()?, self.points.first()?.0);
+        if self.points.iter().any(|(p, _)| p.z > -1e-3 || (*p - at).dot(n).abs() > 1e-3 * at.length()) {
+            return None;
+        }
+        // Where the pane is on a screen at distance 1, and back from there onto the pane.
+        let seen = self.points.iter().map(|(p, _)| Vec2::new(p.x, p.y) / -p.z);
+        let (lo, hi) = seen.fold((Vec2::INFINITY, Vec2::NEG_INFINITY), |(lo, hi), q| (lo.min(q), hi.max(q)));
+        let place = |uv: Vec2| {
+            let ray = Vec3::new(lo.x + (hi.x - lo.x) * uv.x, hi.y + (lo.y - hi.y) * uv.y, -1.0);
+            ray * (at.dot(n) / ray.dot(n))
+        };
+        let (n, m) = (24u16, 10u16);
+        let mut patch = Patch::default();
+        for j in 0..=m {
+            for i in 0..=n {
+                let uv = Vec2::new(i as f32 / n as f32, j as f32 / m as f32);
+                let s = uv * 2.0 - Vec2::ONE;
+                let bent = Vec2::new(s.x * (1.0 + bulge.x * s.y * s.y), s.y * (1.0 + bulge.y * s.x * s.x));
+                patch.points.push((place(uv), (bent + Vec2::ONE) * 0.5));
+            }
+        }
+        for j in 0..m {
+            for i in 0..n {
+                let k = j * (n + 1) + i;
+                patch.indices.extend([k, k + 1, k + n + 1, k + 1, k + n + 2, k + n + 1]);
+            }
+        }
+        Some(patch)
+    }
+
     /// How large the whole picture (0..1 both ways) is on screen, in pixels, when the points
     /// lie at `screen`; `None` when the texture coordinates span nothing.
     pub fn picture_size(&self, screen: &[Vec2]) -> Option<Vec2> {
@@ -263,6 +312,30 @@ mod tests {
 
     fn upright() -> Anchor {
         Anchor { at: [0.0, 0.0, -1.0], normal: [0.0, 0.0, 1.0], size: [0.4, 0.2] }
+    }
+
+    #[test]
+    fn a_bulged_pane_keeps_its_place_and_bends_its_picture() {
+        let a = Anchor { at: [0.0, 0.4, -0.8], normal: [0.0, -0.4, 0.9], size: [0.6, 0.1] };
+        let flat = Patch::from_anchor(&a, Vec3::ZERO, 3);
+        let bent = flat.bulged(Vec2::new(0.03, 0.06)).unwrap();
+        // All of it lies on the pane.
+        let n = Vec3::from(a.normal).normalize();
+        assert!(bent.points.iter().all(|(p, _)| (*p - Vec3::from(a.at)).dot(n).abs() < 1e-4));
+        // The first point is the top left corner, past the picture's edge.
+        assert!(bent.points[0].1.x < 0.0 && bent.points[0].1.y < 0.0);
+        // Its sides are upright to the eye: the left ones all at one place across.
+        let across = |k: usize| bent.points[k].0.x / -bent.points[k].0.z;
+        assert!((0..=10).all(|row| (across(row * 25) - across(0)).abs() < 1e-5));
+        // Turned about the eye it keeps its distance.
+        let up = bent.turned(glam::Quat::from_rotation_x(0.1));
+        let (p, q) = (bent.points[0].0, up.points[0].0);
+        assert!((p.length() - q.length()).abs() < 1e-4 && q.y > p.y);
+        // What is not flat, or behind the eye, is left alone.
+        let mut odd = flat.clone();
+        odd.points[5].0.z -= 0.1;
+        assert_eq!(odd.bulged(Vec2::ZERO), None);
+        assert_eq!(flat.turned(glam::Quat::from_rotation_y(3.0)).bulged(Vec2::ZERO), None);
     }
 
     #[test]

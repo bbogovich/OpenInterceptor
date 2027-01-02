@@ -116,8 +116,11 @@ impl Inbox {
     pub fn update(&mut self, rules: &MessageRules, now: f64) {
         self.rows.resize(rules.rows, None);
         let text = f64::from(rules.text);
+        let hurried = rules.text_waiting.map_or(text, |t| f64::from(t).min(text));
         for k in 0..self.rows.len() {
-            if self.rows[k].as_ref().is_some_and(|(_, since)| now - since >= text) {
+            // With others waiting for the place the words stay a little less long.
+            let time = if self.waiting.is_empty() { text } else { hurried };
+            if self.rows[k].as_ref().is_some_and(|(_, since)| now - since >= time) {
                 self.rows[k] = None;
             }
             if self.rows[k].is_none() {
@@ -323,6 +326,25 @@ mod tests {
         assert_eq!(b.row(0), Some(("c", 10.0)), "its full ten seconds, counted from when it showed");
         run(&mut b, &r, 20.0, 20.0);
         assert!(!b.showing());
+    }
+
+    #[test]
+    fn one_at_a_time_and_sooner_while_another_waits() {
+        let r = MessageRules { rows: 1, text_waiting: Some(6.0), ..rules() };
+        let mut b = Inbox::default();
+        b.receive(&r, 0.0, "a".into(), Some(0));
+        b.receive(&r, 1.0, "b".into(), Some(1));
+        run(&mut b, &r, 1.0, 5.9);
+        assert_eq!(b.row(0), Some(("a", 0.0)));
+        run(&mut b, &r, 6.0, 15.9);
+        assert_eq!(b.row(0), Some(("b", 6.0)), "nobody waits: its full ten seconds");
+        run(&mut b, &r, 16.0, 16.0);
+        assert!(!b.showing());
+        // One that comes late takes the place at once.
+        b.receive(&r, 20.0, "c".into(), None);
+        run(&mut b, &r, 20.0, 28.0);
+        b.receive(&r, 28.0, "d".into(), None);
+        assert_eq!(b.row(0), Some(("d", 28.0)));
     }
 
     #[test]

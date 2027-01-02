@@ -1494,14 +1494,15 @@ impl Renderer {
     /// Draws a 3D cockpit around the pilot's eye (the camera), always in front of the
     /// world: the depth buffer is cleared first, and a near plane of 5 cm lets the
     /// geometry sit right in front of the eye. `offset` is in the eye's frame.
-    pub fn draw_cockpit_model(&self, cam: &SpaceCamera, model: &GpuModel, offset: Vec3, sun: Vec3) {
+    pub fn draw_cockpit_model(&self, cam: &SpaceCamera, model: &GpuModel, offset: Vec3, turn: Quat, sun: Vec3) {
         let mut gl = unsafe_gl_context();
         // Everything batched so far must reach the GPU before the depth is cleared.
         gl.flush();
         gl.quad_context.clear(None, Some(1.0), None);
         let near = cam.with_near(0.05);
         self.begin_solid(&near, sun);
-        self.draw_model_lod(&near, model, cam.position + cam.rotation * offset, cam.rotation, Vec3::ZERO, Some(0));
+        let rotation = cam.rotation * turn;
+        self.draw_model_lod(&near, model, cam.position + rotation * offset, rotation, Vec3::ZERO, Some(0));
         gl_use_default_material();
     }
 

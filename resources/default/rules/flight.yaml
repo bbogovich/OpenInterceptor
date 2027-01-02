@@ -65,10 +65,11 @@ flight:
     picture: 5s
     turn: 2s                 # with several on the air, a face makes room for the next after this
     text: 10s
-    rows: 2
+    text_waiting: 6s         # words make room after this long if another message waits
+    tv: {panel: [0.27, 0.07, 0.46, 0.13]}   # the radio's screen; here, in views without a cockpit
     backlog: 4
     speaker: guard_control
-    log: {rows: 10, time: 10s, place: [0.01, 0.12, 0.3], letters: 2.1%, opacity: 50%, scroll: 5, pause: 1s}
+    log: {rows: 10, time: 10s, place: [0.01, 0.12, 0.26], letters: 2.1%, opacity: 50%, scroll: 5, pause: 1s}
   # The target screen reads the shields fore and aft, and what is left behind a bank that is down.
   target_facing: yes
   # Running into something costs a fifth of the shield on that side, however slowly it is done
