@@ -153,6 +153,7 @@ missions:
 | `clear` | distance | the bigger hull's radius, at least 25 m | App 0.22.104: free space, hull to hull, to every craft already in the battle. A member that would enter closer is moved sideways until it has it, so one ship to protect `at: {distance: 0m}` stands beside the player, not on top. |
 | `hangar` | role name | none | App 0.22.126: it comes out of the hangar of that role's ship, instead of everything above ([Carriers](#carriers-and-docking)). |
 | `portal` | role name | none | App 0.22.171: it comes out of the hyperspace portal of that role's station (`portal:` of its class), while that is open; once it has closed nobody comes. Not together with `hangar`. |
+| `docked` | role name | none | App 0.22.172: it lies at a berth of that role's ship or station (its `dock` points) when it appears, and its `do: dock` begins there: the time it stays counts from that moment. With no such ship left nobody comes. |
 | `jump_point` | `random`, `other`, `nearest`, `entry` or a number | none | App 0.22.127: it comes out of one of the battle's [jump points](#jump-points): any, drawn by lot for each arrival; any but the player's own (`other`, app 0.22.130); the one nearest to `from`; the one the player came by (`entry`, app 0.22.166); or, by its number from 1, one of the mission's own `jump_points:` (app 0.22.131). It faces the `from` role. `distance` and `bearing` do not count then. |
 
 Members face the player's start. A role placed `from` another role that has not arrived (or has
@@ -842,6 +843,7 @@ misspelled role is an error with file and line. Difficulty level names are const
 | `stolen(role)`, `stranded(role)`, `retaken(role)` | number | App 0.22.127, with [`boarding:`](#ships-that-can-be-boarded): how many have been taken over so far and not won back; how many of those are stopped and still there; how many have been won back. |
 | `boardable(role)` | number | App 0.22.127: how many boarders can still take over: in the battle and never taken yet. |
 | `escaped(role)` | number | App 0.22.127: how many have left the battle safely in their own hands. |
+| `player_damage(role)` | number | App 0.22.172: the damage the player has done to ships of this role while they were not the player's enemies, in points before shields and armour. For `turns:`: bystanders who mind being shot at, but not a stray shot. Shots of wingmen and anybody else do not count. |
 | `distance(role, role)` | metres | App 0.22.128: between the nearest members of two roles; very large while either is not there. A trigger for arriving: `arrive: distance(courier, host) < 5km`. |
 | `docking_failed(role)` | true/false | App 0.22.127: the role came to dock (`do: dock`), none of it has, and none will: its last wave is beaten, or what it was to dock with (its `goal`, or the `ships` of [`boarding:`](#ships-that-can-be-boarded)) is gone. |
 | `gone(role)` | true/false | App 0.22.126: the role has arrived, and none of it is at work any more: all destroyed, disabled, beaten or away. |
@@ -962,6 +964,7 @@ Four default-campaign missions whose reward is what the Guard *learns*
 | `runaway` | sees a stolen shuttle to its jump point while tugs try to drag it back to a frigate | `goal: {take: passenger, to:, destroy_when:}`, `change:`, `passenger: {known:, stopped:}` |
 | `regents_message` | stops a messenger without destroying it, then holds close to take the message off | `yields:`, `inspect: {disabled: yes}`, `inherit:` |
 | `battle_of_gateway` | defends a station that cannot be saved, sees its shuttles away, and destroys the ring that burns it (app 0.22.161) | [`superweapon:`, `holds_out:`](#superweapons-and-lost-causes), `part_of:`, `falls:`, `friendly:`, `debrief_if:`, `each:`, no `win:` |
+| `the_summit` | defends a station with six shuttles moored at it (`at: {docked: …}`), sees them off after five minutes, and has neutral visitors who turn on a player who shoots at them (`turns`, `player_damage`) (app 0.22.172) |
 | `supply_raid` | destroys two guarded supply ships beyond radar range | reached through `track(raid)` |
 
 ### Examples: environments, hazards and ground installations (app 0.6.4)

@@ -176,6 +176,9 @@ Fixed-map systems and star classes take `habitable: yes` (app 0.22.77): a
 Fixed-map systems also take `bodies`: what is on each orbit, from the star out. Since app 0.22.81 the
 map's [system view](screens.md#one-star-system-system) shows it: `planet`, `planet 2` (the second
 planet picture), `belt` or `none`, for example `ajax: {pos: [3300, 1500], class: red_dwarf, bodies: [planet 2, none, belt, planet 5]}`.
+A system's `landmarks` (app 0.22.172) are places that belong to nobody's economy, shown beside the body of their `orbit` (1 is next to the star):
+`landmarks: [{name: Concordia, orbit: 4, icon: senate, color: [0.55, 0.75, 1.0], text: "Here the Senate meets."}]`. `icon` is one of the screen's
+[`icons`](screens.md), and `text` is added to what the star's box says.
 Without it the bodies come from the star's place on the map. For
 a campaign with [logistics](#logistics), `deposits` and `features` (app 0.9.0).
 

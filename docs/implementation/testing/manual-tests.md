@@ -5484,3 +5484,48 @@ Replaced by MT-6-167: since app 0.22.115 fuel, not a number of systems, decides.
 | **Preconditions** | App 0.22.171 or later, default campaign |
 | **Steps** | 1. Hit one with a seeker. 2. Race another. |
 | **Expected** | One missile destroys it. A Comet is faster than it is. |
+
+### MT-6-430 — The Summit: the talks
+
+| | |
+|---|---|
+| **Scenario** | `--mission the_summit` |
+| **Preconditions** | App 0.22.172 or later, default campaign |
+| **Steps** | 1. Look at the station from all sides. 2. Patrol until the fleet comes. 3. Watch who attacks whom. |
+| **Expected** | The station is a building of its own, with six shuttles at its quays. The fleet comes out at 0:45. The Senate's big ships fight their opposite numbers and the pirates the dreadnought; there are enough saucers left for the Guard. |
+
+### MT-6-431 — The Summit: the shuttles leave
+
+| | |
+|---|---|
+| **Scenario** | `--mission the_summit` |
+| **Preconditions** | App 0.22.172 or later, default campaign |
+| **Steps** | 1. Hold out until 5:00. 2. Shoot the grapplers. 3. See the last shuttle off. |
+| **Expected** | The shuttles cast off at 5:00 without touching the station or each other. A grappler goes for each, and there is time to stop it. The words on the screen say how to win. |
+
+### MT-6-432 — The Summit: the visitors
+
+| | |
+|---|---|
+| **Scenario** | `--mission the_summit`, twice |
+| **Preconditions** | App 0.22.172 or later, default campaign |
+| **Steps** | 1. At 3:00 look for the three strange ships and leave them alone. 2. The second time, shoot at one. |
+| **Expected** | They pass at about a mile, hang there for half a minute and go at their leisure. The great wedge looks enormous. Shot at, all three turn on the Guard, and only on the Guard. |
+
+### MT-6-433 — The Summit in the campaign
+
+| | |
+|---|---|
+| **Scenario** | A campaign after the Battle of Gateway |
+| **Preconditions** | App 0.22.172 or later, default campaign |
+| **Steps** | 1. Before and after Gateway, open the star of Gateway. 2. Wait for chapter 16 and fly it. 3. Look at the next month's accounts. |
+| **Expected** | Concordia is beside the fourth planet both times. Chapter 16 comes three to six days after the battle. Won, *Concordia levy* brings $150,000 a month, and chapter 17 can follow. |
+
+### MT-6-434 — The pirates' pact
+
+| | |
+|---|---|
+| **Scenario** | A campaign after the Battle of Gateway |
+| **Preconditions** | App 0.22.172 or later, default campaign |
+| **Steps** | 1. Read the message on the day of the battle. 2. Look at Reports > Relations. 3. Play on for two months. |
+| **Expected** | The pirates stand at 100% and stay there. No pirate raid or ambush comes any more. Now and then hot-rods join a battle against the Dominion, on the Guard's side. |

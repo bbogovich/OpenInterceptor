@@ -23,7 +23,7 @@ in `<pack>/strategy/story.yaml`:
 
 | File | What it holds |
 |---|---|
-| `resources/default/strategy/story.yaml` | The default campaign's sixteen-chapter serial, side events, the Eclipse Engine plan, relations, the Dominion's strategist, four endings, the encyclopaedia (app 0.10.1), with an entry for each thing that is there from the start (app 0.22.96) |
+| `resources/default/strategy/story.yaml` | The default campaign's seventeen-chapter serial, side events, the Eclipse Engine plan, relations, the Dominion's strategist, four endings, the encyclopaedia (app 0.10.1), with an entry for each thing that is there from the start (app 0.22.96) |
 | `packs/interceptor/strategy/story.yaml` | The X-COM Doomsday arc, the Doomsday plan, two side missions, the alien strategist, three endings (app 0.10.2) |
 
 `events`, `arcs`, `plans`, `endings` and `encyclopaedia` are **definition sections**: they
@@ -212,6 +212,29 @@ hostile; from the bound of `hostile` the share falls evenly to `least` (default 
 (default: as `least`) is the same for [ambushes](strategy.md#ambushes). A raid that is called off is not replaced by somebody else's. It holds for
 planned months (`tempo:`), raids with dice of their own, ambushes, pirates hired by a corporation and attacks on science stations.
 Such a faction stays an enemy in battles and on the map.
+
+### A pact
+
+*App 0.22.172.* From the day a flag is set a faction can be the player's ally for good:
+
+```yaml
+relations:
+  pacts:
+    raiders: {since: gateway_fallen, reputation: 100%, help: 35%, instead: dominion,
+              classes: {hotrod: raider_saucer, patched_rod: scout_saucer}}
+```
+
+| Key | Default | Meaning |
+|---|---|---|
+| `since` | required | The flag it begins with |
+| `reputation` | 100% | What it thinks of the player from then on. Nothing changes it any more, neither deeds nor time |
+| `help` | `allies.<faction>.chance` | How likely its help in a battle is then |
+| `instead` | none | The faction that takes its places among the enemies in missions |
+| `classes` | none | Ship class: the class that comes for it then. Others keep their craft and fly for `instead` |
+
+While it holds, the faction sends no raids and no ambushes, whatever `raiding` says; its raids under way turn back; nobody can hire it against
+anybody; it does not invite the player to raids; and it is a friend at [ships adrift](capital-ships.md#ships-adrift). `instead` leaves a mission alone that says itself
+(`hostile:`, `friendly:`) how the player and the faction stand. The pact depends on nothing but the flag, so it holds in older saved games too.
 
 ### Help in battle
 
@@ -532,7 +555,7 @@ five more queries:
 `resources/default/strategy/story.yaml` (app 0.10.1) is *Perils of the Void*'s serial, as in
 the [campaign definition](../definition/campaigns/default-campaign.md):
 
-- **Arc `serial`**, sixteen chapters (`ch01`, `ch02`, `runaway` (app 0.22.122), `ch03` – `ch09`, `harvest`, `flagship`, `ch10`, `ch11`, `gateway` (app 0.22.161), `ch12`; saves know them by these ids), each a title card (`card(Chapter N -
+- **Arc `serial`**, seventeen chapters (`ch01`, `ch02`, `runaway` (app 0.22.122), `ch03` – `ch09`, `harvest`, `flagship`, `ch10`, `ch11`, `gateway` (app 0.22.161), `summit` (app 0.22.172), `ch12`; saves know them by these ids), each a title card (`card(Chapter N -
   Title | hook)`, app 0.11.1; a `message` before that) and a `mission` offer. Chapters are triggered by the Guard's progress (days,
   research, bases), its relations and the Eclipse Engine's progress (`plan(eclipse_engine)`).
   Chapter 1 is `replayable` and lifts the [veil](strategy.md#veiled) from the Dominion when it is won; chapter 2 begins when the carrier that
@@ -544,7 +567,8 @@ the [campaign definition](../definition/campaigns/default-campaign.md):
   transport, whose charts open the topic `engine_location`; **13** the Engine's site at the Dark Moon (sets
   `engine_site_found`); **14** the test beam; **15** the Battle of Gateway, some days after it (app 0.22.161): it cannot be won, so it is
   `replayable: no` and offered once, and sets `gateway_fallen` as it begins and `ring_destroyed` if the ring is destroyed; from then on the
-  raid `strange_ring` does not come again; **16** the finale `eclipse_assault`.
+  raid `strange_ring` does not come again; **16** *The Summit*, a few days
+  after Gateway (app 0.22.172): won, it sets `treaty_signed`, which brings a monthly income; lost, it is offered once more; **17** the finale `eclipse_assault`.
 - **Chapters whose bespoke mission is not built yet fly the nearest existing mission**
   (`intercept_scouts`, `pocket_ambush`, `ground_strike`, `defend_station`, `outpost_raid` …).
 - **`pod_115`** (app 0.22.116): when a cosmium-115 drive is lost, a cargo pod with metal for one more is hidden in an asteroid belt. An example

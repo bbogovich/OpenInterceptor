@@ -764,6 +764,28 @@ factories on the frontier, and mines are opened for what is missing. New rockets
 not at all. Pilots still sign up. The Senate pays $150,000 a month less. What you had ordered before still arrives. Before the battle is a good
 time to fill the stores.
 
+**The pirates change sides** (app 0.22.172). Gateway was their living too. From that day the Black Comet thinks the world of you, for good:
+its raids and ambushes stop, whoever of them was on the way turns back, and about one time in three some of them join you in a battle with the
+Dominion. They no longer invite you to raids either.
+
+### The Summit
+
+*App 0.22.172, default campaign.* A few days after Gateway the Senate, the companies and the Black Comet meet at **Concordia**, the Senate's station
+above Gateway-4, which has been on the map from the start.
+
+- **Six shuttles**, two of each party, lie at the quays for five minutes. The Dominion's fleet comes after three quarters of a minute: a
+  carrier, two frigates, a dreadnought and saucers.
+- **Who takes whom:** the Senate's carrier and frigates go for their opposite numbers, the pirates for the dreadnought. The saucers are yours.
+- **When the shuttles leave**, a grappler comes for each, with saucers that stop them. Shoot the grapplers first. A shuttle that was stopped can go on once
+  its crew has mended it.
+- **You win** when all shuttles are away or lost, the station stands, and at least one shuttle of **each** party got through. Every shuttle
+  that gets through is paid for.
+- **Somebody else** looks in at three minutes, hangs about for half a minute and leaves. They are nobody's enemy. Shoot at them and they are yours.
+
+The treaty brings $150,000 a month and everybody's good opinion. If the talks fail, they are tried once more.
+
+The battle is over when the last shuttle has gone, or seven minutes in, if each party has at least one delegate away by then: a shuttle that is left lying is fetched in by the station.
+
 ### Enemies that get better
 
 *App 0.22.158.* The Black Comet and the Dominion notice how you are doing. The more your laboratory knows, the longer the war lasts and

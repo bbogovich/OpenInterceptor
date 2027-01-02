@@ -1347,6 +1347,11 @@ a collision without shields does damage by the square of the speed (`flight.coll
 third. The Guard grappler tows disabled enemies out of a battle (`mission/recovery.rs`), and after a win only as many come home as there is somebody to fetch
 them. Tested with the real data (`soak/recovery.rs`); by hand: MT-6-393 to 395. `interceptor` is unchanged.
 
+**The Summit and the pirates' pact** (app 0.22.172): chapter 16, `the_summit`, at the Senate's station Concordia, which the map shows from the first day
+(`landmarks:`). New in the engine: ships that begin moored (`at: {docked: …}`), a measure of the harm the player does to bystanders
+(`player_damage`), and a faction that becomes an ally for good (`relations.pacts`). Tests: `soak/summit.rs`, `campaign/relations/tests.rs`. Manual tests MT-6-430 to
+MT-6-434.
+
 **The Battle of Gateway as a second act** (app 0.22.171): the humming ring drifts to within 1.5 km of the station while it charges
 (`superweapon.closes_to`), with robots of its own; two pirate frigates attack the carrier; the Senate's carrier comes out of the gate at three
 minutes (`at: {portal: …}`). A player who is shot down goes on in a wingman's craft (`flight.take_over`, `src/mission/relay.rs`). Music: a set for the pirates and
