@@ -1081,9 +1081,9 @@ pub struct CockpitDef {
     pub hide: Vec<String>,
 }
 
-/// A console over the pilot's view (`cockpits: {<id>: {overhead: {model, rise}}}`): a model of
-/// its own, laid out at the design's top edge, that the engine tips up where a squarer window
-/// shows more above that edge.
+/// A console over the pilot's view (`cockpits: {<id>: {overhead: {…}}}`): a model of its own,
+/// laid out at the design's top edge, that the engine tips up where a squarer window shows more
+/// above that edge. With `tuck` its upper part comes down only while somebody is on the radio.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Overhead {
     /// Asset reference of the model; like the cockpit's, its `instrument_<name>` materials say
@@ -1091,6 +1091,11 @@ pub struct Overhead {
     pub model: String,
     /// The most it rises, in design pixels.
     pub rise: f32,
+    /// How much of its top is out of sight above the window while the radio is silent, in design
+    /// pixels (0: it always hangs where it is).
+    pub tuck: f32,
+    /// Seconds it takes to come down or go up.
+    pub slide: f32,
 }
 
 /// The geometry of the `ship_status` instrument's shield bands, so they can lie exactly on

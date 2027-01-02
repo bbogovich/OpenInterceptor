@@ -719,6 +719,8 @@ fn cockpit() -> Ty {
             Ty::Struct(vec![
                 f("model", Ty::Asset, "the console's model, laid out at the design's top edge; offset and scale are the cockpit's"),
                 f("rise", Ty::Num, "how far it may rise above that edge on a squarer window, design px (0)"),
+                f("tuck", Ty::Num, "how much of its top is above the window while nobody is on the radio, design px (0)"),
+                f("slide", Ty::Qty(Unit::Time), "how long it takes to come down or go up (0.4s)"),
             ]),
             "3D cockpits: a second model over the pilot's view, such as a console that hangs from the canopy",
         ),

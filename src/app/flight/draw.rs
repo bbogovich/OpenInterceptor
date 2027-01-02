@@ -68,9 +68,22 @@ impl FlightSession {
         if let (true, View::Cockpit, Some((model, offset))) = (alive, view, &self.cockpit_model) {
             ctx.renderer.draw_cockpit_model(&cam, model, *offset, Quat::IDENTITY, self.sun);
             if let Some(over) = &mut self.overhead {
-                let tilt = hud::tv::console_tilt(self.design, aspect, over.rise);
+                // With nobody on the radio its screen is out of sight above the window.
+                let (now, calls) = (self.world.time, self.received.row(0).is_some());
+                over.place = hud::tv::slid(over.place, calls, (now - over.seen) as f32, over.def.slide);
+                over.seen = now;
+                let down = hud::tv::console_tilt(self.design, aspect, over.def.rise);
+                let tilt = if over.def.tuck > 0.0 {
+                    let up = hud::tv::tucked_tilt(self.design, aspect, over.def.tuck);
+                    // It starts and stops gently ("smoothstep").
+                    let p = over.place * over.place * (3.0 - 2.0 * over.place);
+                    up + (down - up) * p
+                } else {
+                    down
+                };
                 let turn = Quat::from_rotation_x(tilt);
-                // (A tilt that is not a number yet is different from every other.)
+                // Only while it moves are its instruments placed anew. (A tilt that is not a number
+                // yet is different from every other.)
                 if over.tilt != tilt {
                     over.tilt = tilt;
                     self.surfaces.extend(over.patches.iter().map(|(name, p)| (name.clone(), p.turned(turn))));

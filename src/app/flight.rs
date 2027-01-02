@@ -34,7 +34,7 @@ pub use squadron::{Mate, MateReport, Tug};
 
 use super::view3d::Portrait;
 use super::{AppContext, Next};
-use crate::content::rules::{Anchor, GaugeValue};
+use crate::content::rules::{Anchor, GaugeValue, Overhead};
 use crate::content::scenario::NavPoint;
 use crate::hud::art::ArtTextures;
 use crate::hud::glyphs::{self, draw_text};
@@ -477,7 +477,10 @@ fn receive(
 struct OverheadModel {
     model: Rc<GpuModel>,
     offset: Vec3,
-    rise: f32,
+    def: Overhead,
+    /// Where it is between up (0) and down (1), and at which battle time.
+    place: f32,
+    seen: f64,
     /// Radians; not a number until it is first drawn.
     tilt: f32,
     /// Its instruments as the model has them, before it is tipped up.
@@ -579,7 +582,7 @@ impl Fit {
                 (s.name.clone(), bent.unwrap_or(flat))
             };
             let patches = model.model.instruments.iter().map(patch).collect();
-            Some(OverheadModel { model, offset, rise: def.rise, tilt: f32::NAN, patches })
+            Some(OverheadModel { model, offset, def: def.clone(), place: 0.0, seen: 0.0, tilt: f32::NAN, patches })
         });
         // Anchors apply to a 3D cockpit without 2D art.
         let anchors = match (cockpit_def, &cockpit_model, &cockpit) {

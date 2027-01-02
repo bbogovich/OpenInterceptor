@@ -246,6 +246,22 @@ pub fn console_tilt(design: Vec2, aspect: f32, rise: f32) -> f32 {
     ((half + above) / focal).atan() - (half / focal).atan()
 }
 
+/// How far it is tipped up with its top `tuck` design pixels out of sight, radians: what is that
+/// far below the design's top edge is then at the window's.
+pub fn tucked_tilt(design: Vec2, aspect: f32, tuck: f32) -> f32 {
+    let half = design.y * 0.5;
+    let focal = half / 30f32.to_radians().tan();
+    let above = ((design.x / aspect.max(0.1) - design.y) * 0.5).max(0.0);
+    ((half + above) / focal).atan() - ((half - tuck) / focal).atan()
+}
+
+/// The next place of something that slides between 0 (up) and 1 (down): from `place` towards
+/// where it is `wanted`, `dt` seconds later, all the way in `slide` seconds.
+pub fn slid(place: f32, wanted: bool, dt: f32, slide: f32) -> f32 {
+    let step = if slide > 0.0 { dt.max(0.0) / slide } else { 1.0 };
+    (if wanted { place + step } else { place - step }).clamp(0.0, 1.0)
+}
+
 /// `v` tipped up by `tilt` about the eye.
 pub fn tipped(v: Vec3, tilt: f32) -> Vec3 {
     glam::Quat::from_rotation_x(tilt) * v
@@ -519,5 +535,26 @@ mod tests {
         let p = tipped(Vec3::new(0.0, 30f32.to_radians().tan(), -1.0), four_three);
         let px = p.y / -p.z * 360.0 / 30f32.to_radians().tan();
         assert!((px - 434.0).abs() < 0.1, "{px}");
+    }
+
+    #[test]
+    fn a_silent_radio_is_out_of_sight_and_comes_down_for_a_call() {
+        let design = Vec2::new(1280.0, 720.0);
+        let focal = 360.0 / 30f32.to_radians().tan();
+        // What is 84 pixels below the design's top is at the window's top edge, on any window.
+        for aspect in [21.0 / 9.0, 16.0 / 9.0, 1.5, 4.0 / 3.0] {
+            let p = tipped(Vec3::new(0.3, (360.0 - 84.0) / focal, -1.0), tucked_tilt(design, aspect, 84.0));
+            let top = (1280.0 / aspect / 2.0).max(360.0);
+            assert!((p.y / -p.z * focal - top).abs() < 0.1, "{aspect}");
+        }
+        // It takes its time down and up, and stops at both ends.
+        let near = |a: f32, b: f32| assert!((a - b).abs() < 1e-5, "{a} {b}");
+        near(slid(0.0, true, 0.1, 0.4), 0.25);
+        near(slid(0.9, true, 0.1, 0.4), 1.0);
+        near(slid(1.0, false, 0.2, 0.4), 0.5);
+        near(slid(0.1, false, 5.0, 0.4), 0.0);
+        // Without a time it is there at once; a paused battle leaves it where it is.
+        near(slid(0.0, true, 0.0, 0.0), 1.0);
+        near(slid(0.3, false, 0.0, 0.4), 0.3);
     }
 }
