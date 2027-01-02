@@ -8724,6 +8724,12 @@ A pilot's psionics come from its <a href="#pilot-records-and-grades">record</a> 
 <td>App 0.22.163: too massive for shots and warheads to shove or spin while it works. Once it is disabled or broken they do, by its <code>mass</code>; a large <code>angular_damp</code> lets the spin last. The humming ring.</td>
 </tr>
 <tr>
+<td><code>missiles_kill</code></td>
+<td>bool</td>
+<td>no</td>
+<td>App 0.22.171: any missile, mine or blast that does it harm destroys it, whatever shields and hull it has left. Not while the mission's <code>holds_out</code> protects its hull. The robot sentinels.</td>
+</tr>
+<tr>
 <td><code>pilot_grade</code></td>
 <td>number</td>
 <td>none</td>
@@ -9351,6 +9357,12 @@ original's first targeting system: 2.5 s, 2.5° and 3 km (verified). See
 <td>number</td>
 <td>1</td>
 <td>Model units to metres.</td>
+</tr>
+<tr>
+<td><code>overhead</code></td>
+<td><code>{model, rise, tuck, slide}</code></td>
+<td>none</td>
+<td>App 0.22.174: a second model, hung from the top of the window, with instruments of its own. <code>rise</code> (0): how far it may rise on a squarer window, in design pixels. App 0.22.175: <code>tuck</code> (0): how much of its top is out of sight while nobody is on the radio, in design pixels; <code>slide</code> (<code>0.4s</code>): how long it takes to come down or go up (<a href="../cockpits/#radio-screen">Cockpits › The radio's screen</a>).</td>
 </tr>
 <tr>
 <td><code>instruments</code></td>
@@ -10157,6 +10169,12 @@ When a class breaks off, jinks or flees is still the pack's own (derived).</p>
 <td>App 0.22.111: once a mission's result is in, the battle goes on while enemy craft that can fight are left, and <code>debrief_delay</code> begins when the last is destroyed, shot helpless or gone. Until then the player leaves by a jump point only (since app 0.22.141): Enter does nothing, and the pause menu gives up the craft in a campaign, as before the result. The result stands either way. With no enemy left the player may jump from anywhere, press Enter, or wait. Kills and losses go on counting; no more waves arrive. Stations, turrets, mines and probes do not count. The default campaign: yes.</td>
 </tr>
 <tr>
+<td><code>take_over</code></td>
+<td>time</td>
+<td>none</td>
+<td>App 0.22.171: this long after the player's craft is lost the player goes on in the next wingman's that can still fly, in its cockpit. Without the key, or with no such wingman, the battle is over. <code>default</code>: <code>3.5s</code>.</td>
+</tr>
+<tr>
 <td><code>disabled</code></td>
 <td>map</td>
 <td>none</td>
@@ -10644,9 +10662,24 @@ are not messages: they use a free row for a short time.</p>
 <td>How long the speaker's picture shows for each message.</td>
 </tr>
 <tr>
+<td><code>turn</code></td>
+<td>none (<code>default</code>: <code>2s</code>)</td>
+<td>App 0.22.171: after this long a picture makes room for another speaker who waits, so that the words of one do not stand under the face of another. Without the key it has its whole time. A voice clip is never cut short.</td>
+</tr>
+<tr>
 <td><code>text</code></td>
 <td><code>10s</code></td>
 <td>How long the words stay; nothing removes them sooner.</td>
+</tr>
+<tr>
+<td><code>text_waiting</code></td>
+<td>none (<code>default</code>: <code>6s</code>)</td>
+<td>App 0.22.174: how long the words stay when another message waits. Without the key it is <code>text</code>.</td>
+</tr>
+<tr>
+<td><code>tv</code></td>
+<td>none (<code>default</code>: <code>{panel: [0.27, 0.07, 0.46, 0.13]}</code>)</td>
+<td>App 0.22.174: messages appear on a screen of their own, one at a time (<code>rows</code> is then 1), with the speaker's face and name. In a cockpit it is the instrument <code>comms</code>; elsewhere a flat panel at <code>panel</code> (left, top, width, height, as shares of the window). See <a href="../cockpits/#radio-screen">Cockpits › The radio's screen</a>.</td>
 </tr>
 <tr>
 <td><code>rows</code></td>
@@ -10656,7 +10689,7 @@ are not messages: they use a free row for a short time.</p>
 <tr>
 <td><code>backlog</code></td>
 <td><code>4</code></td>
-<td>Messages that may wait (0-20); beyond that the oldest is only in the list.</td>
+<td>Messages that may wait (0-20); beyond that the oldest is only in the list, which keeps them all.</td>
 </tr>
 <tr>
 <td><code>burst_gap</code></td>
@@ -10671,7 +10704,7 @@ are not messages: they use a free row for a short time.</p>
 <tr>
 <td><code>log.rows</code>, <code>log.time</code></td>
 <td><code>10</code>, <code>10s</code></td>
-<td>Rows of the list (1-30; its height is fixed), and when it closes.</td>
+<td>Rows of the list (1-30; its height is fixed), and when it closes. With more messages than rows the key turns to the older ones before it closes the list (app 0.22.171).</td>
 </tr>
 <tr>
 <td><code>log.place</code></td>
@@ -11144,7 +11177,8 @@ each weapon. Any sound reference may be <code>cue:&lt;Name&gt;</code>, a cue of 
 app 0.22.84 <code>answers</code> (texts shown with an answer to a taunt) and since
 app 0.13.1 two more keys, which are not lines: <code>name</code> (text, the speaker shown on the comms
 panel; default the id) and <code>face</code> (asset: a picture or a <code>.smk</code> clip, also
-<code>original:&lt;pack&gt;.mps#&lt;member&gt;</code>) (<a href="../voices/#faces-on-the-comms-panel">Faces on the comms panel</a>).</p>
+<code>original:&lt;pack&gt;.mps#&lt;member&gt;</code>) (<a href="../voices/#faces-on-the-comms-panel">Faces on the comms panel</a>). Since app 0.22.171 <code>color</code> (<code>[r, g, b]</code>, 0..1)
+colours the speaker's messages and screen.</p>
 <table>
 <thead>
 <tr>
@@ -11226,7 +11260,7 @@ each time. Like the <code>sounds:</code> section, a clip may be <code>cue:&lt;Na
 <td><code>stingers</code></td>
 <td>map of name → asset</td>
 <td>none</td>
-<td>Played once: <code>victory</code> (a mission won), <code>death</code> (any other result); <code>good</code> and <code>bad</code> are loaded but not yet played.</td>
+<td>Played once: <code>victory</code> (a mission won), <code>death</code> (any other result), <code>good</code> and <code>bad</code>, and since app 0.22.171 the <a href="../music/#cues-in-a-battle">cues of a battle</a>.</td>
 </tr>
 <tr>
 <td><code>threat_range</code></td>

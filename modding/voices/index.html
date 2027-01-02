@@ -7055,6 +7055,11 @@ length plus 0.6 s (at least 2.5 s, so a short chirp still leaves time to read th
 <td>A picture (PNG/TGA, any asset reference), or a <strong>Smacker clip</strong> (<code>.smk</code>) that loops while the voice speaks — also a member of an MPSRC pack, <code>original:mfdanim.mps#&lt;member&gt;</code>. Not a line.</td>
 </tr>
 <tr>
+<td><code>color</code></td>
+<td>a voice set</td>
+<td>App 0.22.171: <code>[r, g, b]</code>, 0..1: the colour of its messages, of its rows in the message list and of the screen it is seen on (default: the cockpit's green). In <code>default</code>: pirates amber, the Dominion purple, the Senate blue, companies teal; the Guard and its colonies green. Not a line.</td>
+</tr>
+<tr>
 <td><code>speaker</code></td>
 <td>a mission chatter entry</td>
 <td>The voice set that says the line (an unknown set is a load error). Without it, a chatter clip that belongs to a set's lines is that set's; otherwise the panel reads <em>COMMS</em>.</td>

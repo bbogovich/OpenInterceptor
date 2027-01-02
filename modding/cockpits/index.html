@@ -5338,6 +5338,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#radio-screen" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The radio's screen and the overhead console
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#hits-and-damage-in-the-cockpit" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7012,6 +7023,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#radio-screen" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The radio's screen and the overhead console
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#hits-and-damage-in-the-cockpit" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7266,8 +7288,20 @@ B <code>[89.5, 398.5, 10, 8]</code>, C <code>[187, 423.5, 9, 7.5]</code>) were m
 <td>Columns: <code>B-&lt;level&gt;</code> and <code>S-&lt;level&gt;</code> (beam and shield charge setting, A–E, one cell lit per level), <code>E&lt;per cent&gt;</code> with a bar for what is left for the engines (app 0.22.155; only with <code>power.engines</code> or <code>flight.drive</code>), then <code>F</code> and <code>A</code> bars for the fore and aft shields as a fraction of their balanced capacity (red below 25 %; the favoured facing's label is white). Without the engines' bar, when the power budget is fully used, <code>used/budget</code> appears in yellow.</td>
 </tr>
 <tr>
+<td><code>jammer</code>, <code>lock_warning</code>, <code>burn</code></td>
+<td>App 0.22.176: lamps with <em>ECM</em>, <em>LOCK</em> and <em>BURN</em> across them, dark with black letters and bright with white ones. They light while the jammer runs, while an enemy locks a missile on you (flashing until the lock holds) and while the afterburner burns. The <code>status</code> line leaves out what has a lamp.</td>
+</tr>
+<tr>
+<td><code>incoming</code></td>
+<td>App 0.22.176: a missile with <em>MSL</em> under it, dim until a missile homes on you, then blinking. Use it in place of <code>enemy_lock</code>.</td>
+</tr>
+<tr>
+<td><code>guns</code></td>
+<td>App 0.22.176: an upright arrow for each gun, from left to right. Lit are those that fire with the next shot: all that are linked, or the one whose turn it is. A broken gun is dim, and all are while the craft cannot fire. Use it in place of <code>link</code>.</td>
+</tr>
+<tr>
 <td><code>status</code></td>
-<td>The throttle, speed and drive/system flags line (<code>THR 20%  -274 m/s  VCT  BURN …</code>), fitted to the rectangle and clipped with <code>..</code> when long.</td>
+<td>The throttle, speed and drive/system flags line (<code>THR 20%  -274 m/s  BURN …</code>), fitted to the rectangle and clipped with <code>..</code> when long.</td>
 </tr>
 <tr>
 <td>strips</td>
@@ -7305,7 +7339,7 @@ header slot), <code>missile</code> (the chosen missile), <code>beam</code> (the 
 linked) and <code>beam_charge</code> (the beams' charge bar).</p>
 <p><code>art:</code> replaces drawn instruments with pictures. An instrument without a picture is still drawn by
 the engine. A picture that cannot be loaded is reported and left out.</p>
-<div class="highlight"><pre><span></span><code><span class="c1"># resources/default/rules/cockpits.yaml (shortened)</span>
+<div class="highlight"><pre><span></span><code><span class="c1"># an example</span>
 <span class="nt">cockpits</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">guard</span><span class="p">:</span>
 <span class="w">    </span><span class="nt">gauges</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">speed</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">beam_power</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">shield_power</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">engine_power</span><span class="p p-Indicator">]</span>
@@ -7488,7 +7522,7 @@ anchor of the same name, and either wins over the 2D rectangle in the cockpit vi
 instrument's name. The engine draws the instrument as a picture and lays it on those faces by
 their UV map, like any texture.</p>
 <ul>
-<li><strong>Names:</strong> <code>radar_front</code>, <code>radar_rear</code>, <code>gauge1</code> – <code>gauge4</code>, <code>mfd</code>, <code>message</code>, <code>power</code>, <code>systems</code>, <code>status</code>, <code>ship_status</code>, <code>speed</code>, <code>enemy_lock</code>, <code>missile</code>, <code>beam</code>, <code>link</code>, <code>beam_charge</code>. Capitals do not matter, and the number Blender adds to a
+<li><strong>Names:</strong> <code>radar_front</code>, <code>radar_rear</code>, <code>gauge1</code> – <code>gauge4</code>, <code>mfd</code>, <code>message</code>, <code>power</code>, <code>systems</code>, <code>status</code>, <code>ship_status</code>, <code>speed</code>, <code>enemy_lock</code>, <code>missile</code>, <code>beam</code>, <code>link</code>, <code>beam_charge</code>, <code>comms</code> (app 0.22.174), <code>jammer</code>, <code>lock_warning</code>, <code>burn</code>, <code>incoming</code>, <code>guns</code> (app 0.22.176). Capitals do not matter, and the number Blender adds to a
   second material of the same name (<code>instrument_mfd.001</code>) is ignored.</li>
 <li><strong>UV map:</strong> 0 to 1 across is the whole instrument, with its top at the top (v = 1) and its left at
   the left (u = 0). A radar or gauge is the largest circle that fits, so its square of UV space
@@ -7610,6 +7644,36 @@ model or a generic base cockpit in <code>resources/default</code>
 viewer, <strong>W</strong> cycles solid / solid + wireframe / wireframe, <strong>[ ]</strong> select faces (Shift: ten at
 a time) and show each face's number, corner count, texture, flags, overlay layer and UVs, <strong>I</strong>
 labels every face towards the camera, and <strong>O</strong> hides overlay-flagged faces.</p>
+<h2 id="radio-screen">The radio's screen and the overhead console<a class="headerlink" href="#radio-screen" title="Permanent link">&para;</a></h2>
+<p><em>App 0.22.174.</em> In the default campaign radio messages appear on a wide, old-fashioned screen above the window: the speaker's
+face with the name under it, the words beside it. Two settings make it:</p>
+<div class="highlight"><pre><span></span><code><span class="c1"># rules/flight.yaml</span>
+<span class="nt">flight</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">messages</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">text</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">10s</span>
+<span class="w">    </span><span class="nt">text_waiting</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">6s</span><span class="w">                          </span><span class="c1"># when another message waits</span>
+<span class="w">    </span><span class="nt">tv</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">panel</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">0.27</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">0.07</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">0.46</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">0.13</span><span class="p p-Indicator">]}</span><span class="w">     </span><span class="c1"># outside the cockpit: left, top, width, height</span>
+
+<span class="c1"># rules/cockpits.yaml</span>
+<span class="nt">cockpits</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">comet</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">overhead</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">model</span><span class="p">:</span><span class="w"> </span><span class="nv">models/guard_console.obj</span><span class="p p-Indicator">,</span><span class="nt"> rise</span><span class="p">:</span><span class="w"> </span><span class="nv">74</span><span class="p p-Indicator">,</span><span class="nt"> tuck</span><span class="p">:</span><span class="w"> </span><span class="nv">84</span><span class="p p-Indicator">,</span><span class="nt"> slide</span><span class="p">:</span><span class="w"> </span><span class="nv">0.4s</span><span class="p p-Indicator">}</span>
+</code></pre></div>
+<ul>
+<li><strong><code>flight.messages.tv</code></strong> turns the screen on. One message shows at a time; words that do not fit go on a second page. The glow takes
+  the speaker's <code>color</code>, and the letters a much lighter tint of it, so even a dark colour can be read.</li>
+<li><strong>The instrument <code>comms</code></strong> is the screen in a cockpit: a material <code>instrument_comms</code>, an anchor or a rectangle, like any other
+  instrument. When nobody speaks it shows damaged systems and what the craft is doing. The <code>message</code> strip then shows only short
+  notices, such as a new target.</li>
+<li><strong><code>overhead.model</code></strong> is a second model, placed and scaled like the cockpit's own. Its <code>instrument_&lt;name&gt;</code> materials work in the same
+  way. The engine tilts it so that it stays at the top of the window on screens of different shapes; <code>rise</code> says how far it may go.</li>
+<li><strong><code>tuck</code> and <code>slide</code></strong> (app 0.22.175) keep the view clear: while nobody speaks, the top <code>tuck</code> design pixels of the console are out of sight
+  above the window. A message brings it down within <code>slide</code>, and after the last one it goes up again. Put the radio's screen at the top of the
+  model and what must always show below it. Without <code>tuck</code> the console stays where it is.</li>
+<li><strong><code>breaks: {comms: [70%, 45%, 25%]}</code></strong> cracks the glass in steps and adds bursts of interference. Unlike the other instruments it never
+  goes dark: messages can still be read through the cracks.</li>
+</ul>
+<p>A cockpit without <code>comms</code> and a campaign without <code>tv</code> work as before.</p>
 <h2 id="hits-and-damage-in-the-cockpit">Hits and damage in the cockpit<a class="headerlink" href="#hits-and-damage-in-the-cockpit" title="Permanent link">&para;</a></h2>
 <p><em>App 0.22.157.</em> Two things are pack data: what a <strong>hit</strong> does while it is felt, and how the instruments <strong>break</strong> as the hull
 gives way. Both are display only; the simulation is the same with and without them.</p>

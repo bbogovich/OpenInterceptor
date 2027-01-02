@@ -4938,6 +4938,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Stingers">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#cues-in-a-battle" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Cues in a battle
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -6813,6 +6830,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Stingers">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#cues-in-a-battle" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Cues in a battle
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -6990,6 +7024,53 @@ segment.</p>
 </tbody>
 </table>
 <p>A stinger plays once, over the segment that is playing.</p>
+<h3 id="cues-in-a-battle">Cues in a battle<a class="headerlink" href="#cues-in-a-battle" title="Permanent link">&para;</a></h3>
+<p><em>App 0.22.171.</em> A set can have stingers for what happens in a battle. While one plays, the music goes on at a third of its level. A set
+without them is silent at these moments, as the <code>interceptor</code> sets are.</p>
+<table>
+<thead>
+<tr>
+<th>Stinger</th>
+<th>When it plays</th>
+<th>Rank</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>setback</code></td>
+<td>A station that the mission protects (<code>protect: yes</code>) is destroyed.</td>
+<td>5</td>
+</tr>
+<tr>
+<td><code>wingman_lost</code></td>
+<td>A wingman is destroyed, or the player's own craft while another can be <a href="../reference/#flight">taken over</a>.</td>
+<td>4</td>
+</tr>
+<tr>
+<td><code>arrival_big</code></td>
+<td>An enemy capital ship, or a craft with a superweapon, arrives.</td>
+<td>3</td>
+</tr>
+<tr>
+<td><code>arrival_&lt;faction id&gt;</code></td>
+<td>Anybody else of that faction arrives, friend or enemy (<code>arrival_raiders</code>).</td>
+<td>2</td>
+</tr>
+<tr>
+<td><code>arrival_enemy</code>, <code>arrival_friend</code></td>
+<td>Somebody arrives whose faction has no cue of its own.</td>
+<td>2</td>
+</tr>
+<tr>
+<td><code>kill</code></td>
+<td>The player destroys an enemy craft (not a mine).</td>
+<td>1</td>
+</tr>
+</tbody>
+</table>
+<p>One cue plays at a time: a cue of a higher rank cuts a lower one short, and any other is dropped, not put off. The same arrival cue is not
+heard again for eight seconds, so a squadron that comes one by one, or several groups together, has one. Craft that are there from the start
+have none. (A friendly capital ship ranks with <code>arrival_big</code>.)</p>
 <h2 id="which-set-plays">Which set plays<a class="headerlink" href="#which-set-plays" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong>In a battle</strong> one of the campaign's sets is chosen by the battle's star-field seed (set
@@ -6997,7 +7078,8 @@ segment.</p>
   battles vary.</li>
 <li>A set with <strong><code>factions: [&lt;faction&gt;]</code></strong> (app 0.22.109) plays only in battles where one of them takes part, and is then the
   only choice. The default campaign's <code>strange</code> set does this for the visitors: unresolved chords and a slow
-  heartbeat, and theremins in the battle.</li>
+  heartbeat, and theremins in the battle. The <code>pirates</code> set (app 0.22.171) has a shanty for battles with the <code>raiders</code>.
+  A faction that the mission makes the player's <a href="../missions/">friend</a> counts only if it brought at least as many craft as there are enemies.</li>
 <li><strong>On the strategy screen</strong> the first set plays its <code>strategy</code> state (or its <code>cruise</code>).</li>
 <li><strong>On the main menu</strong> the first set plays its <code>menu</code> state, else its <code>strategy</code> state.</li>
 <li>Every other screen — the launcher, the credits roll, the viewer, the asset browser, videos and cutscenes — is
@@ -7006,7 +7088,7 @@ segment.</p>
 <h2 id="a-worked-example-the-default-campaign">A worked example: the default campaign<a class="headerlink" href="#a-worked-example-the-default-campaign" title="Permanent link">&para;</a></h2>
 <p>The default campaign's music is synthesised by <code>tools/default_assets/music.py</code> (Python standard
 library only, deterministic): cruise, threat and battle of two seamless four-bar loops each, eight versions of one theme for the
-star map and three tense ones for contacts (app 0.22.137), and two stingers, written as 16 kHz mono WAVs to <code>resources/default/music/</code>.</p>
+star map and three tense ones for contacts (app 0.22.137), a shanty for the pirates in six loops and the seven cues of a battle (app 0.22.171), and two stingers, written as 16 kHz mono WAVs to <code>resources/default/music/</code>.</p>
 <div class="highlight"><pre><span></span><code><span class="c1"># resources/default/rules/music.yaml</span>
 <span class="nt">music</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">serial</span><span class="p">:</span>

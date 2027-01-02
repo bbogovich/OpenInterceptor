@@ -5067,6 +5067,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Actions">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#a-superweapon" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A superweapon
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
         
           <li class="md-nav__item">
@@ -6908,6 +6925,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Actions">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#a-superweapon" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A superweapon
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
         
           <li class="md-nav__item">
@@ -7044,13 +7078,20 @@ action and <code>campaign.intro_video</code> (<a href="#videos">below</a>); othe
 <td>Back to the strategy screen; the clock stays stopped.</td>
 </tr>
 <tr>
+<td>Around a battle</td>
+<td>a mission's <code>cutscene: {before: &lt;id&gt;, win: &lt;id&gt;, …}</code> (<a href="../missions/#a-cutscene-before-or-after-the-battle">Missions</a>)</td>
+<td><code>before</code>: the battle. A result: the debriefing.</td>
+</tr>
+<tr>
 <td>From the command line</td>
 <td><code>openinterceptor --cutscene &lt;id&gt;</code></td>
 <td>The launcher.</td>
 </tr>
 </tbody>
 </table>
-<p>The player skips a cutscene with <strong>Esc</strong> or <strong>Enter</strong>. Music stops while one plays.</p>
+<p>The player skips a cutscene with <strong>Esc</strong> or <strong>Enter</strong>. Music stops while one plays, unless the scene names
+its own (<code>music:</code>). <code>--cutscene &lt;id&gt; --cutscene-at &lt;seconds&gt;</code> starts one in the middle, to
+look at a moment again and again.</p>
 <h2 id="a-worked-example-the-default-campaigns-intro">A worked example: the default campaign's intro<a class="headerlink" href="#a-worked-example-the-default-campaigns-intro" title="Permanent link">&para;</a></h2>
 <p>A Guard patrol of three Comets meets a Dominion saucer over the Gatehouse station; the leader
 fires and the saucer explodes; the camera ends on the station.</p>
@@ -7171,6 +7212,12 @@ fires and the saucer explodes; the camera ends on the station.</p>
 <td>none</td>
 <td>Caption lines and when they show. The text may be a text key (app 0.16.2).</td>
 </tr>
+<tr>
+<td><code>music</code></td>
+<td>name</td>
+<td>none (silence)</td>
+<td>App 0.22.173. The state of the campaign's <a href="../reference/#music">music</a> that plays during it: <code>threat</code>, <code>battle</code> …</td>
+</tr>
 </tbody>
 </table>
 <h3 id="entities">Entities<a class="headerlink" href="#entities" title="Permanent link">&para;</a></h3>
@@ -7232,6 +7279,36 @@ fires and the saucer explodes; the camera ends on the station.</p>
 <td><code>false</code></td>
 <td>Its bolts and missiles fire, hit and show their effects but do <strong>no damage</strong> (app 0.14.1).</td>
 </tr>
+<tr>
+<td><code>count</code></td>
+<td>number</td>
+<td>1</td>
+<td>App 0.22.173. A wing of this many craft: the first is on the path, the others in their places of the formation. They all do the entity's actions.</td>
+</tr>
+<tr>
+<td><code>formation</code></td>
+<td>id</td>
+<td>a vee</td>
+<td>The <a href="../reference/#formations">formation</a> of the wing.</td>
+</tr>
+<tr>
+<td><code>jumps_in</code></td>
+<td>bool</td>
+<td><code>false</code></td>
+<td>It comes out of hyperspace: a jump point opens at its place, in time for <code>enter</code>, and closes behind it.</td>
+</tr>
+<tr>
+<td><code>burns</code></td>
+<td>time</td>
+<td><code>0s</code></td>
+<td>Once destroyed, it goes up in one great flash and its wreckage keeps exploding this long. For stations and capital ships.</td>
+</tr>
+<tr>
+<td><code>modules</code></td>
+<td>bool</td>
+<td><code>false</code></td>
+<td>With its class's turrets and pods; they hold their fire.</td>
+</tr>
 </tbody>
 </table>
 <p><strong>Paths.</strong> The keys are joined by a <strong>centripetal Catmull-Rom spline</strong>: the path passes through
@@ -7240,7 +7317,8 @@ spline — never overshoots or loops at a sharp corner. Before the first key and
 the entity holds its position. The speed follows from the keys: far-apart keys close in time
 make it fast.</p>
 <p><strong>Facing.</strong> An entity faces along its path and <strong>banks into its turns</strong> (up to 60°, from how
-sharply the path bends). An entity with a single key faces straight ahead (−Z).</p>
+sharply the path bends). An entity with a single key faces straight ahead (−Z). Craft stay upright whichever way they fly (app 0.22.173), and one that has
+reached its last key keeps the direction it came in.</p>
 <p><strong>How entities move.</strong> An entity is placed on its path every tick: the simulation never steers
 it, so the flight model (Realistic or Simple) and the AI do not apply. Its velocity is the
 path's, so bolts it fires and its engine glow look right.</p>
@@ -7265,6 +7343,11 @@ path's, so bolts it fires and its engine glow look right.</p>
 <td>Targets that entity and fires its missile, as the battle does (the class needs a missile).</td>
 </tr>
 <tr>
+<td>Superweapon</td>
+<td><code>[time, superweapon, charging time, &lt;entity&gt;, &lt;entity&gt;, …]</code></td>
+<td>Charges the class's superweapon and fires it; all the entities named are destroyed in the same moment.</td>
+</tr>
+<tr>
 <td>Destroy</td>
 <td><code>[time, destroy]</code></td>
 <td>Explodes with the class's explosion, debris and sound.</td>
@@ -7276,6 +7359,22 @@ their sounds are the battle's. <strong>Beams and missiles do real damage</strong
 fire may be destroyed before its own <code>destroy_at</code>. Mark the shooter <code>harmless: true</code> for a show
 of fire that hurts nothing (since app 0.14.1: its hits land, with their flashes and sounds, but
 do no damage), and use <code>destroy</code> for kills.</p>
+<h4 id="a-superweapon">A superweapon<a class="headerlink" href="#a-superweapon" title="Permanent link">&para;</a></h4>
+<p>App 0.22.173. The class needs a <code>superweapon:</code> (<a href="../reference/#superweapons">reference</a>); its stages, disc, beam and
+sound are those of the battles. The stages are stretched or shortened to the charging time. The
+beam goes to the <strong>first</strong> entity; <code>beam.hits_after</code> later that one and <strong>all the others</strong> are
+struck in one tick, and the beam forks from the first to each of them. A wing (<code>count:</code>) counts
+with all its craft.</p>
+<div class="highlight"><pre><span></span><code><span class="nt">entities</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">lens</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">class</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">eclipse_lens</span>
+<span class="w">    </span><span class="nt">keys</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">position</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[[</span><span class="nv">0s</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">0</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">0</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">0</span><span class="p p-Indicator">]]]}</span>
+<span class="w">    </span><span class="c1"># Charges from 27.5 s, fires at 36 s, strikes at 37.5 s.</span>
+<span class="w">    </span><span class="nt">actions</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[[</span><span class="nv">27.5s</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">superweapon</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">8.5s</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">station</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">senate_carrier</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">frigate1</span><span class="p p-Indicator">]]</span>
+<span class="w">  </span><span class="nt">station</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">class</span><span class="p">:</span><span class="w"> </span><span class="nv">summit_station</span><span class="p p-Indicator">,</span><span class="nt"> burns</span><span class="p">:</span><span class="w"> </span><span class="nv">6s</span><span class="p p-Indicator">,</span><span class="nt"> keys</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">position</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[[</span><span class="nv">0s</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">0</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">0</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">-8000</span><span class="p p-Indicator">]]]}}</span>
+</code></pre></div>
+<p><code>regent_escapes</code> of the default campaign is the worked example:
+<code>openinterceptor --no-original --campaign default --cutscene regent_escapes</code>.</p>
 <h3 id="cameras">Cameras<a class="headerlink" href="#cameras" title="Permanent link">&para;</a></h3>
 <p>A camera is <strong>fixed</strong> (keyframed positions) or <strong>attached</strong> to an entity.</p>
 <table>
@@ -7334,10 +7433,10 @@ cameras at all, a fixed view from <code>[0, 50, 300]</code> looking ahead.</p>
   <code>sounds:</code> section's <code>explosion</code>, <code>big_explosion</code>, <code>shield_hit</code>, <code>hyperspace</code>,
   <code>mission_accomplished</code> and the rest (<a href="../reference/#sounds">Mod file reference › <code>sounds</code></a>) —
   at that volume (0 – 1, default 1). The entities' own weapons and explosions make their sounds
-  anyway.</li>
+  anyway. A name may also be a stinger of the campaign's music (app 0.22.173).</li>
 <li><code>captions: [[from, to, text]]</code> shows a line at the bottom of the screen, centred in the
   letterbox bar, in the skin's font, from <code>from</code> until <code>to</code>. Quote a caption that contains a
-  colon or a comma.</li>
+  colon or a comma. A caption too long for one line is set in two (app 0.22.173).</li>
 <li><strong>Text keys</strong> (app 0.16.2): a caption — and the <code>title</code> — may be <code>"@&lt;key&gt;"</code>, resolved from
   the packs' <code>text/&lt;language&gt;/</code> files like any other text (<a href="../text/">Text and translation</a>),
   so a translation addon can give a cutscene its own words. The default intro's are in
@@ -7403,12 +7502,12 @@ no cutscene is a load error (<code>campaign.intro: no cutscene 'x' (cutscenes/&l
 <ul>
 <li><strong>Rotation keys</strong> (slerp) and <strong>speed keys</strong>; entities only face along their paths.</li>
 <li><strong>Autopilot entities</strong> flown by the AI (<code>aggressive</code>), switching between scripted and
-  autopilot, and <strong>formations</strong> of a group following a leader.</li>
-<li>The actions <strong>chase</strong>, <strong>capture</strong> (tractor) and <strong>jump</strong> (hyperspace); <code>harmless</code> on a single action (it is per entity).</li>
+  autopilot.</li>
+<li>The actions <strong>chase</strong> and <strong>capture</strong> (tractor); <code>harmless</code> on a single action (it is per entity).</li>
 <li><strong>Sound files</strong> at times with fades, positions and music ducking. (Captions take <strong>text
   keys</strong> since app 0.16.2.)</li>
 <li>Camera <strong>height and look-offset keys</strong>, keyframed field of view, <strong>blended</strong> cuts.</li>
-<li>Cutscenes as a <strong>mission's intro and outro</strong>; skipping from the tablet console (the pad
+<li>Skipping from the tablet console (the pad
   skips since app 0.16.2).</li>
 <li>A <code>video:</code> file in place of a cutscene, and video files other than Smacker (MD3).</li>
 <li>Scrubbing and snapshots (the designer's seeking, MD6).</li>
@@ -7435,8 +7534,20 @@ no cutscene is a load error (<code>campaign.intro: no cutscene 'x' (cutscenes/&l
 <td>No class, or one the packs do not define.</td>
 </tr>
 <tr>
-<td><code>entities.e: actions[i]: 'y' is not fire_beams, missile or destroy</code></td>
-<td>An unknown action.</td>
+<td><code>actions[i]: 'y' is not fire_beams, missile, superweapon or destroy</code></td>
+<td>An unknown action (replaces the older row).</td>
+</tr>
+<tr>
+<td><code>superweapon: needs the seconds it charges: …</code> / <code>superweapon: needs a target: …</code></td>
+<td>An incomplete <code>superweapon</code> action.</td>
+</tr>
+<tr>
+<td><code>entities.e.actions: no entity 'y'</code></td>
+<td>An action names a target that is not in the scene.</td>
+</tr>
+<tr>
+<td><code>entities.e.actions: the class 'c' has no superweapon:</code></td>
+<td><code>superweapon</code> with a class that has none.</td>
 </tr>
 <tr>
 <td><code>entities.e: key i: expected [time, value]</code> (also <code>bad time</code>, <code>bad value</code>)</td>

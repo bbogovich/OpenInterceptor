@@ -4929,6 +4929,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#a-cutscene-before-or-after-the-battle" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A cutscene before or after the battle
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#three-classes-of-objectives" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7204,6 +7215,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#a-cutscene-before-or-after-the-battle" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A cutscene before or after the battle
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#three-classes-of-objectives" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7682,6 +7704,12 @@ definitions), <code>src/mission/</code> (the runtime, <a href="../../implementat
 <td>App 0.22.161: other words for the same result: the first entry for that result whose condition holds at the end is said instead of its <code>debrief</code>.</td>
 </tr>
 <tr>
+<td><code>cutscene</code></td>
+<td>mapping <code>before</code> or a result: cutscene id</td>
+<td>none</td>
+<td>App 0.22.173. Short films around the battle (<a href="../cutscenes/">Cutscenes</a>): <code>before</code> plays ahead of the flight, and <code>win</code>, <code>lose</code>, <code>draw</code>, <code>retreat</code> and <code>killed</code> when the battle has ended so, ahead of the debriefing. <code>killed</code> has to be named itself: <code>lose</code> does not stand in for it. An id without a file <code>cutscenes/&lt;id&gt;.yaml</code> is a load error.</td>
+</tr>
+<tr>
 <td><code>environment</code></td>
 <td>id</td>
 <td>open space</td>
@@ -7978,7 +8006,7 @@ definitions), <code>src/mission/</code> (the runtime, <a href="../../implementat
 </tr>
 <tr>
 <td><code>superweapon</code></td>
-<td><code>{target, when, fires}</code></td>
+<td><code>{target, when, fires, closes_to}</code></td>
 <td>none</td>
 <td>App 0.22.161: its members charge the <a href="#superweapons-and-lost-causes">superweapon</a> of their class and fire it at the nearest member of the role <code>target</code>; from <code>when</code> on, or as soon as they are there. App 0.22.163: with <code>fires: &lt;condition&gt;</code> a charged gun holds its shot until that is true.</td>
 </tr>
@@ -8054,6 +8082,18 @@ definitions), <code>src/mission/</code> (the runtime, <a href="../../implementat
 <td>role name</td>
 <td>none</td>
 <td>App 0.22.126: it comes out of the hangar of that role's ship, instead of everything above (<a href="#carriers-and-docking">Carriers</a>).</td>
+</tr>
+<tr>
+<td><code>portal</code></td>
+<td>role name</td>
+<td>none</td>
+<td>App 0.22.171: it comes out of the hyperspace portal of that role's station (<code>portal:</code> of its class), while that is open; once it has closed nobody comes. Not together with <code>hangar</code>.</td>
+</tr>
+<tr>
+<td><code>docked</code></td>
+<td>role name</td>
+<td>none</td>
+<td>App 0.22.172: it lies at a berth of that role's ship or station (its <code>dock</code> points) when it appears, and its <code>do: dock</code> begins there: the time it stays counts from that moment. With no such ship left nobody comes. App 0.22.173: whoever is docked with a ship that leaves by hyperspace goes with it.</td>
 </tr>
 <tr>
 <td><code>jump_point</code></td>
@@ -8529,6 +8569,18 @@ station falling: the station's text is shown only when the station falls.</p>
 <p>The battle then freezes behind the <strong>debrief</strong>: the result, the debrief text, kills, losses and
 time, the optional objectives (met or not), and the outcome's campaign actions. <strong>Enter</strong> (pad
 <strong>A</strong>) flies the mission again; <strong>Esc</strong> or <strong>L</strong> returns to the launcher.</p>
+<h3 id="a-cutscene-before-or-after-the-battle">A cutscene before or after the battle<a class="headerlink" href="#a-cutscene-before-or-after-the-battle" title="Permanent link">&para;</a></h3>
+<p>App 0.22.173.</p>
+<div class="highlight"><pre><span></span><code><span class="nt">missions</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">all_in</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">cutscene</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">before</span><span class="p">:</span><span class="w"> </span><span class="nv">fleet_gathers</span><span class="p p-Indicator">,</span><span class="nt"> win</span><span class="p">:</span><span class="w"> </span><span class="nv">regent_escapes</span><span class="p p-Indicator">}</span>
+</code></pre></div>
+<p>Each key is optional. A scene is shown once for a battle, in the campaign, for a mission from the
+list, in the simulator and in the editor's test flight; flying the mission again shows it again.
+Esc, Enter, a click or the gamepad skips it. The closing scene comes when the debriefing is due
+(or when the player leaves a campaign battle before that), and the campaign takes the result
+once, whether the scene is watched or skipped. Battles without a screen (off-screen battles,
+<code>--soak</code>) have no cutscenes. The mission editor shows the keys with the other simple ones.</p>
 <h3 id="three-classes-of-objectives">Three classes of objectives<a class="headerlink" href="#three-classes-of-objectives" title="Permanent link">&para;</a></h3>
 <p><em>App 0.22.126.</em> <code>win</code> and <code>lose</code> are the <strong>primary</strong> objectives: they decide the battle. Two more classes do not:</p>
 <ul>
@@ -8905,6 +8957,8 @@ reinforcements and radio lines move with it.</p>
 <li><strong>Give a new order after the shot</strong>, with a radio line at <code>fired(role)</code>.</li>
 <li>In the story give the event <code>replayable: no</code>, or an arc's <code>retry:</code> offers it again because it was lost.</li>
 </ul>
+<p><code>superweapon: {closes_to: 1.5km}</code> (app 0.22.171) moves the firer in a straight line towards its target while it charges, so that it is this
+far from it, centre to centre, when it is charged. Nothing that hits it changes its pace. Without the key it stays where it arrived.</p>
 <p>The checker reports a role with <code>superweapon:</code> whose class has none.</p>
 <h2 id="disabled-enemies">Disabled enemies<a class="headerlink" href="#disabled-enemies" title="Permanent link">&para;</a></h2>
 <p>A craft that broke down (its engines shot out) counts as disabled, and since app 0.22.125 so does one that has
@@ -9348,6 +9402,16 @@ misspelled role is an error with file and line. Difficulty level names are const
 <td>App 0.22.127: how many have left the battle safely in their own hands.</td>
 </tr>
 <tr>
+<td><code>shields(role)</code></td>
+<td>number</td>
+<td>App 0.22.173: the lowest share of their shields the role's survivors have left, both banks together (1 if none, and for craft without shields): <code>arrive: shields(base) &lt; 3%</code>.</td>
+</tr>
+<tr>
+<td><code>player_damage(role)</code></td>
+<td>number</td>
+<td>App 0.22.172: the damage the player has done to ships of this role while they were not the player's enemies, in points before shields and armour. For <code>turns:</code>: bystanders who mind being shot at, but not a stray shot. Shots of wingmen and anybody else do not count.</td>
+</tr>
+<tr>
 <td><code>distance(role, role)</code></td>
 <td>metres</td>
 <td>App 0.22.128: between the nearest members of two roles; very large while either is not there. A trigger for arriving: <code>arrive: distance(courier, host) &lt; 5km</code>.</td>
@@ -9732,6 +9796,11 @@ only once, use an <a href="../story/#intelligence">intelligence table</a> with <
 <td><a href="#superweapons-and-lost-causes"><code>superweapon:</code>, <code>holds_out:</code></a>, <code>part_of:</code>, <code>falls:</code>, <code>friendly:</code>, <code>debrief_if:</code>, <code>each:</code>, no <code>win:</code></td>
 </tr>
 <tr>
+<td><code>the_summit</code></td>
+<td>defends a station with six shuttles moored at it (<code>at: {docked: …}</code>), sees them off after five minutes, and has neutral visitors who turn on a player who shoots at them (<code>turns</code>, <code>player_damage</code>) (app 0.22.172)</td>
+<td></td>
+</tr>
+<tr>
 <td><code>supply_raid</code></td>
 <td>destroys two guarded supply ships beyond radar range</td>
 <td>reached through <code>track(raid)</code></td>
@@ -9837,6 +9906,14 @@ example of cargo, tugs, escorts and repeating waves:</p>
 </tr>
 </thead>
 <tbody>
+<tr>
+<td><code>missions.m.cutscene.win: no cutscene 'x' (cutscenes/&lt;id&gt;.yaml)</code></td>
+<td><code>cutscene</code> names a file that does not exist (app 0.22.173).</td>
+</tr>
+<tr>
+<td><code>cutscene.after: a cutscene plays before, or after win, lose, draw, retreat or killed</code></td>
+<td>A key that is neither <code>before</code> nor a result.</td>
+</tr>
 <tr>
 <td><code>missions.x: roles.y.class: needed (a class id or a list)</code></td>
 <td>A role without <code>class</code>.</td>

@@ -5176,6 +5176,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#a-pact" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A pact
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#help-in-battle" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7060,6 +7071,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#a-pact" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A pact
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#help-in-battle" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7291,7 +7313,7 @@ in <code>&lt;pack&gt;/strategy/story.yaml</code>:</p>
 <tbody>
 <tr>
 <td><code>resources/default/strategy/story.yaml</code></td>
-<td>The default campaign's sixteen-chapter serial, side events, the Eclipse Engine plan, relations, the Dominion's strategist, four endings, the encyclopaedia (app 0.10.1), with an entry for each thing that is there from the start (app 0.22.96)</td>
+<td>The default campaign's eighteen-chapter serial, side events, the Eclipse Engine plan, relations, the Dominion's strategist, four endings, the encyclopaedia (app 0.10.1), with an entry for each thing that is there from the start (app 0.22.96)</td>
 </tr>
 <tr>
 <td><code>packs/interceptor/strategy/story.yaml</code></td>
@@ -7641,6 +7663,52 @@ hostile; from the bound of <code>hostile</code> the share falls evenly to <code>
 (default: as <code>least</code>) is the same for <a href="../strategy/#ambushes">ambushes</a>. A raid that is called off is not replaced by somebody else's. It holds for
 planned months (<code>tempo:</code>), raids with dice of their own, ambushes, pirates hired by a corporation and attacks on science stations.
 Such a faction stays an enemy in battles and on the map.</p>
+<h3 id="a-pact">A pact<a class="headerlink" href="#a-pact" title="Permanent link">&para;</a></h3>
+<p><em>App 0.22.172.</em> From the day a flag is set a faction can be the player's ally for good:</p>
+<div class="highlight"><pre><span></span><code><span class="nt">relations</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">pacts</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">raiders</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">since</span><span class="p">:</span><span class="w"> </span><span class="nv">gateway_fallen</span><span class="p p-Indicator">,</span><span class="nt"> reputation</span><span class="p">:</span><span class="w"> </span><span class="nv">100%</span><span class="p p-Indicator">,</span><span class="nt"> help</span><span class="p">:</span><span class="w"> </span><span class="nv">35%</span><span class="p p-Indicator">,</span><span class="nt"> instead</span><span class="p">:</span><span class="w"> </span><span class="nv">dominion</span><span class="p p-Indicator">,</span>
+<span class="nt">              classes</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">hotrod</span><span class="p">:</span><span class="w"> </span><span class="nv">raider_saucer</span><span class="p p-Indicator">,</span><span class="nt"> patched_rod</span><span class="p">:</span><span class="w"> </span><span class="nv">scout_saucer</span><span class="p p-Indicator">}}</span>
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>since</code></td>
+<td>required</td>
+<td>The flag it begins with</td>
+</tr>
+<tr>
+<td><code>reputation</code></td>
+<td>100%</td>
+<td>What it thinks of the player from then on. Nothing changes it any more, neither deeds nor time</td>
+</tr>
+<tr>
+<td><code>help</code></td>
+<td><code>allies.&lt;faction&gt;.chance</code></td>
+<td>How likely its help in a battle is then</td>
+</tr>
+<tr>
+<td><code>instead</code></td>
+<td>none</td>
+<td>The faction that takes its places among the enemies in missions</td>
+</tr>
+<tr>
+<td><code>classes</code></td>
+<td>none</td>
+<td>Ship class: the class that comes for it then. Others keep their craft and fly for <code>instead</code></td>
+</tr>
+</tbody>
+</table>
+<p>While it holds, the faction sends no raids and no ambushes, whatever <code>raiding</code> says; its raids under way turn back; nobody can hire it against
+anybody; it does not invite the player to raids; and it is a friend at <a href="../capital-ships/#ships-adrift">ships adrift</a>. <code>instead</code> leaves a mission alone that says itself
+(<code>hostile:</code>, <code>friendly:</code>) how the player and the faction stand. The pact depends on nothing but the flag, so it holds in older saved games too.</p>
 <h3 id="help-in-battle">Help in battle<a class="headerlink" href="#help-in-battle" title="Permanent link">&para;</a></h3>
 <p><em>App 0.22.152.</em> A faction that likes the player may join a battle with somebody else, some time after it has begun:</p>
 <div class="highlight"><pre><span></span><code><span class="nt">relations</span><span class="p">:</span>
@@ -8305,7 +8373,7 @@ five more queries:</p>
 <p><code>resources/default/strategy/story.yaml</code> (app 0.10.1) is <em>Perils of the Void</em>'s serial, as in
 the <a href="../../definition/campaigns/default-campaign/">campaign definition</a>:</p>
 <ul>
-<li><strong>Arc <code>serial</code></strong>, sixteen chapters (<code>ch01</code>, <code>ch02</code>, <code>runaway</code> (app 0.22.122), <code>ch03</code> – <code>ch09</code>, <code>harvest</code>, <code>flagship</code>, <code>ch10</code>, <code>ch11</code>, <code>gateway</code> (app 0.22.161), <code>ch12</code>; saves know them by these ids), each a title card (<code>card(Chapter N -
+<li><strong>Arc <code>serial</code></strong>, eighteen chapters (<code>ch01</code>, <code>ch02</code>, <code>runaway</code> (app 0.22.122), <code>ch03</code> – <code>ch09</code>, <code>harvest</code>, <code>flagship</code>, <code>ch10</code>, <code>ch11</code>, <code>gateway</code> (app 0.22.161), <code>summit</code> (app 0.22.172), <code>all_in</code> (app 0.22.173), <code>ch12</code>; saves know them by these ids), each a title card (<code>card(Chapter N -
   Title | hook)</code>, app 0.11.1; a <code>message</code> before that) and a <code>mission</code> offer. Chapters are triggered by the Guard's progress (days,
   research, bases), its relations and the Eclipse Engine's progress (<code>plan(eclipse_engine)</code>).
   Chapter 1 is <code>replayable</code> and lifts the <a href="../strategy/#veiled">veil</a> from the Dominion when it is won; chapter 2 begins when the carrier that
@@ -8317,7 +8385,9 @@ the <a href="../../definition/campaigns/default-campaign/">campaign definition</
   transport, whose charts open the topic <code>engine_location</code>; <strong>13</strong> the Engine's site at the Dark Moon (sets
   <code>engine_site_found</code>); <strong>14</strong> the test beam; <strong>15</strong> the Battle of Gateway, some days after it (app 0.22.161): it cannot be won, so it is
   <code>replayable: no</code> and offered once, and sets <code>gateway_fallen</code> as it begins and <code>ring_destroyed</code> if the ring is destroyed; from then on the
-  raid <code>strange_ring</code> does not come again; <strong>16</strong> the finale <code>eclipse_assault</code>.</li>
+  raid <code>strange_ring</code> does not come again; <strong>16</strong> <em>The Summit</em>, a few days
+  after Gateway (app 0.22.172): won, it sets <code>treaty_signed</code>, which brings a monthly income; lost, it is offered once more; <strong>17</strong> <em>All In</em> (app 0.22.173), one to two weeks after the summit however that
+  ended: the attack on the Citadel. Won, it sets <code>citadel_fallen</code> and plays the cutscene <code>regent_escapes</code>; <strong>18</strong> the finale <code>eclipse_assault</code>.</li>
 <li><strong>Chapters whose bespoke mission is not built yet fly the nearest existing mission</strong>
   (<code>intercept_scouts</code>, <code>pocket_ambush</code>, <code>ground_strike</code>, <code>defend_station</code>, <code>outpost_raid</code> …).</li>
 <li><strong><code>pod_115</code></strong> (app 0.22.116): when a cosmium-115 drive is lost, a cargo pod with metal for one more is hidden in an asteroid belt. An example

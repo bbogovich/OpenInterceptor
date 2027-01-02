@@ -9051,6 +9051,18 @@ a collision without shields does damage by the square of the speed (<code>flight
 <p><strong>Grapplers and recovery</strong> (app 0.22.166): disabled craft drift for four to six minutes, run after the second time, and saucers blow themselves up the
 third. The Guard grappler tows disabled enemies out of a battle (<code>mission/recovery.rs</code>), and after a win only as many come home as there is somebody to fetch
 them. Tested with the real data (<code>soak/recovery.rs</code>); by hand: MT-6-393 to 395. <code>interceptor</code> is unchanged.</p>
+<p><strong>The Summit and the pirates' pact</strong> (app 0.22.172): chapter 16, <code>the_summit</code>, at the Senate's station Concordia, which the map shows from the first day
+(<code>landmarks:</code>). New in the engine: ships that begin moored (<code>at: {docked: …}</code>), a measure of the harm the player does to bystanders
+(<code>player_damage</code>), and a faction that becomes an ally for good (<code>relations.pacts</code>). Tests: <code>soak/summit.rs</code>, <code>campaign/relations/tests.rs</code>. Manual tests MT-6-430 to
+MT-6-434.</p>
+<p><strong>The overhead console</strong> (app 0.22.174; since 0.22.175 its screen comes down only for a message, <code>tuck</code> and <code>slide</code>; lamps for the jammer, an enemy's lock and the afterburner, a missile sign and the guns that fire next in 0.22.176): radio messages on a screen of their own (<code>flight.messages.tv</code>, <code>text_waiting</code>, the instrument <code>comms</code>), a second cockpit model (<code>overhead</code>), and the weapons and engine line beneath it.</p>
+<p><strong>All In</strong> (app 0.22.173): chapter 17, <code>all_in</code>, the attack on the Dominion's Citadel and the Regent's escape; cutscenes before and after missions; the condition <code>shields()</code>; docked craft leave with the
+ship that holds them. Tests: <code>soak/all_in.rs</code>. Manual tests MT-6-435, MT-6-436.</p>
+<p><strong>The Battle of Gateway as a second act</strong> (app 0.22.171): the humming ring drifts to within 1.5 km of the station while it charges
+(<code>superweapon.closes_to</code>), with robots of its own; two pirate frigates attack the carrier; the Senate's carrier comes out of the gate at three
+minutes (<code>at: {portal: …}</code>). A player who is shot down goes on in a wingman's craft (<code>flight.take_over</code>, <code>src/mission/relay.rs</code>). Music: a set for the pirates and
+cues for arrivals, kills and losses (<code>MusicPlayer::cue</code>). Radio: a colour for each side (<code>voices.&lt;id&gt;.color</code>), new faces, and a message list that
+keeps everything. Robot sentinels are slower and weaker, and no missile leaves one standing (<code>missiles_kill</code>). Manual tests MT-6-425 to MT-6-429.</p>
 <p><strong>The Battle of Gateway, faster and fuller</strong> (app 0.22.164): the ring comes at 1:00 and fires at 3:30 to 3:45, with half its hull; the pirates
 come 20 s after the ring (app 0.22.165), into a fight under way; every pirate craft, every kind of saucer and robot, a dreadnought and the fleet's train take part, and the
 Senate sends rockets of three sizes (new: <code>senate_scout</code>, <code>senate_heavy</code>). New for every pack: a role's <code>in_turn:</code>.</p>

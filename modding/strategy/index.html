@@ -9154,6 +9154,9 @@ another file (such as <code>logistics.yaml</code>) names the same systems, list 
 <p>Fixed-map systems also take <code>bodies</code>: what is on each orbit, from the star out. Since app 0.22.81 the
 map's <a href="../screens/#one-star-system-system">system view</a> shows it: <code>planet</code>, <code>planet 2</code> (the second
 planet picture), <code>belt</code> or <code>none</code>, for example <code>ajax: {pos: [3300, 1500], class: red_dwarf, bodies: [planet 2, none, belt, planet 5]}</code>.
+A system's <code>landmarks</code> (app 0.22.172) are places that belong to nobody's economy, shown beside the body of their <code>orbit</code> (1 is next to the star):
+<code>landmarks: [{name: Concordia, orbit: 4, icon: senate, color: [0.55, 0.75, 1.0], text: "Here the Senate meets."}]</code>. <code>icon</code> is one of the screen's
+<a href="../screens/"><code>icons</code></a>, and <code>text</code> is added to what the star's box says.
 Without it the bodies come from the star's place on the map. For
 a campaign with <a href="#logistics">logistics</a>, <code>deposits</code> and <code>features</code> (app 0.9.0).</p>
 <h4 id="stars-without-lanes-and-secret-lanes">Stars without lanes, and secret lanes<a class="headerlink" href="#stars-without-lanes-and-secret-lanes" title="Permanent link">&para;</a></h4>
