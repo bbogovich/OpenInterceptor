@@ -190,6 +190,27 @@ pub fn linked_guns(rules: &Ruleset, s: &Ship) -> usize {
     }
 }
 
+/// Whether gun `k` of the ship fires with the next shot: it works, and with guns that are not
+/// linked it is its turn. None does in a disabled craft or while the tractor beam is on.
+pub fn gun_fires_next(rules: &Ruleset, s: &Ship, k: usize) -> bool {
+    let class = rules.ship(s.class);
+    let n = class.beams.len();
+    let works = |k: usize| crate::sim::combat::mount_rate(rules, class, s, k) > 0.0;
+    if k >= n || s.disabled || s.is_on(SystemKind::Tractor) || !works(k) {
+        return false;
+    }
+    let selected = s.next_mount % n;
+    match s.link_mode {
+        LinkMode::Full => true,
+        LinkMode::Linked if rules.flight.link_modes == crate::content::rules::LinkModes::Original => {
+            class.beams[k] == class.beams[selected]
+        }
+        LinkMode::Linked => (selected..selected + 2).contains(&k),
+        // A broken gun is passed over.
+        LinkMode::Unlinked => (selected..selected + n).map(|j| j % n).find(|&j| works(j)) == Some(k),
+    }
+}
+
 /// The active missile and how many are left ("X-Winder Missile: 8").
 pub fn missile_label(rules: &Ruleset, s: &Ship) -> Option<String> {
     s.missiles.get(s.selected_rack).map(|(m, n)| format!("{}: {n}", rules.missile(*m).name))
@@ -235,6 +256,29 @@ pub fn incoming_missile(world: &World, player: ShipId) -> bool {
 /// Whether the ship's ECM is switched on and still works.
 pub fn ecm_on(s: &Ship) -> bool {
     s.is_on(SystemKind::Ecm) && s.efficiency(SystemKind::Ecm) > 0.0
+}
+
+/// What a lamp with its name across it shows (the instruments `jammer`, `lock_warning` and
+/// `burn`): its name, its colour when lit, and whether it is lit at battle time `now`. `None` for
+/// any other instrument.
+pub fn named_lamp(world: &World, player: ShipId, name: &str, now: f64) -> Option<(&'static str, [f32; 3], bool)> {
+    let me = world.get(player)?;
+    Some(match name {
+        "jammer" => ("ECM", [0.1, 0.72, 0.35], ecm_on(me)),
+        // It flashes while an enemy is still locking on, and is steady once the lock holds or a
+        // missile is on its way.
+        "lock_warning" => {
+            let lit = match enemy_lock(world, player) {
+                Some(Lamp::Out) => true,
+                Some(_) => blink_on(now, 3.0),
+                None => false,
+            };
+            ("LOCK", [0.95, 0.5, 0.05], lit)
+        }
+        // With no energy left the burn itself stutters, and the lamp with it.
+        "burn" => ("BURN", [1.0, 0.12, 0.08], me.afterburning),
+        _ => return None,
+    })
 }
 
 /// Whether a sign that blinks `rate` times a second is in its lit half at time `now`.
@@ -393,5 +437,52 @@ mod tests {
         assert_eq!(enemy_lock(&w, me), Some(Lamp::Damaged));
         w.get_mut(foe).unwrap().lock.locked = true;
         assert_eq!(enemy_lock(&w, me), Some(Lamp::Out));
+    }
+
+    #[test]
+    fn the_guns_that_fire_next_are_lit() {
+        let (mut w, me, _) = pair();
+        let mut rules = (*w.rules).clone();
+        let class = w.get(me).unwrap().class;
+        let beam = rules.ships[class.0 as usize].beams[0];
+        rules.ships[class.0 as usize].beams = vec![beam, beam];
+        rules.beams[beam.0 as usize].hit_points = 10.0;
+        let s = w.get_mut(me).unwrap();
+        s.beam_hp = vec![10.0, 10.0];
+        let lit = |s: &Ship| [0, 1].map(|k| gun_fires_next(&rules, s, k));
+        (s.link_mode, s.next_mount) = (LinkMode::Full, 0);
+        assert_eq!(lit(s), [true, true]);
+        // One after the other.
+        s.link_mode = LinkMode::Unlinked;
+        assert_eq!(lit(s), [true, false]);
+        s.next_mount = 1;
+        assert_eq!(lit(s), [false, true]);
+        // The second is shot away: the first fires in its place, and alone when linked.
+        s.beam_hp[1] = 0.0;
+        assert_eq!(lit(s), [true, false]);
+        s.link_mode = LinkMode::Full;
+        assert_eq!(lit(s), [true, false]);
+        // A craft that is out of action fires nothing, and there is no third gun.
+        assert!(!gun_fires_next(&rules, s, 2));
+        s.disabled = true;
+        assert_eq!(lit(s), [false, false]);
+    }
+
+    #[test]
+    fn named_lamps_light_with_what_they_name() {
+        let (mut w, me, foe) = pair();
+        let lit = |w: &World, name: &str, now: f64| named_lamp(w, me, name, now).unwrap().2;
+        for name in ["jammer", "lock_warning", "burn"] {
+            assert!(!lit(&w, name, 0.0), "{name}");
+        }
+        assert_eq!(named_lamp(&w, me, "mfd", 0.0), None);
+        w.get_mut(me).unwrap().afterburning = true;
+        assert!(lit(&w, "burn", 0.0));
+        // Locking: it flashes. Locked: it is steady.
+        let f = w.get_mut(foe).unwrap();
+        (f.target, f.lock.progress) = (Some(me), 0.5);
+        assert!(!lit(&w, "lock_warning", 0.1) && lit(&w, "lock_warning", 0.2));
+        w.get_mut(foe).unwrap().lock.locked = true;
+        assert!(lit(&w, "lock_warning", 0.1) && lit(&w, "lock_warning", 0.2));
     }
 }

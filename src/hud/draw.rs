@@ -182,7 +182,7 @@ pub fn draw_instruments(f: &HudFrame) {
     // Hidden (`hide: [status]`), it still shows the flags no instrument carries.
     let brief = f.hide.iter().any(|h| h == "status");
     if get("status").is_none() && !skip("status") {
-        let status = if brief { status_flags(me).join("  ") } else { status_line(f.world, me) };
+        let status = if brief { status_flags(me).join("  ") } else { status_line(f, me) };
         // Sized by the window, not the cockpit's design space: it is plain screen text.
         let size = (screen_height() * 0.022).clamp(13.0, 26.0);
         text(&status, f.layout.offset.x + 8.0, (40.0 * f.layout.scale).max(size * 1.5), size, HUD_GREEN);
@@ -209,7 +209,7 @@ pub fn draw_instruments(f: &HudFrame) {
 }
 
 /// Every instrument the HUD knows how to draw.
-pub const INSTRUMENTS: [&str; 23] = [
+pub const INSTRUMENTS: [&str; 28] = [
     "radar_front",
     "radar_rear",
     "gauge1",
@@ -229,6 +229,11 @@ pub const INSTRUMENTS: [&str; 23] = [
     "link",
     "beam_charge",
     "comms",
+    "jammer",
+    "lock_warning",
+    "burn",
+    "incoming",
+    "guns",
     // Small lamps of the painted dashboard. The engine draws nothing there until one breaks.
     "lamp1",
     "lamp2",
@@ -251,8 +256,10 @@ fn strip_text(f: &HudFrame, r: [f32; 4], s: &str, color: Color) {
 /// Message text: brighter than instrument green, readable on lit display bands.
 const HUD_BRIGHT: Color = Color::new(0.95, 1.0, 0.95, 1.0);
 
-/// The throttle and status line: throttle, speed, and the drive and system flags.
-fn status_line(world: &crate::sim::World, me: &crate::sim::Ship) -> String {
+/// The throttle and status line: throttle, speed, and the drive and system flags. What has a
+/// lamp of its own in this cockpit is not said here again.
+fn status_line(f: &HudFrame, me: &crate::sim::Ship) -> String {
+    let (world, lamp) = (f.world, |name: &str| f.instruments.contains_key(name));
     let v = me.body_velocity();
     // (Adding zero turns the "-0" of a craft that hardly moves into "0".)
     let mut status = format!("THR {:>3.0}%  {:>4.0} m/s", me.throttle * 100.0, v.z.round() + 0.0);
@@ -264,7 +271,7 @@ fn status_line(world: &crate::sim::World, me: &crate::sim::Ship) -> String {
     if me.reverse {
         status += "  REV";
     }
-    if me.afterburning {
+    if me.afterburning && !lamp("burn") {
         status += "  BURN";
     }
     if me.braking {
@@ -277,7 +284,7 @@ fn status_line(world: &crate::sim::World, me: &crate::sim::Ship) -> String {
     if let Some(alt) = altitude(world, me) {
         status += &format!("  ALT {alt:>4.0}  VS {:+.0}", me.velocity.y);
     }
-    for flag in status_flags(me) {
+    for flag in status_flags(me).into_iter().filter(|flag| flag != "ECM" || !lamp("jammer")) {
         status += "  ";
         status += &flag;
     }
@@ -711,9 +718,12 @@ fn draw_reading(f: &HudFrame, me: &crate::sim::Ship, name: &str, r: [f32; 4]) {
         }
         "power" => draw_power(f, me, r),
         "systems" => draw_systems(f, me, r),
-        "status" => strip_text(f, r, &status_line(f.world, me), HUD_GREEN),
+        "status" => strip_text(f, r, &status_line(f, me), HUD_GREEN),
         "ship_status" => draw_ship_status(f, me, r),
         "comms" => draw_comms(f, me, r, 0, 0.0),
+        "jammer" | "lock_warning" | "burn" => draw_named_lamp(f, name, r),
+        "guns" => draw_guns(rules, me, r),
+        "incoming" => draw_incoming(instruments::incoming_missile(f.world, f.player), f.now, r),
         _ => {}
     }
 }
@@ -1000,6 +1010,73 @@ fn draw_left_slot(f: &HudFrame, me: &crate::sim::Ship, r: [f32; 4], px: f32) {
     } else if f.glass {
         draw_rectangle_lines(x, y, w, h, f.text_scale, HUD_DIM);
     }
+}
+
+/// A lamp with its name across it, lit from behind: dark in its colour with black letters, and
+/// bright with bold white ones while it is on.
+fn draw_named_lamp(f: &HudFrame, name: &str, r: [f32; 4]) {
+    let Some((label, [red, green, blue], lit)) = instruments::named_lamp(f.world, f.player, name, f.now) else {
+        return;
+    };
+    let shade = |k: f32| Color::new(red * k, green * k, blue * k, 1.0);
+    draw_rectangle(r[0], r[1], r[2], r[3], shade(if lit { 0.5 } else { 0.22 }));
+    if lit {
+        // The bulb behind the middle.
+        draw_rectangle(r[0] + r[2] * 0.1, r[1] + r[3] * 0.14, r[2] * 0.8, r[3] * 0.72, shade(0.62));
+    }
+    let size = glyphs::snap(fit_size(&[label], 1, r[2] * 0.86, r[3] * 1.1, r[3] * 1.1));
+    let (x, y) = (r[0] + (r[2] - width_per_px(label) * size) * 0.5, r[1] + (r[3] - size) * 0.5);
+    if lit {
+        // The built-in font has no bold: written twice, a little apart, its strokes are thicker.
+        let apart = (size * 0.05).max(1.0);
+        text(label, x - apart * 0.5, y, size, WHITE);
+        text(label, x + apart * 0.5, y, size, WHITE);
+    } else {
+        text(label, x, y, size, BLACK);
+    }
+}
+
+/// The guns side by side as they sit on the craft (`guns`), an upright arrow each: lit if it
+/// fires with the next shot, dim if another has its turn or it is out of order.
+fn draw_guns(rules: &crate::content::rules::Ruleset, me: &crate::sim::Ship, r: [f32; 4]) {
+    // (Mounts are numbered from left to right: `sim::combat::mount_offset`.)
+    let n = rules.ship(me.class).beams.len().min(8);
+    let step = (r[2] * 0.27).min(r[2] * 0.9 / n.max(1) as f32);
+    for k in 0..n {
+        let lit = instruments::gun_fires_next(rules, me, k);
+        let ink = if lit { Color::new(0.2, 0.66, 0.32, 1.0) } else { Color::new(0.06, 0.2, 0.1, 1.0) };
+        let x = r[0] + r[2] * 0.5 + (k as f32 - (n - 1) as f32 * 0.5) * step;
+        let y = |part: f32| r[1] + r[3] * part;
+        draw_rectangle(x - step * 0.25, y(0.28), step * 0.5, r[3] * 0.62, ink);
+        draw_triangle(
+            Vec2::new(x, y(0.1)),
+            Vec2::new(x - step * 0.42, y(0.3)),
+            Vec2::new(x + step * 0.42, y(0.3)),
+            ink,
+        );
+    }
+}
+
+/// The sign of a missile on its way (`incoming`): a missile with *MSL* under it, dim while there
+/// is none and blinking brightly while one homes on the player.
+fn draw_incoming(coming: bool, now: f64, r: [f32; 4]) {
+    let lit = coming && instruments::blink_on(now, 3.0);
+    let back = if lit { Color::new(0.62, 0.07, 0.05, 1.0) } else { Color::new(0.07, 0.015, 0.01, 1.0) };
+    let ink = if lit { WHITE } else { Color::new(0.36, 0.09, 0.07, 1.0) };
+    draw_rectangle(r[0], r[1], r[2], r[3], back);
+    // The missile stands on its tail; `p` takes parts of the box to pixels.
+    let p = |x: f32, y: f32| Vec2::new(r[0] + r[2] * x, r[1] + r[3] * y);
+    let (a, b) = (p(0.43, 0.24), p(0.57, 0.6));
+    draw_rectangle(a.x, a.y, b.x - a.x, b.y - a.y, ink);
+    draw_triangle(p(0.5, 0.08), p(0.43, 0.25), p(0.57, 0.25), ink);
+    for side in [-1.0, 1.0] {
+        let at = |x: f32, y: f32| p(0.5 + side * x, y);
+        draw_triangle(at(0.07, 0.44), at(0.07, 0.6), at(0.19, 0.64), ink);
+        draw_triangle(at(0.07, 0.27), at(0.07, 0.35), at(0.13, 0.36), ink);
+    }
+    let label = "MSL";
+    let size = glyphs::snap(fit_size(&[label], 1, r[2] * 0.8, r[3] * 0.34, r[3] * 0.34));
+    text(label, r[0] + (r[2] - width_per_px(label) * size) * 0.5, r[1] + r[3] * 0.67, size, ink);
 }
 
 /// The active beam's name, then its charge as a dotted line: the longer, the more energy,

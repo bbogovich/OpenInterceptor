@@ -20,6 +20,8 @@ DIM = (40, 90, 55, 255)
 AMBER = (255, 190, 40, 255)
 RED = (255, 70, 40, 255)
 CLEAR = (0, 0, 0, 0)
+# The charge bar is a large patch of light, so its colours are a little darker.
+SOFT = {c: tuple(round(v * 0.72) for v in c[:3]) + (255,) for c in (GREEN, AMBER, RED)}
 
 SLOT = 30  # the slots are square
 SEGMENTS = 10  # of the charge bar
@@ -80,7 +82,7 @@ def charge(lit):
             return CLEAR
         if segment >= lit:
             return DIM
-        return RED if segment < 2 else AMBER if segment < 4 else GREEN
+        return SOFT[RED if segment < 2 else AMBER if segment < 4 else GREEN]
     return colour
 
 

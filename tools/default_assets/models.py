@@ -2020,7 +2020,7 @@ COCKPIT = {
 # where. Its colour is the dark glass behind the instrument.
 COCKPIT.update({f"instrument_{k}": COCKPIT["screen"] for k in (
     "radar_front", "radar_rear", "mfd", "speed", "gauge2", "ship_status", "gauge4", "power", "systems", "message", "comms", "enemy_lock",
-    "missile", "beam", "beam_charge", "link", "status")})
+    "missile", "beam", "beam_charge", "link", "status", "jammer", "lock_warning", "burn", "incoming", "guns")})
 
 
 def face_tools(m, P0, U, V, n):
@@ -2283,12 +2283,19 @@ def guard_console():
         m.add(sphere("console_joint", 0.0063, "chrome", 6, 3).transformed(IDENTITY, p))
 
     rect_instrument("comms", 372, 5, 908, 81, 8, 4)
-    rect_instrument("enemy_lock", 372, 91, 402, 121, 4, 2)
-    rect_instrument("link", 878, 91, 908, 121, 4, 2)
-    rect_instrument("missile", 412, 88, 620, 104, 3, 2)
-    rect_instrument("beam", 628, 88, 752, 104, 3, 2)
-    rect_instrument("beam_charge", 760, 88, 868, 104, 3, 2)
-    rect_instrument("status", 412, 109, 868, 125, 3, 2)
+    # Two rows of one height; the signs at both ends are as high as the two together. As seen from
+    # the seat the red above, between and below them is equally high: the screen's frame above and
+    # the chrome edge below both stand out and hide some of the panel, so the numbers are not even.
+    top, bottom = (90.3, 102.3), (109.7, 121.7)
+    rect_instrument("incoming", 372, top[0], 402, bottom[1], 4, 2)
+    rect_instrument("guns", 878, top[0], 908, bottom[1], 4, 2)
+    rect_instrument("missile", 412, top[0], 620, top[1], 3, 2)
+    rect_instrument("beam", 628, top[0], 752, top[1], 3, 2)
+    rect_instrument("beam_charge", 760, top[0], 868, top[1], 3, 2)
+    rect_instrument("status", 412, bottom[0], 676, bottom[1], 3, 2)
+    # Three lamps with their names across them: the jammer, an enemy's lock, the afterburner.
+    for k, name in enumerate(("jammer", "lock_warning", "burn")):
+        rect_instrument(name, 684 + 64 * k, bottom[0], 740 + 64 * k, bottom[1], 3, 2)
     return m, rects
 
 

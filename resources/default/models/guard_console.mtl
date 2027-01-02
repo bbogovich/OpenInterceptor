@@ -5,11 +5,17 @@ newmtl instrument_beam
 Kd 0.020 0.050 0.040
 newmtl instrument_beam_charge
 Kd 0.020 0.050 0.040
+newmtl instrument_burn
+Kd 0.020 0.050 0.040
 newmtl instrument_comms
 Kd 0.020 0.050 0.040
-newmtl instrument_enemy_lock
+newmtl instrument_guns
 Kd 0.020 0.050 0.040
-newmtl instrument_link
+newmtl instrument_incoming
+Kd 0.020 0.050 0.040
+newmtl instrument_jammer
+Kd 0.020 0.050 0.040
+newmtl instrument_lock_warning
 Kd 0.020 0.050 0.040
 newmtl instrument_missile
 Kd 0.020 0.050 0.040

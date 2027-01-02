@@ -24,15 +24,19 @@ cockpits:
       gauge4: [906, 522, 80, 80]
       power: [292, 628, 196, 64]
       systems: [792, 632, 196, 32]
-      # On the console (models/guard_console.obj): the radio's screen; the enemy lock light,
-      # the active missile, the active beam with its charge, the gun link; the engine.
+      # On the console (models/guard_console.obj): the radio's screen; the sign of a missile on its way,
+      # the active missile, the active beam with its charge, the guns that fire next; the engine.
       comms: [372, 5, 536, 75]
-      enemy_lock: [372, 91, 30, 30]
-      missile: [412, 88, 208, 15]
-      beam: [628, 88, 124, 15]
-      beam_charge: [760, 88, 108, 15]
-      link: [878, 91, 30, 30]
-      status: [412, 110, 456, 15]
+      incoming: [372, 90, 30, 32]
+      missile: [412, 90, 208, 12]
+      beam: [628, 90, 124, 12]
+      beam_charge: [760, 90, 108, 12]
+      guns: [878, 90, 30, 32]
+      status: [412, 110, 264, 12]
+      # Lamps with their names across them: the jammer (ECM), an enemy's missile lock, the afterburner.
+      jammer: [684, 110, 56, 12]
+      lock_warning: [748, 110, 56, 12]
+      burn: [812, 110, 56, 12]
     # No anchors: the model's `instrument_<name>` materials say where each instrument is.
     # The dials: gauge2 is the beams' recharge, gauge4 the power left for the engines
     # (gauge1's place is the speedometer's, gauge3's the shield display's).
@@ -56,12 +60,7 @@ cockpits:
     # The centre screen shows the target as a turning picture.
     art:
       screen: {picture: true}
-      # The header's own pictures (tools/default_assets/instruments.py): a warning that
-      # blinks in both slots while a missile homes on you, rings while the ECM is on, one
-      # to three barrels for the gun link, and the beams' charge from empty to full.
-      missile_warning: {frames: [textures/hud_warning.png], rate: 1}
-      ecm: {frames: [textures/hud_ecm_0.png, textures/hud_ecm_1.png, textures/hud_ecm_2.png], rate: 7.5}
-      link: {frames: [textures/hud_link_1.png, textures/hud_link_2.png, textures/hud_link_3.png]}
+      # The beams' charge from empty to full (tools/default_assets/instruments.py).
       beam_charge: {frames: [textures/hud_charge_0.png, textures/hud_charge_1.png, textures/hud_charge_2.png, textures/hud_charge_3.png,
         textures/hud_charge_4.png, textures/hud_charge_5.png, textures/hud_charge_6.png, textures/hud_charge_7.png,
         textures/hud_charge_8.png, textures/hud_charge_9.png, textures/hud_charge_10.png]}
