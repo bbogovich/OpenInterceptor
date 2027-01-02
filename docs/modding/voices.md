@@ -112,6 +112,7 @@ length plus 0.6 s (at least 2.5 s, so a short chirp still leaves time to read th
 |---|---|---|
 | `name` | a voice set | The speaker's name, shown in capitals under the face (default: the set's id). Not a line. |
 | `face` | a voice set | A picture (PNG/TGA, any asset reference), or a **Smacker clip** (`.smk`) that loops while the voice speaks — also a member of an MPSRC pack, `original:mfdanim.mps#<member>`. Not a line. |
+| `color` | a voice set | App 0.22.171: `[r, g, b]`, 0..1: the colour of its messages, of its rows in the message list and of the screen it is seen on (default: the cockpit's green). In `default`: pirates amber, the Dominion purple, the Senate blue, companies teal; the Guard and its colonies green. Not a line. |
 | `speaker` | a mission chatter entry | The voice set that says the line (an unknown set is a load error). Without it, a chatter clip that belongs to a set's lines is that set's; otherwise the panel reads *COMMS*. |
 
 - A voice set with no `face` (or one that fails to load) shows animated **signal bars** instead,

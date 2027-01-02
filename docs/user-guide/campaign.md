@@ -731,6 +731,13 @@ on, often with a great attack in the last week. After anything that calls your f
 Not every operation is an attack. You may find **harvesters** at a cosmium field, **research ships** round a humming ring (mind the laser mines, app 0.22.144), or a
 **survey ship** with its charts. They leave after a few days if you let them be.
 
+### When you are shot down
+
+*App 0.22.171, default campaign.* As long as a wingman can still fly, the battle is not over. After three and a half seconds you sit in the
+next craft of the squadron, with its cockpit, its equipment and whatever it has been through, at the throttle you had set, and the others follow you. Your own craft is lost, and its
+pilot has the fate of any pilot who is shot down. What you shoot down now counts for the pilot whose craft it is. The mission is lost only with the last
+craft that can fly.
+
 ### The Battle of Gateway
 
 *App 0.22.161, default campaign.* Late in the story the Dominion comes for Gateway Station. The briefing says what is asked of you; this is
@@ -741,8 +748,10 @@ how to read what you see:
 - **Escape shuttles** leave the station two at a time, for the nearest jump point. Saucers stop them and **grapplers** drag them off: shoot
   the grappler and the shuttle can go on once its crew has mended it. Every shuttle that gets away is paid for.
 - **The ring** can be targeted like any other craft, and the display shows its shields and hull. When its mouth begins to burn it is charging.
+  All that time it drifts towards the station, and it is a mile away when it fires (app 0.22.171). Robot sentinels of its own stay around it.
 - **Friends** (app 0.22.165): the Black Comet arrives twenty seconds after the ring, with one of everything they fly, and is on your side for the day;
-  their boats take people off the quays. The Senate comes late.
+  their boats take people off the quays. Two frigates of theirs go straight for the carrier (app 0.22.171). The Senate comes late: a patrol at
+  three minutes, and at the same time its only carrier, out of the gate itself, behind two escorts.
 - A craft shown as **BROKEN** has neither shields nor engines, and will never have them again. The ring, too heavy for a rocket to turn
   before, can then be sent spinning by one.
 - Your wingmen leave the ring to you until it is worth their while. Then target it and tell them to attack your target.
@@ -770,7 +779,8 @@ message and a page in the Archive (*Powers of the void*).
 | The Bad Debt | Captain Rook's rocket: four guns, and she flies well. One in a battle, and there is only one. | Two of you on her. Badly hurt she runs for the jump point. |
 | Monocle saucer | One hard ray that reaches farther than any of yours. | Weave while it aims, then go to it. It has hardly any hull. |
 | Marshal saucer | Rockets from far off, two death rays, a heavy screen. | Keep something back to dodge with. One draws it, the others go behind: it is unarmed there. |
-| Screened sentinel | The robot, with a screen. Stays on your tail. | It never dodges. Make it overshoot. |
+| Robot sentinel | Stays on your tail and does not give up. | Any missile that hits it destroys it (app 0.22.171). It is no faster than your own rockets. |
+| Screened sentinel | The same robot, with a screen against rays. | A missile goes through the screen and the robot. It never dodges. Make it overshoot. |
 
 *App 0.22.162.* The pirates' old craft never go away altogether: about three in ten of them still come in a **Screamer** or a
 **Patchwork**, however good you have become. Their big ones now turn up in ordinary raids as well:

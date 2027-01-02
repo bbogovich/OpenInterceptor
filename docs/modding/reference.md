@@ -240,6 +240,7 @@ The same keys; `objects` defaults to `kind: station`.
 | `portal` | mapping | none | App 0.22.163: a hyperspace portal in a station's mouth, held open by modules of its own: see [Portals](#portals). |
 | `aim_ring` | distance | 0 | App 0.22.163: it is hollow. Gunners, missiles and the lead marker aim at the nearest point of a circle this large round its long axis (the model's Z), in the model's metres, instead of at its empty middle. |
 | `steady` | bool | no | App 0.22.163: too massive for shots and warheads to shove or spin while it works. Once it is disabled or broken they do, by its `mass`; a large `angular_damp` lets the spin last. The humming ring. |
+| `missiles_kill` | bool | no | App 0.22.171: any missile, mine or blast that does it harm destroys it, whatever shields and hull it has left. Not while the mission's `holds_out` protects its hull. The robot sentinels. |
 | `pilot_grade` | number | none | The grade of the pilot AI ships of this class carry (app 0.22.8; [`flight.pilot_grades`](#pilot-records-and-grades)); a scenario's `pilot: {grade}` overrides it. `interceptor`: X-COM 0, pirates 1, Wraith and Spectre 1, Phantasm 3, Shade 4 (**verified**), corporate 0 (*derived*). |
 | `grade_rise` | `{from_month, chance, per_month, grade}` | none | App 0.22.50: in a campaign battle from campaign month `from_month` (0 = the first) on, an AI pilot of the class without its own grade flies at `grade` with a chance of `chance + per_month × month`. `interceptor`: Wraith and Spectre grade 2 from month 2 with 50 + 2m % (**verified**; m counted from the campaign's start, *derived*; the higher grades from month 8 − d/2 are not traced). |
 | `auto_resolve` | `{attack, defence}` | none | App 0.22.50: the class's base attack C and defence D in the campaign's [off-screen battles](strategy.md#auto_resolve-and-craft_damage). `interceptor`: the original's table — Lightning 25/10, Firestar 50/35, Super Avenger 60/45, Wraith 50/35, Spectre 60/45, Phantasm 95/50, Shade 150/100, the pirates as their X-COM hulls, freighters 10/5, Harbinger and container 10/10 (**verified**; corporate hulls and the Patton are uninitialised in the original, 0 here). |
@@ -695,6 +696,7 @@ Texture names match a model's textures by file name without folder or extension,
 | `finish_own` | percentage | 0 | App 0.22.72: the chance that an AI craft shot helpless is destroyed by its nearest mate, so that nobody captures or salvages it (`per_level` allowed). `interceptor`: 8.75 % on the first level to 48.75 % on the last (the original's two rolls, **verified**). |
 | `debrief_delay` | time | 30 s | After a mission's result the verdict shows and the computer voice speaks at once; the battle runs on this long before the debrief, with a countdown (Enter shows it now; a retreat shows it at once). `0s` = at once (app 0.7.4). |
 | `stay_for_enemies` | yes/no | no | App 0.22.111: once a mission's result is in, the battle goes on while enemy craft that can fight are left, and `debrief_delay` begins when the last is destroyed, shot helpless or gone. Until then the player leaves by a jump point only (since app 0.22.141): Enter does nothing, and the pause menu gives up the craft in a campaign, as before the result. The result stands either way. With no enemy left the player may jump from anywhere, press Enter, or wait. Kills and losses go on counting; no more waves arrive. Stations, turrets, mines and probes do not count. The default campaign: yes. |
+| `take_over` | time | none | App 0.22.171: this long after the player's craft is lost the player goes on in the next wingman's that can still fly, in its cockpit. Without the key, or with no such wingman, the battle is over. `default`: `3.5s`. |
 | `disabled` | map | none | App 0.22.122: what becomes of disabled craft, and how they look ([below](#flightdisabled)). |
 | `breakdown` | `{effect, explodes}` | none | App 0.22.123: a craft stopped by ordinary damage to its engines is told apart from one stopped by disabling rays: it wears this `effect` (as [`flight.disabled.effect`](#flightdisabled); default campaign: fire), and the target screen says ENGINE OUT instead of DISABLED. `explodes` (app 0.22.166; default 0, the default campaign 25 %): the chance that such a craft blows up when one of the player's grapplers takes hold of it, or when the recovery team fetches it after the battle. It is drawn once: a craft that has held, holds. Never for a craft the mission wants ([Recovery](missions.md#recovery)). Everything else is the same for both. |
 | `messages` | map | below | App 0.22.138: [received messages](#flightmessages). Replaces `calls_first`, which is gone. |
@@ -844,12 +846,13 @@ are not messages: they use a free row for a short time.
 | Key | Default | Meaning |
 |---|---|---|
 | `picture` | `5s` | How long the speaker's picture shows for each message. |
+| `turn` | none (`default`: `2s`) | App 0.22.171: after this long a picture makes room for another speaker who waits, so that the words of one do not stand under the face of another. Without the key it has its whole time. A voice clip is never cut short. |
 | `text` | `10s` | How long the words stay; nothing removes them sooner. |
 | `rows` | `2` | Messages shown at once (1-5). |
-| `backlog` | `4` | Messages that may wait (0-20); beyond that the oldest is only in the list. |
+| `backlog` | `4` | Messages that may wait (0-20); beyond that the oldest is only in the list, which keeps them all. |
 | `burst_gap` | `1.5s` | Messages closer together share one burst of static. |
 | `speaker` | none (`default`: `guard_control`) | The voice set used when a line names nobody. |
-| `log.rows`, `log.time` | `10`, `10s` | Rows of the list (1-30; its height is fixed), and when it closes. |
+| `log.rows`, `log.time` | `10`, `10s` | Rows of the list (1-30; its height is fixed), and when it closes. With more messages than rows the key turns to the older ones before it closes the list (app 0.22.171). |
 | `log.place` | `[0.01, 0.12, 0.3]` | Left, top and width, as shares of the window. |
 | `log.letters`, `log.opacity` | `2.1%`, `50%` | Letter height, of the window's height; darkness of the background. |
 | `log.scroll`, `log.pause` | `5`, `1s` | Speed of a long line, letter heights a second; its rest at either end. |
@@ -1031,7 +1034,8 @@ Radio voice sets (app 0.6.2; guide: [Radio voices](voices.md)). A definition sec
 app 0.22.84 `answers` (texts shown with an answer to a taunt) and since
 app 0.13.1 two more keys, which are not lines: `name` (text, the speaker shown on the comms
 panel; default the id) and `face` (asset: a picture or a `.smk` clip, also
-`original:<pack>.mps#<member>`) ([Faces on the comms panel](voices.md#faces-on-the-comms-panel)).
+`original:<pack>.mps#<member>`) ([Faces on the comms panel](voices.md#faces-on-the-comms-panel)). Since app 0.22.171 `color` (`[r, g, b]`, 0..1)
+colours the speaker's messages and screen.
 
 | Line | When it is said |
 |---|---|
@@ -1061,7 +1065,7 @@ Interactive music sets (app 0.11.0; guide: [Music](music.md)). A definition sect
 | Key | Type | Default | Meaning |
 |---|---|---|---|
 | `states` | map of state → asset or [assets] | *required* | Segments per state, played in turn: `cruise`, `threat`, `battle` (battles) and `strategy` (the strategy screen). A missing state falls back to `cruise`, then to the first. |
-| `stingers` | map of name → asset | none | Played once: `victory` (a mission won), `death` (any other result); `good` and `bad` are loaded but not yet played. |
+| `stingers` | map of name → asset | none | Played once: `victory` (a mission won), `death` (any other result), `good` and `bad`, and since app 0.22.171 the [cues of a battle](music.md#cues-in-a-battle). |
 | `threat_range` | distance | `12km` | A hostile craft this close to the player: `threat`. |
 | `battle_range` | distance | `4km` | This close: `battle`. |
 | `factions` | list of faction ids | none | App 0.22.109: the set plays only in battles with one of these factions, instead of the others. |

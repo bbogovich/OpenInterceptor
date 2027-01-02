@@ -1347,6 +1347,12 @@ a collision without shields does damage by the square of the speed (`flight.coll
 third. The Guard grappler tows disabled enemies out of a battle (`mission/recovery.rs`), and after a win only as many come home as there is somebody to fetch
 them. Tested with the real data (`soak/recovery.rs`); by hand: MT-6-393 to 395. `interceptor` is unchanged.
 
+**The Battle of Gateway as a second act** (app 0.22.171): the humming ring drifts to within 1.5 km of the station while it charges
+(`superweapon.closes_to`), with robots of its own; two pirate frigates attack the carrier; the Senate's carrier comes out of the gate at three
+minutes (`at: {portal: …}`). A player who is shot down goes on in a wingman's craft (`flight.take_over`, `src/mission/relay.rs`). Music: a set for the pirates and
+cues for arrivals, kills and losses (`MusicPlayer::cue`). Radio: a colour for each side (`voices.<id>.color`), new faces, and a message list that
+keeps everything. Robot sentinels are slower and weaker, and no missile leaves one standing (`missiles_kill`). Manual tests MT-6-425 to MT-6-429.
+
 **The Battle of Gateway, faster and fuller** (app 0.22.164): the ring comes at 1:00 and fires at 3:30 to 3:45, with half its hull; the pirates
 come 20 s after the ring (app 0.22.165), into a fight under way; every pirate craft, every kind of saucer and robot, a dreadnought and the fleet's train take part, and the
 Senate sends rockets of three sizes (new: `senate_scout`, `senate_heavy`). New for every pack: a role's `in_turn:`.

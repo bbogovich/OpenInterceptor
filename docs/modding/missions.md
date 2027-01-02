@@ -136,7 +136,7 @@ missions:
 | `spare` | condition | none | App 0.22.127: while it holds, the player's wingmen do not shoot at its members or their modules unless ordered to. `armed(station) == 0` keeps a silenced station standing. |
 | `part_of` | role name | none | App 0.22.163: its members are not new craft but modules of that role's members: those whose class is in `class:`. Goals, conditions, `holds_out:`, `falls:` and `protect:` can then speak of a station's parts. The role it names must stand before it; `count:`, `at:` and `arrive:` have no meaning here. Two roles may share a part. |
 | `falls` | condition | none | App 0.22.163: once it holds, every member is destroyed, whatever it has left. It is nobody's kill. |
-| `superweapon` | `{target, when, fires}` | none | App 0.22.161: its members charge the [superweapon](#superweapons-and-lost-causes) of their class and fire it at the nearest member of the role `target`; from `when` on, or as soon as they are there. App 0.22.163: with `fires: <condition>` a charged gun holds its shot until that is true. |
+| `superweapon` | `{target, when, fires, closes_to}` | none | App 0.22.161: its members charge the [superweapon](#superweapons-and-lost-causes) of their class and fire it at the nearest member of the role `target`; from `when` on, or as soon as they are there. App 0.22.163: with `fires: <condition>` a charged gun holds its shot until that is true. |
 | `holds_out` | `{hull, shields, while}` | none | App 0.22.161: while the condition `while` holds (without it: to the end) no shot takes the hull below the share `hull`, or a shield bank below the share `shields`. With `hull` shots do not disable it either. Everything it does lose shows. A superweapon is not bound by it. |
 | `heading` | `[yaw, pitch]` degrees | towards the player's start | App 0.22.127: which way its members face and move when they enter, as in `bearing`. Give a ship that travels the player's own heading, or the two fly at each other. |
 | `aim` | fraction | the behaviour's `skill.aim` | App 0.22.126: how well its members and their gun modules shoot, all of them alike. Without it each gun has the skill of its own behaviour: the carrier's siege guns never miss a station, its batteries do miss fighters. |
@@ -152,6 +152,7 @@ missions:
 | `spread` | distance | 120 m | How far apart the members are, side by side across the line of sight. |
 | `clear` | distance | the bigger hull's radius, at least 25 m | App 0.22.104: free space, hull to hull, to every craft already in the battle. A member that would enter closer is moved sideways until it has it, so one ship to protect `at: {distance: 0m}` stands beside the player, not on top. |
 | `hangar` | role name | none | App 0.22.126: it comes out of the hangar of that role's ship, instead of everything above ([Carriers](#carriers-and-docking)). |
+| `portal` | role name | none | App 0.22.171: it comes out of the hyperspace portal of that role's station (`portal:` of its class), while that is open; once it has closed nobody comes. Not together with `hangar`. |
 | `jump_point` | `random`, `other`, `nearest`, `entry` or a number | none | App 0.22.127: it comes out of one of the battle's [jump points](#jump-points): any, drawn by lot for each arrival; any but the player's own (`other`, app 0.22.130); the one nearest to `from`; the one the player came by (`entry`, app 0.22.166); or, by its number from 1, one of the mission's own `jump_points:` (app 0.22.131). It faces the `from` role. `distance` and `bearing` do not count then. |
 
 Members face the player's start. A role placed `from` another role that has not arrived (or has
@@ -640,6 +641,9 @@ A story sometimes needs a battle that is lost whatever the player does. What kee
   `surprise: yes` stay out of the briefing's picture of the forces.
 - **Give a new order after the shot**, with a radio line at `fired(role)`.
 - In the story give the event `replayable: no`, or an arc's `retry:` offers it again because it was lost.
+
+`superweapon: {closes_to: 1.5km}` (app 0.22.171) moves the firer in a straight line towards its target while it charges, so that it is this
+far from it, centre to centre, when it is charged. Nothing that hits it changes its pace. Without the key it stays where it arrived.
 
 The checker reports a role with `superweapon:` whose class has none.
 

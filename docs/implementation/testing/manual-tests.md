@@ -5439,3 +5439,48 @@ Replaced by MT-6-167: since app 0.22.115 fuel, not a number of systems, decides.
 | **Preconditions** | App 0.22.170 or later, default campaign |
 | **Steps** | 1. Have her engines shot out in a battle. 2. Try to send her to another system. 3. Wait four days. |
 | **Expected** | She is refused with the reason. After four days she has been towed away, and a notice says so. |
+
+### MT-6-425 — Gateway, the second act
+
+| | |
+|---|---|
+| **Scenario** | `--mission battle_of_gateway` |
+| **Preconditions** | App 0.22.171 or later, default campaign |
+| **Steps** | 1. Watch the humming ring from its arrival at 1:00 until it fires. 2. Watch the pirates at 1:20. 3. Be near the gate at 3:00. |
+| **Expected** | The ring comes on steadily and is a mile from the station when it fires, with robots around it. Two pirate frigates and the rockets attack the carrier. Two Senate rockets and then the Senate's carrier come out of the gate, clear of its rings. |
+
+### MT-6-426 — Cues
+
+| | |
+|---|---|
+| **Scenario** | Any mission with wingmen and reinforcements; `--mission joint_freighters` |
+| **Preconditions** | App 0.22.171 or later, default campaign |
+| **Steps** | 1. Let reinforcements arrive. 2. Shoot an enemy down. 3. Let a wingman be lost. 4. Fly against pirates. |
+| **Expected** | One short cue for each group that arrives, a very short one for your own kills, a dramatic one for the wingman; the music steps back meanwhile. Against pirates a shanty plays. |
+
+### MT-6-427 — Going on in a wingman's craft
+
+| | |
+|---|---|
+| **Scenario** | `--mission battle_of_gateway`, and a campaign battle with craft of two classes |
+| **Preconditions** | App 0.22.171 or later, default campaign |
+| **Steps** | 1. Be shot down with wingmen left. 2. Fly on, and win. 3. Look at the squadron afterwards. |
+| **Expected** | After 3.5 s you have the next craft: its cockpit, instruments and equipment. In the campaign your first craft is lost and the one you ended in comes home. A joystick's throttle works at once. |
+
+### MT-6-428 — Who calls
+
+| | |
+|---|---|
+| **Scenario** | `--mission battle_of_gateway` |
+| **Preconditions** | App 0.22.171 or later, default campaign |
+| **Steps** | 1. Watch the MFD and the words as the pirates, the Senate and the freighters call. 2. Press Shift+M several times. |
+| **Expected** | Pirates amber with a bandana and an eye patch, the Senate blue, companies teal, the Dominion purple, the Guard green. The list has every message, ten to a page, in the same colours. |
+
+### MT-6-429 — Robot sentinels
+
+| | |
+|---|---|
+| **Scenario** | `duel-robot-sentinel` in the launcher |
+| **Preconditions** | App 0.22.171 or later, default campaign |
+| **Steps** | 1. Hit one with a seeker. 2. Race another. |
+| **Expected** | One missile destroys it. A Comet is faster than it is. |

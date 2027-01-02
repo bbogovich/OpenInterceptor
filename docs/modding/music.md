@@ -48,6 +48,24 @@ segment.
 
 A stinger plays once, over the segment that is playing.
 
+### Cues in a battle
+
+*App 0.22.171.* A set can have stingers for what happens in a battle. While one plays, the music goes on at a third of its level. A set
+without them is silent at these moments, as the `interceptor` sets are.
+
+| Stinger | When it plays | Rank |
+|---|---|---|
+| `setback` | A station that the mission protects (`protect: yes`) is destroyed. | 5 |
+| `wingman_lost` | A wingman is destroyed, or the player's own craft while another can be [taken over](reference.md#flight). | 4 |
+| `arrival_big` | An enemy capital ship, or a craft with a superweapon, arrives. | 3 |
+| `arrival_<faction id>` | Anybody else of that faction arrives, friend or enemy (`arrival_raiders`). | 2 |
+| `arrival_enemy`, `arrival_friend` | Somebody arrives whose faction has no cue of its own. | 2 |
+| `kill` | The player destroys an enemy craft (not a mine). | 1 |
+
+One cue plays at a time: a cue of a higher rank cuts a lower one short, and any other is dropped, not put off. The same arrival cue is not
+heard again for eight seconds, so a squadron that comes one by one, or several groups together, has one. Craft that are there from the start
+have none. (A friendly capital ship ranks with `arrival_big`.)
+
 ## Which set plays
 
 - **In a battle** one of the campaign's sets is chosen by the battle's star-field seed (set
@@ -55,7 +73,8 @@ A stinger plays once, over the segment that is playing.
   battles vary.
 - A set with **`factions: [<faction>]`** (app 0.22.109) plays only in battles where one of them takes part, and is then the
   only choice. The default campaign's `strange` set does this for the visitors: unresolved chords and a slow
-  heartbeat, and theremins in the battle.
+  heartbeat, and theremins in the battle. The `pirates` set (app 0.22.171) has a shanty for battles with the `raiders`.
+  A faction that the mission makes the player's [friend](missions.md) counts only if it brought at least as many craft as there are enemies.
 - **On the strategy screen** the first set plays its `strategy` state (or its `cruise`).
 - **On the main menu** the first set plays its `menu` state, else its `strategy` state.
 - Every other screen — the launcher, the credits roll, the viewer, the asset browser, videos and cutscenes — is
@@ -65,7 +84,7 @@ A stinger plays once, over the segment that is playing.
 
 The default campaign's music is synthesised by `tools/default_assets/music.py` (Python standard
 library only, deterministic): cruise, threat and battle of two seamless four-bar loops each, eight versions of one theme for the
-star map and three tense ones for contacts (app 0.22.137), and two stingers, written as 16 kHz mono WAVs to `resources/default/music/`.
+star map and three tense ones for contacts (app 0.22.137), a shanty for the pirates in six loops and the seven cues of a battle (app 0.22.171), and two stingers, written as 16 kHz mono WAVs to `resources/default/music/`.
 
 ```yaml
 # resources/default/rules/music.yaml

@@ -55,7 +55,10 @@ the page you had returns. The words stay on the message display for **ten second
 show at once; more wait their turn.
 
 - **Shift+M** opens the list of this mission's messages: the ten newest, newest first, each with the mission time at which it came. Long
-  lines move sideways. It closes after ten seconds, or when you press the key again.
+  lines move sideways. Press the key again for the ten before those (`2/3` above the list says where you are); after the last page it closes, and
+  by itself after ten seconds.
+- The **colour** says who calls (app 0.22.171): the Guard and the colonies green, pirates amber, the Dominion purple, the Senate blue, the
+  companies teal. The speaker on the MFD has the same colour.
 - **L** shows the last message again.
 - Both keys can be changed in the controls (*Message list*).
 
