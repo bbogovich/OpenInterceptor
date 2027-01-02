@@ -18,9 +18,14 @@
           "keys": {"description": "its path", "type": "object", "additionalProperties": false, "properties": {
               "position": {"description": "[[time, [x, y, z]], …]", "type": "array", "items": {"type": "array", "items": {"type": "string"}}}
             }},
-          "actions": {"description": "[[time, fire_beams, seconds] | [time, missile, target] | [time, destroy]]", "type": "array", "items": {"type": "array", "items": {"type": "string"}}},
+          "actions": {"description": "[[time, fire_beams, seconds] | [time, missile, target] | [time, superweapon, charging time, target, …] | [time, destroy]]", "type": "array", "items": {"type": "array", "items": {"type": "string"}}},
           "destroy_at": {"description": "explodes then", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h|d)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h|d)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
-          "harmless": {"description": "its weapons do no damage", "type": "boolean"}
+          "harmless": {"description": "its weapons do no damage", "type": "boolean"},
+          "count": {"description": "a wing of this many craft, which all do as the first does (1)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
+          "formation": {"description": "the formation they fly in (formations.<id>); a vee", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+          "jumps_in": {"description": "it comes out of hyperspace: a jump point opens where it enters (no)", "type": "boolean"},
+          "burns": {"description": "once destroyed, its wreckage goes on exploding this long (0s)", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h|d)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h|d)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
+          "modules": {"description": "with its class's turrets and pods, which hold their fire (no)", "type": "boolean"}
         }}},
     "cameras": {"description": "cameras", "type": "object", "additionalProperties": {"type": "object", "additionalProperties": false, "properties": {
           "position": {"description": "fixed: [[time, [x, y, z]], …]", "type": "array", "items": {"type": "array", "items": {"type": "string"}}},
@@ -31,7 +36,8 @@
           "fov": {"description": "vertical field of view, degrees", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]}
         }}},
     "cuts": {"description": "[[time, camera], …]", "type": "array", "items": {"type": "array", "items": {"type": "string"}}},
-    "sounds": {"description": "[[time, sound, volume], …]", "type": "array", "items": {"type": "array", "items": {"type": "string"}}},
-    "captions": {"description": "[[from, to, text], …]", "type": "array", "items": {"type": "array", "items": {"type": "string"}}}
+    "sounds": {"description": "[[time, sound, volume], …]: a name of sounds:, or a stinger of the music", "type": "array", "items": {"type": "array", "items": {"type": "string"}}},
+    "captions": {"description": "[[from, to, text], …]", "type": "array", "items": {"type": "array", "items": {"type": "string"}}},
+    "music": {"description": "the state of the campaign's music that plays (battle, threat …); none: silence", "type": "string", "pattern": "^[a-z0-9_.-]+$"}
   }
 }

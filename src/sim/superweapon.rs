@@ -37,6 +37,9 @@ pub struct Charge {
     /// It moves towards its target while it charges, so as to be this far from it, metres, when
     /// it is charged (the mission's `superweapon.closes_to:`).
     pub closes_to: Option<f32>,
+    /// Craft that are struck in the same moment as the target, and where each is or was: the
+    /// beam forks from the target to them. A cutscene names them; in a mission there are none.
+    pub also: Vec<(ShipId, Vec3)>,
     pub shot: Option<Shot>,
     /// The beam has ended and the firer has paid for it. The entry stays: the mission asks.
     pub spent: bool,
@@ -70,6 +73,7 @@ pub fn arm(w: &mut World, id: ShipId, group: usize) {
             clock: 0.0,
             held: false,
             closes_to: None,
+            also: Vec::new(),
             shot: None,
             spent: false,
         });
@@ -119,7 +123,7 @@ pub fn step(w: &mut World, dt: f32) {
             }
             Some(shot) => {
                 shot.age += dt;
-                hold(w, c.firer, shot, &g);
+                hold(w, c.firer, shot, &mut c.also, &g);
                 if shot.age >= g.beam.time {
                     (c.shot, c.spent) = (None, true);
                     break_systems(w, c.firer, &g.breaks);
@@ -158,23 +162,32 @@ fn fire(w: &mut World, firer: ShipId, group: usize, g: &Superweapon) -> Shot {
     Shot { age: 0.0, target: nearest.map(|(m, _)| m), from, to, struck: false }
 }
 
-/// Keeps the ends of the beam where they belong, and strikes the target when it is time.
-fn hold(w: &mut World, firer: ShipId, shot: &mut Shot, g: &Superweapon) {
+/// Keeps the ends of the beam where they belong, and strikes the target, and those in `also`
+/// with it, when it is time.
+fn hold(w: &mut World, firer: ShipId, shot: &mut Shot, also: &mut [(ShipId, Vec3)], g: &Superweapon) {
     shot.from = muzzle(w, firer, g).0;
     // (Once the target is gone the beam goes on to where it was.)
-    let Some(target) = shot.target.filter(|t| w.get(*t).is_some()) else { return };
-    shot.to = w.ships[target.index as usize].position;
+    let target = shot.target.filter(|t| w.get(*t).is_some());
+    if let Some(t) = target {
+        shot.to = w.ships[t.index as usize].position;
+    }
+    for (id, at) in also.iter_mut() {
+        *at = w.get(*id).map_or(*at, |s| s.position);
+    }
     if shot.struck || shot.age < g.beam.hits_after {
         return;
     }
-    shot.struck = true;
-    // Whatever shots landed earlier in this tick: this one is nobody's but the firer's.
-    let before = w.striker.replace(firer);
-    match g.damage {
-        SuperDamage::Destroy => combat::blow_up(w, target),
-        SuperDamage::Points(n) => combat::apply_hit(w, target, n, shot.from, DamageMode::Normal, 1.0),
+    // All of them in this one tick.
+    for target in target.into_iter().chain(also.iter().map(|(id, _)| *id)) {
+        shot.struck = true;
+        // Whatever shots landed earlier in this tick: this one is nobody's but the firer's.
+        let before = w.striker.replace(firer);
+        match g.damage {
+            SuperDamage::Destroy => combat::blow_up(w, target),
+            SuperDamage::Points(n) => combat::apply_hit(w, target, n, shot.from, DamageMode::Normal, 1.0),
+        }
+        w.striker = before;
     }
-    w.striker = before;
 }
 
 /// Destroys the `kinds` of systems of ship `id` for good: nothing repairs them.
@@ -261,6 +274,21 @@ mod tests {
         assert!(s.disabled && s.shield_fore == 0.0);
         assert!(!seen.iter().any(|e| matches!(e, SimEvent::SuperweaponFired { .. } | SimEvent::Recovered { .. })));
         assert!(w.get(far).is_some());
+    }
+
+    #[test]
+    fn those_named_with_the_target_are_struck_in_the_same_tick() {
+        let (mut w, ring, [far, near]) = battle(GUN);
+        arm(&mut w, ring, 0);
+        w.superweapons[0].also = vec![(far, Vec3::ZERO)];
+        let mut lost = Vec::new();
+        for _ in 0..180 {
+            w.step();
+            let n = w.events.iter().filter(|e| matches!(e, SimEvent::Destroyed { .. })).count();
+            lost.extend((n > 0).then_some(n));
+        }
+        assert_eq!(lost, [2], "one tick, both of them");
+        assert!(w.get(near).is_none() && w.get(far).is_none());
     }
 
     #[test]

@@ -60,6 +60,7 @@ OPTIONS:
                         this result: win, lose, draw, killed or retreat
     --credits           Show the campaign's credits roll
     --cutscene <ID>     Play a cutscene of the campaign
+    --cutscene-at <S>   With --cutscene (testbed): start S seconds into it
     --video <REF>       Play a video (original:<file>.smk or a pack path) and quit to the launcher
     --strategy-soak <D> Play the strategy layer automatically for D days and report
     --soak-fleet <N>    With --strategy-soak: keep N craft, buying one while fewer are
@@ -164,6 +165,8 @@ pub struct Options {
     pub video: Option<String>,
     /// `--cutscene <id>`: play a cutscene first.
     pub cutscene: Option<String>,
+    /// `--cutscene-at <seconds>`: and start it there.
+    pub cutscene_at: Option<f32>,
     pub ship: Option<String>,
     pub view: Option<crate::input::View>,
     pub model: Option<String>,
@@ -339,6 +342,11 @@ pub fn parse(args: &[String], env_data: Option<String>) -> Result<Options, Strin
                         .ok_or(format!("--soak-pilot is passive, ai, idle or lead, not '{v}'"))?,
                 );
             }
+            "--cutscene-at" => {
+                let v = value("--cutscene-at")?;
+                let at = v.parse::<f32>().ok().filter(|t| t.is_finite() && *t >= 0.0);
+                o.cutscene_at = Some(at.ok_or(format!("--cutscene-at needs a number of seconds, not '{v}'"))?);
+            }
             "--frames" => {
                 let v = value("--frames")?;
                 o.frames = Some(v.parse().map_err(|_| format!("--frames needs a number, not '{v}'"))?);
@@ -508,6 +516,9 @@ mod tests {
         assert!(parse(&args("--battle-result nothing"), None).is_err());
         assert_eq!(parse(&args("--strategy --map-level 2"), None).unwrap().map_level, Some(2));
         assert!(parse(&args("--strategy --map-level x"), None).is_err());
+        let o = parse(&args("--cutscene a --cutscene-at 12.5"), None).unwrap();
+        assert_eq!((o.cutscene.as_deref(), o.cutscene_at), (Some("a"), Some(12.5)));
+        assert!(parse(&args("--cutscene a --cutscene-at soon"), None).is_err());
         assert!(parse(&args("--frames many"), None).is_err());
         assert!(parse(&args("--help"), None).unwrap().help);
         assert!(!parse(&args("--fullscreen --windowed"), None).unwrap().fullscreen);

@@ -20,11 +20,13 @@
 //!
 //! [`FlightSession::frame`] only names the steps of a frame, in order. They are methods
 //! written in three child modules: `input` (keys, menus, the debrief), `ticks` (the
-//! simulation and what its events set off) and `draw` (world, HUD, overlays).
+//! simulation and what its events set off) and `draw` (world, HUD, overlays). The mission's
+//! cutscenes around the battle are in `scenes`.
 
 mod draw;
 mod input;
 pub mod radio_menu;
+mod scenes;
 mod squadron;
 mod ticks;
 
@@ -749,6 +751,9 @@ pub struct FlightSession {
     /// A test flight of the mission editor ([`super::test_flight`]): every way out leads back
     /// to the editor. `true` shows the groups' orders and the waves (O in the menu).
     pub(super) test: Option<bool>,
+    /// The mission's cutscene that plays over the battle, and which have had their turn.
+    cutscene: Option<Box<super::cutscene::CutscenePlayer>>,
+    curtain: scenes::Curtain,
 }
 
 /// The cockpit layout editor's state (see `hud::layout` for the maths).
@@ -1105,6 +1110,8 @@ impl FlightSession {
             editor: None,
             mission,
             test: None,
+            cutscene: None,
+            curtain: Default::default(),
         })
     }
 
@@ -1131,6 +1138,16 @@ impl FlightSession {
     /// The input methods live in `flight/input.rs`, the ticks in `flight/ticks.rs` and
     /// the drawing in `flight/draw.rs`.
     pub fn frame(&mut self, ctx: &mut AppContext) -> Next {
+        // A cutscene of the mission has the screen to itself; the battle waits.
+        if let Some(next) = self.cutscene_frame(ctx) {
+            return next;
+        }
+        let next = self.battle_frame(ctx);
+        self.with_closing_scene(ctx, next)
+    }
+
+    /// One frame of the battle itself.
+    fn battle_frame(&mut self, ctx: &mut AppContext) -> Next {
         self.music_frame(ctx);
         // The controls menu, opened from the pause menu, takes the whole frame.
         if let Some(menu) = &mut self.controls {

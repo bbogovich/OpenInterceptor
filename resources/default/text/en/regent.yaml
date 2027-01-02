@@ -1,0 +1,11 @@
+# yaml-language-server: $schema=../../../../schemas/text.schema.json
+# The Regent's own things (rules/regent.yaml).
+text:
+  object.dominion_citadel.name: "Dominion Citadel"
+  object.dominion_citadel.desc: "The Dominion's capital: a palace on a saucer, in a collar of violet blades. The monocle on the roof is as wide as a hangar, and is said to follow visitors about."
+  object.citadel_turret.name: "Citadel turret"
+  object.citadel_shield.name: "Citadel shield pod"
+  ship.regent_ship.name: "The Quizzing Glass"
+  ship.regent_ship.desc: "The Regent's own ship: a monocle with a dreadnought behind it. Hat, collar, cape and two sets of screens."
+  ship.regent_shuttle.name: "Regent's shuttle"
+  ship.regent_shuttle.desc: "A state coach in black and gold, with four station turrets on it and room for one."

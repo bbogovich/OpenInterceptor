@@ -196,7 +196,7 @@ fn the_story_puts_it_between_gateway_and_the_finale() {
     let c = content("cadet");
     let def = c.rules.strategy.as_ref().unwrap();
     let steps: Vec<_> = def.story.arcs[0].steps.iter().map(|&e| def.story.events[e].id.as_str()).collect();
-    assert_eq!(steps[steps.len() - 3..], ["gateway", "summit", "ch12"]);
+    assert_eq!(steps[steps.len() - 4..], ["gateway", "summit", "all_in", "ch12"]);
     // Concordia is on the map from the first day, on the orbit of the fourth planet.
     let gate = def.map.systems.iter().find(|s| s.id == "coppersmith").unwrap();
     let mark = &gate.landmarks[0];

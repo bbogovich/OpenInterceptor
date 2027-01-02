@@ -518,7 +518,7 @@ pub async fn run(options: Options) {
     let mut system_pointer = true;
     loop {
         // Screens without music of their own are silent.
-        if !matches!(screen, Screen::Flight(_) | Screen::Strategy(_) | Screen::Menu(_)) {
+        if !matches!(screen, Screen::Flight(_) | Screen::Strategy(_) | Screen::Menu(_) | Screen::Cutscene(_)) {
             ctx.music.stop(&ctx.sounds);
         }
         let next = update::frame(&mut ctx, &mut screen, controls_from_menu).await;

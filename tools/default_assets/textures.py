@@ -763,6 +763,174 @@ TEXTURES += [("senate_turret", senate_turret), ("raider_turret", raider_turret),
              ("visitor_vast", visitor_vast)]
 
 
+# The Regent's own things: black lacquer, violet satin, and gold wherever gold will stay on. The
+# black is a plum, not a true black, or his ship would be a hole in the stars.
+INK, SATIN, GILT, EYE_GREEN = (0.135, 0.105, 0.175), (0.40, 0.13, 0.58), (0.95, 0.74, 0.25), (0.62, 1.0, 0.55)
+
+
+def oculus(c, cx, cy, rx, ry, pane):
+    """A round window in a gold rim, as an ellipse of `rx` by `ry` pixels: a picture that is
+    stretched on the hull is drawn squeezed here. All the Regent's windows are monocles."""
+    def oval(k, color, dx=0.0, dy=0.0, a=1.0):
+        c.polygon([(cx + rx * (dx + k * math.cos(t * math.pi / 12)), cy + ry * (dy + k * math.sin(t * math.pi / 12)))
+                   for t in range(24)], color, a)
+    oval(1.28, (0.30, 0.20, 0.06))
+    oval(1.2, GILT)
+    oval(0.92, mix(pane, (0, 0, 0), 0.45))
+    oval(0.78, pane)
+    oval(0.26, (1.0, 1.0, 0.95), -0.3, -0.3)
+
+
+def regent_hull():
+    """The hull of the Regent's ship and of his shuttle (rocket layout): black lacquer between gold
+    pinstripes, a violet sash down each side, and a row of monocles to look out of."""
+    c = Canvas(512, 256)
+    n = noise_grid(2501, c.w, c.h, 60, 4, step=2)
+    c.shade(lambda x, y, p: mix(INK, (0.20, 0.165, 0.255), n[y][x]))
+    for y in range(8, 256, 16):  # the lacquer is fluted, like a good walking-stick
+        c.rect(0, y, 512, y + 1, (0.07, 0.05, 0.10), 0.8)
+        c.rect(0, y + 1, 512, y + 2, (0.34, 0.28, 0.44), 0.55)
+    for y in (64, 192):  # the two sides
+        c.rect(0, y - 17, 512, y + 17, SATIN)
+        for k in (-17, 15):
+            c.rect(0, y + k, 512, y + k + 2, GILT)
+        for x in range(24, 512, 48):
+            oculus(c, x, y, 8, 9, EYE_GREEN)
+            c.polygon([(x + 21, y), (x + 24, y - 8), (x + 27, y), (x + 24, y + 8)], GILT)
+    for y in (0, 128):  # a gold line along the back and the keel
+        c.rect(0, y - 1, 512, y + 1, GILT)
+    c.rect(0, 254, 512, 256, GILT)
+    for x in (100, 292, 436):  # hoops
+        c.rect(x, 0, x + 5, 256, GILT)
+        c.rect(x + 5, 0, x + 7, 256, (0.45, 0.32, 0.10))
+    grime(c, 2502, 0.06)
+    return c
+
+
+def regent_cape():
+    """The cape that his ship wears: black cloth with the sheen of its folds, embroidered with
+    eclipses, and more gold the nearer it comes to the hem. u runs round the ship from its left
+    side over the back; row 255 is at the neck, row 0 the hem."""
+    c = Canvas(512, 256)
+    n = noise_grid(2601, c.w, c.h, 30, 4, step=2)
+    c.shade(lambda x, y, p: mix(mix(INK, (0.19, 0.13, 0.25), n[y][x]), SATIN, 0.30 * max(0.0, 1 - y / 150)))
+    for k in range(9):  # seams that run down the folds
+        x = 32 + 56 * k
+        c.rect(x, 0, x + 1, 256, (0.30, 0.20, 0.40), 0.8)
+    for k in range(8):  # one large eclipse in each panel, and a small one above it
+        x = 60 + 56 * k
+        eclipse_sigil(c, x, 86, 11, GILT, INK, (0.62, 0.3, 0.85))
+        if k < 7:
+            eclipse_sigil(c, x + 28, 150, 5, GILT, INK, (0.62, 0.3, 0.85))
+    for k in range(0, 512, 16):  # the border: two lines of cord and a row of gold scallops
+        c.disc(k + 8, 44, 7.5, GILT, wrap=True)
+        c.disc(k + 8, 46, 5.0, SATIN, wrap=True)
+    c.rect(0, 30, 512, 40, SATIN)
+    for y0, y1 in ((0, 7), (11, 13), (28, 31), (40, 44)):
+        c.rect(0, y0, 512, y1, GILT)
+    for k in range(0, 512, 16):
+        c.polygon([(k, 21), (k + 8, 14), (k + 16, 21), (k + 8, 27)], GILT)
+    c.rect(0, 246, 512, 256, GILT)
+    grime(c, 2602, 0.06)
+    return c
+
+
+def regent_lens():
+    """The glass of a monocle (around layout): the top and the bottom rows are its two middles, the row
+    half way its edge. Green light in rings that darken towards the edge, where a violet
+    coating shows, and the two bright bars of a window that is not in the room."""
+    c = Canvas(256, 256)
+
+    def glass(x, y, p):
+        d = 1 - abs(y - 127.5) / 127.5            # 0 in the middle of a face, 1 at the edge
+        d = 1 - d if d > 1 else d
+        rim = d ** 2.4
+        base = mix((0.80, 1.0, 0.70), (0.16, 0.52, 0.24), min(1.0, d * 1.15))
+        base = mix(base, (0.44, 0.16, 0.66), rim)
+        ring = 0.5 + 0.5 * math.cos(d * math.pi * 9)
+        base = [v * (0.86 + 0.14 * ring) for v in base]
+        # The glint: between two angles and two radii, soft at its edges.
+        for a0, a1, r0, r1, k in ((0.055, 0.165, 0.48, 0.80, 0.9), (0.19, 0.225, 0.50, 0.78, 0.7), (0.60, 0.68, 0.62, 0.78, 0.45)):
+            u = x / 256 if y < 128 else 1 - x / 256   # the same way round from either side
+            e = min((u - a0) * 60, (a1 - u) * 60, (d - r0) * 16, (r1 - d) * 16, 1.0)
+            if e > 0:
+                base = mix(base, (1.0, 1.0, 0.94), k * e)
+        return base
+
+    c.shade(glass)
+    return c
+
+
+def citadel_hull():
+    """The great disc of the Citadel (around layout, as `dominion_hull`): black below with a ring of
+    green light, violet and black gores above with gold seams, and monocles all round."""
+    c = Canvas(512, 256)
+    H = 256
+    n = noise_grid(2701, c.w, c.h, 40, 4, step=2)
+    under, plum = (0.115, 0.09, 0.15), (0.33, 0.11, 0.48)
+
+    def coat(x, y, p):
+        v = 1 - y / H
+        if v < 0.56:
+            return mix(under, (0.19, 0.16, 0.24), n[y][x])
+        return mix(plum if (x // 64) % 2 == 0 else INK, (0.5, 0.25, 0.66) if (x // 64) % 2 == 0 else (0.24, 0.19, 0.31), 0.5 * n[y][x])
+
+    c.shade(coat)
+    for k in range(32):  # ribs below
+        c.rect(k * 16, H * 0.46, k * 16 + 2, H, (0.05, 0.04, 0.07), 0.9)
+    for k in range(8):  # gold seams above, and the lamps of the promenade
+        c.rect(k * 64 - 1, 0, k * 64 + 2, H * 0.43, GILT)
+    c.rect(0, 0, 2, H * 0.43, GILT)
+    for v in (0.58, 0.74, 0.97):
+        y = H * (1 - v)
+        c.rect(0, y - 2, 512, y + 2, GILT)
+    for k in range(16):
+        oculus(c, 32 * k + 16, H * (1 - 0.66), 6.5, 8, EYE_GREEN)
+    for k in range(8):
+        eclipse_sigil(c, 64 * k + 32, H * (1 - 0.855), 11, GILT if k % 2 else (0.55, 1.0, 0.25), (0.07, 0.06, 0.09), (0.62, 0.3, 0.85))
+    y = H * (1 - 0.25)
+    c.rect(0, y - 6, 512, y + 6, (0.55, 1.0, 0.25))
+    for x in range(0, 512, 4):
+        c.glow(x, y, 14, (0.55, 1.0, 0.25), 0.14, wrap=True)
+    for v in (0.12, 0.40):
+        y = H * (1 - v)
+        c.rect(0, y - 1, 512, y + 2, (0.50, 0.36, 0.14))
+        for k in range(64):
+            c.disc(8 * k + 4, y - 9, 1.5, (1.0, 0.86, 0.5), wrap=True)
+    grime(c, 2702, 0.08)
+    return c
+
+
+def citadel_wall():
+    """The walls of the Citadel's tiers (around layout): tall windows that run up into a monocle each,
+    between violet pilasters with gold edges. Row 255 is the floor."""
+    c = Canvas(256, 256)
+    lit, warm = (0.50, 0.86, 0.36), (0.80, 1.0, 0.62)
+    n = noise_grid(2801, c.w, c.h, 30, 4, step=2)
+    c.shade(lambda x, y, p: mix((0.10, 0.08, 0.135), (0.18, 0.14, 0.23), n[y][x]))
+    for k in range(4):
+        x = 64 * k
+        c.rect(x, 0, x + 14, 256, SATIN)
+        for e in (0, 12):
+            c.rect(x + e, 0, x + e + 2, 256, GILT)
+        mid = x + 39
+        oculus(c, mid, 68, 15, 15, warm)
+        for w in (-11, 0, 11):  # three lancets below it, the middle one the tallest
+            top = 100 if w == 0 else 112
+            c.rect(mid + w - 4.5, top - 3, mid + w + 4.5, 226, GILT)
+            c.rect(mid + w - 3, top, mid + w + 3, 223, (0.20, 0.42, 0.16))
+            for y in range(top, 223, 14):
+                c.rect(mid + w - 3, y, mid + w + 3, min(223, y + 11), lit if (y // 14 + k + w) % 5 else (0.24, 0.34, 0.22))
+    for y0, y1, col in ((0, 10, GILT), (10, 20, SATIN), (20, 24, GILT), (232, 236, GILT), (236, 248, SATIN), (248, 256, GILT)):
+        c.rect(0, y0, 256, y1, col)
+    grime(c, 2802, 0.06)
+    return c
+
+
+TEXTURES += [("regent_hull", regent_hull), ("regent_cape", regent_cape), ("regent_lens", regent_lens),
+             ("citadel_hull", citadel_hull), ("citadel_wall", citadel_wall)]
+
+
 def deco_panel():
     """The default skin's nine-slice panel (96 x 96, corners 24): deep navy, a gold
     frame with an inner pinstripe, and stepped art-deco corner ornaments in the corner
@@ -794,7 +962,7 @@ def portrait(kind):
     and beard; `raider` a bandana, an eye patch, a gold ring in the ear and a striped shirt under
     a coat; `dominion` a tall bald head with large dark eyes and a high collar; `senate` a
     patrol pilot's smooth helmet with a star; `gateway` a controller under the Senate's round
-    cap. The screen has the colour of the voice (rules/voices.yaml, rules/gateway.yaml)."""
+    cap. (The Regent has a painter of his own, `portrait_regent`.) The screen has the colour of the voice (rules/voices.yaml, rules/gateway.yaml)."""
     w, h = 128, 96
     c = Canvas(w, h, (0.02, 0.07, 0.05))
     c.shade(lambda x, y, p: [p[0], p[1] + 0.05 * (1 - y / h), p[2] + 0.02])
@@ -909,6 +1077,92 @@ def portrait(kind):
     return c
 
 
+def portrait_regent():
+    """Regent Vexor on the comms panel, in the size and manner of `portrait`: a tall hat, a high
+    collar, two shoulder plates, and between them nobody. A gold monocle hangs where the one eye
+    would be. The other speakers' sets show one colour each; his shows two, because he asked."""
+    w, h = 128, 96
+    c = Canvas(w, h)
+    # A lit curtain behind him, so that there is something for the silhouette to be dark against.
+    def curtain(x, y, p):
+        d = math.hypot((x - 64) / 70, (y - 44) / 58)
+        fold = 0.82 + 0.18 * math.cos(x * 0.42)
+        return [v * fold for v in mix((0.47, 0.20, 0.72), (0.11, 0.035, 0.20), min(1.0, d))]
+
+    c.shade(curtain)
+    night, cloth, satin = (0.02, 0.012, 0.035), (0.055, 0.03, 0.09), (0.34, 0.10, 0.50)
+    gold, pale, deep = (0.98, 0.74, 0.22), (1.0, 0.93, 0.62), (0.52, 0.34, 0.08)
+    # Cape and coat.
+    c.polygon([(6, 96), (14, 82), (36, 73), (92, 73), (114, 82), (122, 96)], cloth)
+    c.polygon([(50, 96), (57, 76), (71, 76), (78, 96)], satin)                       # the cravat
+    for y in (84, 91):
+        c.disc(64, y, 1.8, gold)
+    # The shoulder plates, with their fringes.
+    for s in (-1, 1):
+        cx = 64 + s * 42
+        c.polygon([(cx - 16, 84), (cx - 11, 77), (cx, 74), (cx + 11, 77), (cx + 16, 84)], gold)
+        c.polygon([(cx - 11, 82), (cx - 7, 78.5), (cx, 77), (cx + 7, 78.5), (cx + 11, 82)], deep)
+        for k in range(-7, 8):
+            c.rect(cx + k * 2.1 - 0.6, 85, cx + k * 2.1 + 0.6, 91, gold)
+    # The collar: two tall points, lined with satin, and dark between them.
+    for s in (-1, 1):
+        c.polygon([(64, 80), (64 + s * 34, 76), (64 + s * 40, 31), (64 + s * 33, 36), (64 + s * 24, 54), (64 + s * 12, 72)], gold)
+        c.polygon([(64, 80), (64 + s * 32.5, 75), (64 + s * 38, 34.5), (64 + s * 33, 38.5), (64 + s * 25, 55), (64 + s * 13, 72)], satin)
+        c.polygon([(64 + s * 24, 76), (64 + s * 32.5, 75), (64 + s * 38, 34.5), (64 + s * 34, 46)], cloth)
+    # Where a head would be: an outline, and nothing in it.
+    c.polygon([(64 + 17.5 * math.cos(k * math.pi / 16), 47 + 23.5 * math.sin(k * math.pi / 16)) for k in range(32)], night)
+    c.rect(56, 62, 72, 76, night)
+    for k in range(-50, 51):                                                          # a rim of light on one side
+        a = math.radians(k)
+        c.disc(64 + 17.3 * math.cos(a), 47 + 23.3 * math.sin(a), 0.7, (0.62, 0.34, 0.90), 0.55)
+    # The hat: black, taller than it need be, with a gold band and a badge like an eclipse.
+    c.polygon([(44, 31), (41, 3), (87, 3), (84, 31)], cloth)
+    c.polygon([(46, 29), (43.5, 5), (49, 5), (51, 29)], (0.17, 0.10, 0.27))            # its shine
+    c.rect(41, 2, 87, 4, gold)
+    c.polygon([(43, 24), (85, 24), (84.5, 31), (43.5, 31)], gold)
+    c.rect(43, 29, 85, 31, deep)
+    c.polygon([(36, 33), (42, 30), (86, 30), (92, 33), (86, 36), (42, 36)], (0.035, 0.02, 0.06))
+    c.rect(38, 32.4, 90, 33.4, gold, 0.9)
+    c.disc(64, 15, 7, gold)
+    c.disc(64, 15, 5.4, (0.66, 1.0, 0.46))
+    c.disc(65.4, 14.2, 4.6, night)
+    # The monocle, in the air, a little larger than it need be as well.
+    mx, my = 56, 47
+    c.glow(mx, my, 22, gold, 0.34)
+    c.disc(mx, my, 10.6, deep)
+    c.disc(mx, my, 10.0, gold)
+    c.disc(mx - 0.7, my - 0.7, 9.0, pale, 0.55)
+    c.disc(mx, my, 7.9, deep)
+    c.disc(mx, my, 7.3, (0.80, 0.70, 0.98))
+    c.disc(mx + 1.6, my + 1.8, 6.0, (0.42, 0.24, 0.66), 0.75)
+    c.polygon([(mx - 5.6, my + 1.5), (mx + 1.5, my - 5.6), (mx + 4.2, my - 4.4), (mx - 4.4, my + 4.2)], (1, 1, 1), 0.9)
+    c.polygon([(mx - 2.4, my + 5.4), (mx + 5.4, my - 2.4), (mx + 5.9, my - 1.0), (mx - 1.0, my + 5.9)], (1, 1, 1), 0.55)
+    # Its chain, down to a button of the coat.
+    for k in range(20):
+        t = k / 19
+        x, y = mx - 9.5 - 11 * math.sin(t * math.pi * 0.62), my + 4 + 43 * t
+        c.disc(x + 11 * t * t, y, 1.25 if k % 2 else 0.9, gold if k % 2 else pale)
+    # And the glint.
+    gx, gy = mx - 6.8, my - 7.4
+    c.glow(gx, gy, 9, (1, 1, 0.9), 0.75)
+    for a in range(0, 180, 90):
+        d = (math.cos(math.radians(a)), math.sin(math.radians(a)))
+        c.polygon([(gx + d[0] * 9, gy + d[1] * 9), (gx - d[1] * 1.1, gy + d[0] * 1.1), (gx - d[0] * 9, gy - d[1] * 9),
+                   (gx + d[1] * 1.1, gy - d[0] * 1.1)], (1, 1, 1))
+
+    def phosphor(x, y, p):
+        # Purple, except that whatever is golden stays so.
+        light = 0.35 * p[0] + 0.50 * p[1] + 0.15 * p[2]
+        warm = max(0.0, min(1.0, (p[0] - p[2]) * 3.0))
+        violet = [t * (0.05 + 1.25 * light) + max(0.0, light - 0.55) * 1.2 * (1 - t) for t in (0.72, 0.36, 1.0)]
+        q = mix(mix(violet, p, 0.45), p, warm)
+        dark = 0.62 if y % 3 == 0 else 1.0
+        return [min(1.0, v * dark) for v in q]
+
+    c.shade(phosphor)
+    return c
+
+
 def build_all():
     """Paints and writes every texture and its damage variants. Returns the list of
     written file names."""
@@ -932,6 +1186,9 @@ def build_all():
         face = portrait(kind)
         face.save(os.path.join(OUT, f"portrait_{kind}.png"))
         written.append((f"portrait_{kind}.png", face.w, face.h))
+    face = portrait_regent()
+    face.save(os.path.join(OUT, "portrait_regent.png"))
+    written.append(("portrait_regent.png", face.w, face.h))
     return written
 
 

@@ -1154,6 +1154,18 @@ fn mission_fields() -> Vec<Field> {
             Ty::Dict(Box::new(Ty::List(Box::new(Ty::Name)))),
             "result: what the %s of an original debrief text name, in order",
         ),
+        f(
+            "cutscene",
+            Ty::Struct(vec![
+                f("before", name(), "plays ahead of the battle"),
+                f("win", name(), "plays when the battle is won, ahead of the debriefing"),
+                f("lose", name(), "when it is lost"),
+                f("draw", name(), "when it ends in a draw"),
+                f("retreat", name(), "when the player has left it"),
+                f("killed", name(), "when the player's craft was destroyed (lose does not stand in for it)"),
+            ]),
+            "cutscenes around the battle (cutscenes/<id>), each shown once and skipped with Esc",
+        ),
     ]
 }
 

@@ -102,22 +102,48 @@ pub fn swell(b: &SuperBeam, age: f32) -> f32 {
     burst * end * (0.92 + 0.08 * (age * 40.0).sin())
 }
 
+/// How long before the strike the beam forks from the target to those who share its fate, seconds.
+const LEAP: f32 = 0.4;
+
+/// The forks `age` seconds after the beam started: how far they have come (0..1) and how strong
+/// they are. They reach everybody in the moment of the strike, and fade soon after it.
+pub fn fork(b: &SuperBeam, age: f32) -> Option<(f32, f32)> {
+    let since = age - (b.hits_after - LEAP).max(0.0);
+    let light = 1.0 - ((age - b.hits_after) / 0.7).clamp(0.0, 1.0);
+    (since > 0.0 && light > 0.0).then(|| ((since / LEAP).min(1.0), light * swell(b, age).max(0.3)))
+}
+
 /// The beam from `from` to `to` (both relative to the eye): the wide pale one first, then the
 /// bright one inside it.
 pub fn beam(b: &SuperBeam, from: Vec3, to: Vec3, age: f32) -> (Vec<Vertex>, Vec<u16>) {
     let (mut v, mut i) = (Vec::new(), Vec::new());
-    let half = b.width * 0.5 * swell(b, age);
+    ribbons(&mut v, &mut i, [from, to], b.width * 0.5 * swell(b, age));
+    (v, i)
+}
+
+/// Adds both ribbons of a beam between two points, the inner one `half` metres to each side.
+pub fn ribbons(v: &mut Vec<Vertex>, i: &mut Vec<u16>, ends: [Vec3; 2], half: f32) {
     let aspect = PROFILE_COLUMNS as f32 / PROFILE_ROWS as f32;
     for (wide, light) in [(2.4, 80), (1.0, 255)] {
-        push_bolt(&mut v, &mut i, [from, to], [half * wide; 2], aspect, [255, 255, 255, light]);
+        push_bolt(v, i, ends, [half * wide; 2], aspect, [255, 255, 255, light]);
     }
-    (v, i)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::content::superweapon::tests::weapon;
+
+    #[test]
+    fn the_forks_arrive_with_the_strike_and_fade() {
+        let b = weapon("stages: [{time: 1s}]\nbeam: {time: 3s, hits_after: 1s}\n").unwrap().beam;
+        assert!(fork(&b, 0.5).is_none(), "not before the beam has reached its target");
+        let (half, _) = fork(&b, 0.8).unwrap();
+        assert!((half - 0.5).abs() < 0.01);
+        let (reach, light) = fork(&b, 1.0).unwrap();
+        assert!(reach > 0.999 && light > 0.9, "{reach} {light}");
+        assert!(fork(&b, 1.4).unwrap().1 < light && fork(&b, 1.8).is_none());
+    }
 
     #[test]
     fn the_disc_is_flat_round_and_whole() {

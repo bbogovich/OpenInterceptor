@@ -22,7 +22,17 @@
 //! cuts: [[0s, wide], [3.5s, chase]]
 //! sounds: [[0s, explosion, 0.8]]       # a named event sound of the campaign (sounds:)
 //! captions: [[1s, 6s, "The frontier, 2084."]]
+//! music: threat                         # a state of the campaign's music (music:); none: silence
 //! ```
+//!
+//! **More for an entity.** `count: 5, formation: vee` makes it a wing: the others fly in the
+//! formation's slots and do as their leader does. `jumps_in: yes` opens a jump point where it
+//! enters, in time for it to come out. `burns: 4s` lets a great ship go on exploding after it has
+//! been destroyed. `modules: yes` mounts its class's turrets and pods.
+//!
+//! **A superweapon.** `[20s, superweapon, 8s, station, carrier]` makes an entity whose class has
+//! a `superweapon:` ([`super::superweapon`]) charge for 8 seconds and fire at the first entity
+//! named; the others are destroyed in the same moment.
 //!
 //! **Paths.** Position keys are joined by a **centripetal Catmull-Rom spline**
 //! ([`catmull_rom`]): it passes through every key, and unlike the uniform kind it never
@@ -41,6 +51,42 @@ pub enum Action {
     Missile(String),
     /// Explode.
     Destroy,
+    /// Charge the class's superweapon for `charge` seconds, then fire it at the first of
+    /// `targets`; the others are struck in the same moment.
+    Superweapon { charge: f32, targets: Vec<String> },
+}
+
+impl Action {
+    /// The entities it is aimed at.
+    pub fn targets(&self) -> &[String] {
+        match self {
+            // (`from_ref` makes a list of one out of a reference, without copying.)
+            Action::Missile(t) if !t.is_empty() => std::slice::from_ref(t),
+            Action::Superweapon { targets, .. } => targets,
+            _ => &[],
+        }
+    }
+
+    /// Reads what follows the time in `[time, action, …]`.
+    fn parse(p: &[crate::formats::yaml::Node]) -> Result<Action, String> {
+        let word = |n: &crate::formats::yaml::Node| n.as_str().unwrap_or("").to_string();
+        match p.first().and_then(|n| n.as_str()).unwrap_or("") {
+            "fire_beams" => Ok(Action::FireBeams(p.get(1).and_then(secs).unwrap_or(1.0))),
+            "missile" => Ok(Action::Missile(p.get(1).map(word).unwrap_or_default())),
+            "destroy" => Ok(Action::Destroy),
+            "superweapon" => {
+                let charge = p.get(1).and_then(secs).filter(|t| *t > 0.0);
+                let charge =
+                    charge.ok_or("superweapon: needs the seconds it charges: [time, superweapon, 8s, target]")?;
+                let targets: Vec<String> = p[2..].iter().map(word).collect();
+                if targets.is_empty() {
+                    return Err("superweapon: needs a target: [time, superweapon, 8s, target, …]".into());
+                }
+                Ok(Action::Superweapon { charge, targets })
+            }
+            other => Err(format!("'{other}' is not fire_beams, missile, superweapon or destroy")),
+        }
+    }
 }
 
 /// One craft or object in the scene.
@@ -57,6 +103,16 @@ pub struct Entity {
     pub actions: Vec<(f32, Action)>,
     /// Its weapons do no damage (a show of fire).
     pub harmless: bool,
+    /// How many craft it is: the leader, and the others in `formation`.
+    pub count: usize,
+    /// A formation of the rules (`formations:`); `None`: a vee.
+    pub formation: Option<String>,
+    /// It comes out of hyperspace: a jump point opens where it enters.
+    pub jumps_in: bool,
+    /// Once destroyed, its wreckage goes on exploding this long, seconds; 0: one explosion.
+    pub burns: f32,
+    /// Its class's turrets and pods are on it.
+    pub modules: bool,
 }
 
 /// How a camera is placed.
@@ -92,6 +148,8 @@ pub struct Cutscene {
     pub sounds: Vec<(f32, String, f32)>,
     /// `(from, to, text)`.
     pub captions: Vec<(f32, f32, String)>,
+    /// The state of the campaign's music that plays (`battle`, `threat` …); `None`: silence.
+    pub music: Option<String>,
     pub pack: usize,
 }
 
@@ -137,17 +195,7 @@ impl Cutscene {
                     .filter(|p| p.len() >= 2)
                     .ok_or(at(format!("actions[{i}]: expected [time, action, …]")))?;
                 let t = secs(&p[0]).ok_or(at(format!("actions[{i}]: bad time")))?;
-                let action = match p[1].as_str() {
-                    Some("fire_beams") => Action::FireBeams(p.get(2).and_then(secs).unwrap_or(1.0)),
-                    Some("missile") => Action::Missile(p.get(2).and_then(|x| x.as_str()).unwrap_or("").to_string()),
-                    Some("destroy") => Action::Destroy,
-                    other => {
-                        return Err(at(format!(
-                            "actions[{i}]: '{}' is not fire_beams, missile or destroy",
-                            other.unwrap_or("")
-                        )))
-                    }
-                };
+                let action = Action::parse(&p[1..]).map_err(|m| at(format!("actions[{i}]: {m}")))?;
                 actions.push((t, action));
             }
             if let Some(t) = e.qty("destroy_at", Unit::Time) {
@@ -166,7 +214,18 @@ impl Cutscene {
                 path,
                 actions,
                 harmless: e.bool("harmless").unwrap_or(false),
+                count: e.num("count").unwrap_or(1.0).clamp(1.0, 30.0) as usize,
+                formation: e.str("formation").map(str::to_string),
+                jumps_in: e.bool("jumps_in").unwrap_or(false),
+                burns: e.qty("burns", Unit::Time).unwrap_or(0.0).max(0.0),
+                modules: e.bool("modules").unwrap_or(false),
             });
+        }
+        for e in &entities {
+            let named = e.actions.iter().flat_map(|(_, a)| a.targets());
+            if let Some(t) = named.into_iter().find(|t| !entities.iter().any(|x| &x.id == *t)) {
+                return Err(format!("entities.{}.actions: no entity '{t}'", e.id));
+            }
         }
         let mut cameras = Vec::new();
         for (cid, n) in g.map("cameras") {
@@ -247,8 +306,40 @@ impl Cutscene {
             cuts,
             sounds,
             captions,
+            music: g.str("music").map(str::to_string),
             pack,
         })
+    }
+
+    /// What the scene asks for that `rules` do not have: each with its key.
+    pub fn unknown(&self, rules: &super::rules::Ruleset) -> Vec<String> {
+        let mut out = Vec::new();
+        if let Some(e) = self.environment.as_ref().filter(|e| !rules.environments.iter().any(|x| &x.id == *e)) {
+            out.push(format!("environment: unknown environment '{e}'"));
+        }
+        for e in &self.entities {
+            if let Some(f) = e.formation.as_ref().filter(|f| !rules.formations.iter().any(|x| &x.id == *f)) {
+                out.push(format!("entities.{}.formation: unknown formation '{f}'", e.id));
+            }
+            if let Some(f) = e.faction.as_ref().filter(|f| rules.faction_id(f).is_none()) {
+                out.push(format!("entities.{}.faction: unknown faction '{f}'", e.id));
+            }
+            let fires = e.actions.iter().any(|(_, a)| matches!(a, Action::Superweapon { .. }));
+            if fires && rules.ship_id(&e.class).is_some_and(|c| rules.ship(c).superweapon.is_none()) {
+                out.push(format!("entities.{}.actions: the class '{}' has no superweapon:", e.id, e.class));
+            }
+        }
+        // (A sound may also be one of the music's stingers.)
+        let cue = |s: &String| rules.music.iter().any(|set| set.stingers.iter().any(|(n, _)| n == s));
+        for (_, sound, _) in self.sounds.iter().filter(|(_, s, _)| !rules.sounds.contains_key(s) && !cue(s)) {
+            out.push(format!("sounds: neither sounds: nor a stinger of the music is called '{sound}'"));
+        }
+        if let Some(m) = &self.music {
+            if !rules.music.iter().any(|set| set.states.iter().any(|(state, _)| state == m)) {
+                out.push(format!("music: no music has the state '{m}'"));
+            }
+        }
+        out
     }
 
     /// The camera cut in force at time `t`.
@@ -299,15 +390,31 @@ pub fn catmull_rom(keys: &[(f32, Vec3)], t: f32) -> Vec3 {
     }
 }
 
+/// Looking along `fwd` with the horizon level: whichever way a craft turns, its roof stays on
+/// top. (The shortest turn from "ahead" to `fwd` would put one that flies back towards the
+/// viewer on its head.)
+pub fn level(fwd: Vec3) -> Quat {
+    let right = fwd.cross(Vec3::Y);
+    // Straight up or down there is no horizon to go by.
+    let Some(right) = right.try_normalize().filter(|_| right.length() > 1e-3) else {
+        return Quat::from_rotation_arc(Vec3::NEG_Z, fwd);
+    };
+    Quat::from_mat3(&glam::Mat3::from_cols(right, right.cross(fwd), -fwd))
+}
+
 /// A craft's rotation on its path at `t`: nose (−Z) along the path's direction, banked
 /// into turns by up to 60° (from how fast the direction is changing sideways).
 pub fn path_rotation(keys: &[(f32, Vec3)], t: f32) -> Quat {
     let dt = 0.05;
+    // Before its first key and after its last a craft stands still: it keeps the heading it
+    // starts or ends with.
+    let (first, last) = (keys.first().map_or(t, |k| k.0), keys.last().map_or(t, |k| k.0));
+    let t = if last - first > 2.0 * dt { t.clamp(first + dt, last - dt) } else { t };
     let (a, b, c) = (catmull_rom(keys, t - dt), catmull_rom(keys, t), catmull_rom(keys, t + dt));
     let Some(fwd) = (c - a).try_normalize() else {
         return Quat::IDENTITY;
     };
-    let look = Quat::from_rotation_arc(Vec3::NEG_Z, fwd);
+    let look = level(fwd);
     // Sideways acceleration in the craft's frame: positive to the right → bank right.
     let accel = (c - 2.0 * b + a) / (dt * dt);
     let right = look * Vec3::X;
@@ -359,9 +466,14 @@ pub fn schema() -> Ty {
                 f("enter", Ty::Qty(Unit::Time), "appears (default: its first key)"),
                 f("leave", Ty::Qty(Unit::Time), "disappears"),
                 f("keys", Ty::Struct(vec![f("position", keys(), "[[time, [x, y, z]], …]")]), "its path"),
-                f("actions", keys(), "[[time, fire_beams, seconds] | [time, missile, target] | [time, destroy]]"),
+                f("actions", keys(), "[[time, fire_beams, seconds] | [time, missile, target] | [time, superweapon, charging time, target, …] | [time, destroy]]"),
                 f("destroy_at", Ty::Qty(Unit::Time), "explodes then"),
                 f("harmless", Ty::Bool, "its weapons do no damage"),
+                f("count", Ty::Num, "a wing of this many craft, which all do as the first does (1)"),
+                f("formation", Ty::Name, "the formation they fly in (formations.<id>); a vee"),
+                f("jumps_in", Ty::Bool, "it comes out of hyperspace: a jump point opens where it enters (no)"),
+                f("burns", Ty::Qty(Unit::Time), "once destroyed, its wreckage goes on exploding this long (0s)"),
+                f("modules", Ty::Bool, "with its class's turrets and pods, which hold their fire (no)"),
             ]))),
             "craft and objects",
         ),
@@ -378,8 +490,9 @@ pub fn schema() -> Ty {
             "cameras",
         ),
         f("cuts", keys(), "[[time, camera], …]"),
-        f("sounds", keys(), "[[time, sound, volume], …]"),
+        f("sounds", keys(), "[[time, sound, volume], …]: a name of sounds:, or a stinger of the music"),
         f("captions", keys(), "[[from, to, text], …]"),
+        f("music", Ty::Name, "the state of the campaign's music that plays (battle, threat …); none: silence"),
     ])
 }
 
@@ -423,9 +536,50 @@ mod tests {
         assert_eq!(c.camera_at(1.0), Some(0));
         assert_eq!(c.camera_at(5.0), Some(1));
         assert_eq!(c.captions[0].2, "Hello");
+        assert_eq!((c.entities[0].count, c.entities[0].jumps_in, c.music), (1, false, None));
         let bad = text.replace("look_at: a", "look_at: b");
         assert!(Cutscene::parse(Get(&yaml::parse(&bad).unwrap()), 0).unwrap_err().contains("no entity 'b'"));
         let bad = text.replace("[3s, c]", "[3s, nope]");
         assert!(Cutscene::parse(Get(&yaml::parse(&bad).unwrap()), 0).unwrap_err().contains("nope"));
+    }
+
+    fn actions(list: &str) -> Result<Cutscene, String> {
+        let text = format!(
+            "id: s\nmusic: threat\nentities:\n  a: {{class: x, count: 3, formation: box, jumps_in: yes, modules: yes, keys: {{position: [[0s, [0, 0, 0]]]}}, actions: [{list}]}}\n  b: {{class: y, keys: {{position: [[0s, [0, 0, 9]]]}}}}\n"
+        );
+        Cutscene::parse(Get(&yaml::parse(&text).unwrap()), 0)
+    }
+
+    #[test]
+    fn a_superweapon_names_its_charge_and_its_targets() {
+        let c = actions("[2s, superweapon, 8s, b, a]").unwrap();
+        let shot = Action::Superweapon { charge: 8.0, targets: vec!["b".into(), "a".into()] };
+        assert_eq!(c.entities[0].actions, vec![(2.0, shot)]);
+        let e = &c.entities[0];
+        assert_eq!((e.count, e.formation.as_deref(), e.jumps_in, e.modules), (3, Some("box"), true, true));
+        assert_eq!(c.music.as_deref(), Some("threat"));
+        for (bad, needle) in [
+            ("[2s, superweapon, 8s]", "needs a target"),
+            ("[2s, superweapon, b]", "seconds"),
+            ("[2s, superweapon, 8s, nobody]", "no entity 'nobody'"),
+            ("[2s, missile, nobody]", "no entity 'nobody'"),
+            ("[2s, dance]", "'dance' is not"),
+        ] {
+            let e = actions(bad).unwrap_err();
+            assert!(e.contains(needle) && e.contains("entities.a"), "{bad}: {e}");
+        }
+    }
+
+    #[test]
+    fn craft_stay_upright_whichever_way_they_fly() {
+        for fwd in [Vec3::NEG_Z, Vec3::Z, Vec3::X, Vec3::new(0.01, 0.1, 1.0), Vec3::new(-0.3, -0.2, 0.9)] {
+            let fwd = fwd.normalize();
+            let q = level(fwd);
+            assert!((q * Vec3::NEG_Z).distance(fwd) < 1e-4 && (q * Vec3::Y).y > 0.9, "{fwd}");
+        }
+        // And one that has arrived keeps its heading.
+        let path = [(0.0, Vec3::ZERO), (2.0, Vec3::X * 100.0)];
+        assert!((path_rotation(&path, 9.0) * Vec3::NEG_Z).x > 0.99);
+        assert!((level(Vec3::Y) * Vec3::NEG_Z).distance(Vec3::Y) < 1e-4);
     }
 }

@@ -1189,10 +1189,17 @@ pub fn escape_black_hole(w: &World, ship: &Ship) -> Option<Controls> {
     })
 }
 
-/// Ship `i` is what `ship` is docking at, or stands on it.
+/// Ship `i` is what `ship` is docking at, or stands on it, or is docked with `ship` itself.
 pub(super) fn docking(w: &World, ship: &Ship, i: usize) -> bool {
     // (Also what it is just leaving: its way out of a hangar leads along the hull.)
     if ship.hold.is_some_and(|h| h.by == w.id_of(i)) {
+        return true;
+    }
+    // And the other way round: nobody dodges what is docked with them, nor the turrets on it:
+    // it comes along.
+    let guest = w.ships[i].mount.map_or(Some(&w.ships[i]), |(hub, _, _)| w.get(hub));
+    let held = guest.and_then(|g| g.hold).filter(|h| !h.leaving);
+    if held.and_then(|h| w.get(h.by)).is_some_and(|by| std::ptr::eq(by, ship)) {
         return true;
     }
     let Pilot::Ai(AiState { docking: Some(at), .. }) = &ship.pilot else { return false };

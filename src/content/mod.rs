@@ -344,6 +344,7 @@ impl Content {
                         match unknown {
                             Some(class) => errors.push(format!("{file}: unknown class '{class}'")),
                             None => {
+                                errors.extend(c.unknown(&rules).iter().map(|e| format!("{file}: {e}")));
                                 cutscenes.retain(|x| x.id != c.id);
                                 cutscenes.push(c);
                             }
@@ -355,6 +356,15 @@ impl Content {
         }
         if let Some(intro) = rules.intro.as_ref().filter(|i| !cutscenes.iter().any(|c| &c.id == *i)) {
             errors.push(format!("campaign.intro: no cutscene '{intro}' (cutscenes/<id>.yaml)"));
+        }
+        // And those of the missions, each of its `random:` forms.
+        for m in rules.missions.iter().flat_map(|m| m.choices()) {
+            for (when, id) in m.cutscene.iter().filter(|(_, id)| !cutscenes.iter().any(|c| c.id == *id)) {
+                let e = format!("missions.{}.cutscene.{when}: no cutscene '{id}' (cutscenes/<id>.yaml)", m.id);
+                if !errors.contains(&e) {
+                    errors.push(e);
+                }
+            }
         }
         // 5. Text: every pack's text files in load order, then `@key` values resolved.
         let language = cfg.language.clone().unwrap_or_else(|| "en".into());

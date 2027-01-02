@@ -66,3 +66,7 @@ text:
   object.dominion_resonator.name: "Humming ring"
   object.dominion_minehead.name: "Dominion mining station"
   object.dominion_minehead.desc: "Two ore drums and a crusher round a black hub, chewing on a rock."
+  object.eclipse_lens.name: "Lens of the Eclipse Engine"
+  object.eclipse_lens.desc: "A hoop half a mile across, built to gather the light of a sun and give none of it back."
+  object.eclipse_works.name: "Works of the Eclipse Engine"
+  object.eclipse_works.desc: "The spiked hub that feeds the great lens with cosmium."

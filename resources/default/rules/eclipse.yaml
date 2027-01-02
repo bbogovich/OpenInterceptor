@@ -1,0 +1,31 @@
+# yaml-language-server: $schema=../../../schemas/rules.schema.json
+# The Eclipse Engine as the cutscenes show it (cutscenes/regent_escapes.yaml): the great lens
+# that the Dominion's humming rings were models for, and the works behind it. Both are the
+# models the player knows from the battles, only larger. No mission uses them yet.
+
+modelsets:
+  # (The size is the model set's: a class with a model_set has no model_scale of its own.)
+  eclipse_lens: {intact: models/dominion_resonator.obj, scale: 6, debris: dominion_resonator, destroyed_effect: explosion_station}
+  eclipse_works: {intact: models/dominion_outpost.obj, scale: 3, debris: dominion_outpost, destroyed_effect: explosion_station}
+
+objects:
+  eclipse_lens:
+    inherit: gateway_ring
+    name: "@object.eclipse_lens.name"
+    description: "@object.eclipse_lens.desc"
+    model_set: eclipse_lens
+    superweapon:
+      stages:
+        - {time: 10s, look: burning}
+        # The arcs of a disabled craft, but in the Dominion's own green.
+        - {time: 20s, look: sparking, effect: {texture: textures/disabled_arcs.png, color: [0.5, 1.0, 0.4], repeat: 1.2}}
+      disc: {radius: 62m, facing: [0, 0, -1]}
+      beam: {core: [0.95, 1.0, 0.85], edge: [0.35, 1.0, 0.3], width: 220m, time: 2.6s, hits_after: 1.5s, sound: superlaser}
+      damage: destroy
+      # (A list of its own, or it would have the ring's: this one is built to fire again.)
+      breaks: []
+  eclipse_works:
+    inherit: dominion_outpost
+    name: "@object.eclipse_works.name"
+    description: "@object.eclipse_works.desc"
+    model_set: eclipse_works

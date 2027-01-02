@@ -3138,6 +3138,293 @@ def visitor_great_wedge():
     return m
 
 
+# The Regent's: black (a plum, or it would be a hole in the stars), violet satin, and gold.
+REGENT = dict(DOMINION, hull=((1, 1, 1), "regent_hull.png"), cape=((1, 1, 1), "regent_cape.png"), glass=((1, 1, 1), "regent_lens.png"),
+              black=((0.15, 0.12, 0.19), None), dark=((0.07, 0.055, 0.09), None), satin=((0.44, 0.14, 0.64), None),
+              gold=((0.95, 0.74, 0.25), None), **SLOT)
+CITADEL = dict(REGENT, hull=((1, 1, 1), "citadel_hull.png"), wall=((1, 1, 1), "citadel_wall.png"))
+
+
+def sheet(name, at, rows, cols, out, lining, hem, thick, uv=False):
+    """A curved sheet of cloth or plate as a closed solid: capes, collars, curved vanes. `at(i, k)`
+    gives the point of the outer face at row `i` and column `k`; walking down the rows and then
+    along the columns turns anticlockwise when it is seen from outside. The lining lies
+    `thick` metres under it, and the edges are `hem`. Both faces are shaded smooth: a point's normal
+    is taken from its neighbours'. With `uv` the picture lies over the outer face once."""
+    P = [[at(i, k) for k in range(cols + 1)] for i in range(rows + 1)]
+
+    def normal(i, k):
+        down = sub(P[min(i + 1, rows)][k], P[max(i - 1, 0)][k])
+        along = sub(P[i][min(k + 1, cols)], P[i][max(k - 1, 0)])
+        return norm(cross(down, along))
+    N = [[normal(i, k) for k in range(cols + 1)] for i in range(rows + 1)]
+    Q = [[sub(P[i][k], mul(N[i][k], thick)) for k in range(cols + 1)] for i in range(rows + 1)]
+    faces = []
+    for i in range(rows):
+        for k in range(cols):
+            a, b, c, d = (i, k), (i + 1, k), (i + 1, k + 1), (i, k + 1)
+            # Triangles, because these quads are not flat.
+            for tri in ((a, b, c), (a, c, d)):
+                front, back = Face(out, [P[x][y] for x, y in tri], [(y / cols, x / rows) for x, y in tri] if uv else None), \
+                    Face(lining, [Q[x][y] for x, y in tri[::-1]])
+                # At a tight corner a neighbour may look the other way: there the face stays flat.
+                for f, nrm in ((front, [N[x][y] for x, y in tri]), (back, [mul(N[x][y], -1) for x, y in tri[::-1]])):
+                    side = cross(sub(f.pts[1], f.pts[0]), sub(f.pts[2], f.pts[0]))
+                    if min(dot(v, side) for v in nrm) > 0.05 * length(side):
+                        f.nrm = nrm
+                    faces.append(f)
+
+    def edge(a, b):
+        (p, q), (r, s) = a, b
+        faces.append(Face(hem, [Q[p][q], Q[r][s], P[r][s]]))
+        faces.append(Face(hem, [Q[p][q], P[r][s], P[p][q]]))
+    for k in range(cols):
+        edge((0, k + 1), (0, k))
+        edge((rows, k), (rows, k + 1))
+    for i in range(rows):
+        edge((i, 0), (i + 1, 0))
+        edge((i + 1, cols), (i, cols))
+    return Part(name, faces)
+
+
+def monocle(m, at, r, band, segments=32, sides=6, bulge=0.16):
+    """A monocle that looks along Z: a glass of radius `r` in a gold ring `band` thick, with a
+    thinner ring of satin inside it."""
+    m.add(torus("monocle", r + band * 0.8, band, "gold", segments, sides).transformed(IDENTITY, at))
+    m.add(torus("monocle_seat", r - band * 0.25, band * 0.45, "satin", segments, 3).transformed(IDENTITY, at))
+    prof = [(-r * bulge, 0.0), (-r * bulge * 0.84, r * 0.4), (-r * bulge * 0.45, r * 0.74), (0.0, r),
+            (r * bulge * 0.45, r * 0.74), (r * bulge * 0.84, r * 0.4), (r * bulge, 0.0)]
+    m.add(lathe("lens", prof, "glass", segments, uv=(0, 1, 0, 1), uv_mode="around", crease=90).transformed(IDENTITY, at))
+
+
+def chain(m, points, size, segments=7):
+    """A gold chain through `points`: one link at each, every other one turned on its side."""
+    for i, p in enumerate(points):
+        q, o = points[min(i + 1, len(points) - 1)], points[max(i - 1, 0)]
+        link = torus("link", size, size * 0.27, "gold", segments, 3).transformed(scale_m(0.72, 1.25, 1))
+        link = link.transformed(rot_x(90))                       # the long way of the link along Z
+        if i % 2:
+            link = link.transformed(rot_z(90))
+        m.add(link.transformed(frame_from_z(sub(q, o)), p))
+
+
+def regent_ship():
+    """The Regent's own ship, ~105 m: his portrait, as he would like to be remembered. A gigantic
+    monocle in front with its chain down one side, a high collar behind it, a hat for a bridge, a
+    black cape with a violet lining over the whole of the hull, coat tails, and, as with its
+    owner, nothing where the face should be.
+
+    The carriage entrance hangs under it, lower than anything else, so that a shuttle that comes
+    from below its level has no part of the ship in its way."""
+    m = Model("regent_ship", REGENT, CAPITAL + 2000)
+    # The body, which one only sees from below and behind.
+    prof = [(-36, 21.0, "gold"), (-34.6, 20.4, "black"), (-29, 14.5, "satin"), (-26, 14.2, "hull"), (-10, 15.6, "hull"), (10, 14.2, "hull"),
+            (30, 10.4, "hull"), (43, 7.0, "gold"), (45.5, 7.2, "gold"), (46, 6.2, "satin"), (51, 4.8, "satin")]
+    m.add(lathe("body", prof, "hull", 24, uv=(0, 1, 0, 1), cap_mat="dark").transformed(scale_m(1.1, 0.92, 1), (0, 2, 0)))
+    eye = (0, 4, -38.5)
+    monocle(m, eye, 21.0, 2.7)
+    for a in (45, 135, 225, 315):  # the claws that hold it
+        d = (math.sin(math.radians(a)), math.cos(math.radians(a)), 0)
+        m.add(cylinder_between("claw", add(add(eye, mul(d, 25.5)), (0, 0, -1.6)), add(mul(d, 15), (0, 2, -27)), 1.1, "gold", 6, radius_b=0.7))
+
+    # The collar: two tall points, and low in the middle, where the hat is.
+    def collar(i, k):
+        a = math.radians(-128 + 256 * k / 32)
+        top = 26.5 + 13.0 * math.exp(-((abs(math.degrees(a)) - 48) / 14) ** 2) + 2.5 * math.exp(-((abs(math.degrees(a)) - 128) / 20) ** 2)
+        f = i / 3
+        r = 16.0 + (top - 16.0) * f
+        return (1.05 * r * math.sin(a), 2.5 + r * math.cos(a), -24.0 - 9.0 * f ** 1.5)
+    m.add(sheet("collar", collar, 3, 32, "satin", "black", "gold", 0.9))
+
+    # The cape, open below: in folds that deepen towards the hem, and the hem in points.
+    lines = [(-25.5, 16.5, 15.5), (-16, 21.0, 17.6), (-2, 26.0, 19.0), (14, 30.5, 19.8), (30, 34.5, 20.2), (42, 38.0, 20.4)]
+
+    def cape(i, k):
+        z, rx, ry = lines[i]
+        a = math.radians(-112 + 224 * k / 48)
+        low = i / (len(lines) - 1)
+        fold = math.cos(8 * math.pi * k / 24)                    # eight folds
+        r = 1 + 0.06 * low * fold
+        return (rx * r * math.sin(a), 2.0 + ry * r * math.cos(a), z + 2.4 * low ** 3 * fold)
+    m.add(sheet("cape", cape, 5, 48, "cape", "satin", "gold", 0.8, uv=True))
+
+    # The bridge: a hat, on a neck that comes up through the collar.
+    hat = [(16, 8.0, "black"), (27, 7.4, "black"), (28.6, 13.4, "gold"), (29.8, 13.6, "black"), (30.6, 9.4, "gold"), (33.6, 9.3, "satin"),
+           (34.2, 9.2, "dome"), (35.4, 9.3, "black"), (46.6, 10.9, "gold"), (48.0, 11.0, "black"), (48.4, 9.6, "black")]
+    m.add(upright(lathe("hat", hat, "black", 20), z=-14.0))
+    monocle(m, (0, 41.0, -24.9), 3.0, 0.5, 14, 4)
+
+    # Shoulder plates with a turret each, and under the coat a mount on either side of the entrance.
+    for s in (-1, 1):
+        lean = rot_z(-s * 32)
+        at = (s * 21.0, 14.6, -13.0)
+        plate = [(-1.6, 7.0, "gold"), (-0.4, 8.2, "gold"), (0.6, 8.2, "satin"), (2.0, 5.2, "gold"), (2.6, 4.0, "gold")]
+        m.add(upright(lathe("plate", plate, "gold", 14)).transformed(lean, at))
+        b, d = add(at, mat_apply(lean, (0, 4.6, 0))), norm((s * 0.30, 0.28, -1))
+        m.add(sphere("turret", 3.2, "black", 12, 6).transformed(Z_TO_Y, b))
+        m.add(upright(torus("turret_band", 3.2, 0.35, "gold", 12, 4)).transformed(IDENTITY, b))
+        for x in (-1.1, 1.1):  # two barrels: with four rays to fire she needs them
+            root, end = add(b, add((x, 0, 0), mul(d, 2.2))), add(b, add((x, 0, 0), mul(d, 11.0)))
+            m.add(cylinder_between("barrel", root, end, 0.8, "gold", 8, radius_b=0.5))
+            m.add(torus("muzzle", 0.85, 0.28, "gold", 8, 3).transformed(frame_from_z(d), end))
+            m.add(sphere("muzzle_lens", 0.75, "glow", 8, 4).transformed(IDENTITY, end))
+        out = norm((s * 0.8, -0.6, 0))
+        foot = (s * 12.0, -8.0, -12.0)
+        m.add(cylinder_between("mount", foot, add(foot, mul(out, 4.0)), 3.6, "black", 12, radius_b=3.0))
+        m.add(cylinder_between("mount_ring", add(foot, mul(out, 3.4)), add(foot, mul(out, 4.6)), 3.3, "gold", 12))
+        m.add(slot(f"slot_gun{1 if s < 0 else 2}", add(foot, mul(out, 4.6)), out, 2.0))
+
+    # The chain, from a loop on the rim down the right side to a button on the hem.
+    a, b = (27.2, 4.0, -38.5), (33.0, 9.0, 24.0)
+    m.add(torus("loop", 2.0, 0.6, "gold", 12, 5).transformed(IDENTITY, add(a, (-0.3, 0, 0))))
+    hang = [(a[0] + (b[0] - a[0]) * t + 7.0 * math.sin(math.pi * t), a[1] + (b[1] - a[1]) * t - 21.0 * math.sin(math.pi * t) ** 0.9,
+             a[2] + 2.0 + (b[2] - a[2] - 2.0) * t) for t in (j / 200 for j in range(201))]
+    links, way = [hang[0]], 0.0
+    for p, q in zip(hang, hang[1:]):
+        way += length(sub(q, p))
+        if way >= 4.1:
+            links.append(q)
+            way = 0.0
+    chain(m, links, 2.0)
+    m.add(sphere("button", 2.2, "gold", 10, 6).transformed(IDENTITY, b))
+
+    # Coat tails and engines.
+    for s in (1, -1):
+        m.add(curved_fin("tail", 180 - s * 38, (7.0, 22.0, 42.0), (21.0, 54.0, 63.0), "satin", 2.2, 0.7, steps=4))
+        drum = ogive(4, 12, 3.6, 4, "gold") + [(12.6, 3.7, "black"), (36, 3.7, "gold"), (38.5, 3.2, "gold")]
+        m.add(lathe("drum", drum, "black", 12).transformed(IDENTITY, (s * 17.5, 2.0, 0)))
+        m.add(cylinder_between("spar", (s * 8, 1.5, 24), (s * 15.5, 2.0, 24), 1.3, "gold", 6))
+        m.add(bell("engine", 38, 7.5, 2.3, 3.9, 12, "gold", "dark", "glow").transformed(IDENTITY, (s * 17.5, 2.0, 0)))
+    m.add(bell("engine", 50, 10.5, 3.8, 6.6, 16, "gold", "dark", "glow").transformed(IDENTITY, (0, 2, 0)))
+
+    # The carriage entrance, a little ahead of the ship's middle: an awning on a gold post, and the collar that a shuttle hangs from.
+    porch = [(-31.0, 0.0, "dark"), (-31.0, 3.0, "gold"), (-29.6, 4.0, "gold"), (-28.4, 4.0, "glow"), (-27.2, 3.6, "gold"), (-26.4, 9.0, "gold"),
+             (-25.4, 9.2, "satin"), (-22.0, 3.2, "black"), (-10.0, 3.0, "black")]
+    m.add(upright(lathe("porch", porch, "black", 18), z=-12.0))
+    m.add(slot("slot_dock1", (0, -31.0, -12.0), (0, -1, 0), 3.0))
+    return m
+
+
+def regent_shuttle():
+    """The Regent's shuttle, ~40 m: the lines of every shuttle at twice the size, done as a state coach.
+    Black lacquer and gold, one round window in front, and a gun mount on a bracket at each
+    corner, two to a side, so that nobody can admire it from too near.
+
+    It hangs from a ship by the gold collar on its roof, or sits on a landing stage on its
+    belly. Both are clear of its fin and its skids."""
+    m = Model("regent_shuttle", dict(REGENT, exhaust=(GLOW_GREEN, None)), CAPITAL)
+    plain = shuttle("plain", dict(REGENT, exhaust=(GLOW_GREEN, None)), "black", "gold", "gold", "dark", "glass")
+    for part in plain.parts:
+        # Without the big window, the bow's airlock, the gun on its back and the usual fin.
+        if part.name in ("window", "collar", "slot_tail", "tail"):
+            continue
+        for f in part.faces:  # black where other shuttles have their colour, gold where they have chrome
+            f.mat = {"gold": "black", "chrome": "gold"}.get(f.mat, f.mat)
+        m.add(part, scale_m(2, 2, 2))
+    monocle(m, (0, 0.6, -17.9), 4.1, 0.75, 24, 5)
+    for s in (-1, 1):  # two small round windows on each side of the coachman
+        m.add(torus("side_rim", 1.15, 0.25, "gold", 10, 3).transformed(frame_from_z((s, 0.35, -0.45)), (s * 5.15, 1.7, -12.4)))
+        m.add(ellipsoid("side_window", (s * 5.0, 1.65, -12.3), (1.0, 1.0, 1.0), "dome", 8, 4))
+        m.add(curved_fin("vane", s * 26, (4.0, 8.0, 15.5), (11.2, 16.5, 20.0), "satin", 0.9, 0.3, steps=3))
+        m.add(torus("hoop", 2.62, 0.3, "gold", 14, 3).transformed(IDENTITY, (s * 8.2, -0.4, 3.0)))
+        # The gun brackets: one on the hull in front of the engine, one on the engine's flank.
+        for k, (x0, x1, y, z) in enumerate(((5.6, 9.0, 0.2, -6.2), (10.2, 11.8, -0.4, 8.0))):
+            m.add(cylinder_between("bracket", (s * x0, y, z), (s * (x1 - 0.5), y, z), 1.9, "black", 8, radius_b=2.7))
+            m.add(cylinder_between("bracket_rim", (s * (x1 - 0.5), y, z), (s * x1, y, z), 2.9, "gold", 12))
+            m.add(slot(f"slot_gun{2 * k + (1 if s < 0 else 2)}", (s * x1, y, z), (s, 0, 0), 2.0))
+    # The roof: a gold rail, and the collar it is hung up by.
+    roof = [(4.2, 3.6, "gold"), (5.4, 3.4, "black"), (8.6, 2.2, "gold"), (9.4, 3.2, "gold"), (10.6, 3.2, "gold"), (10.6, 2.3, "glow"), (10.2, 0.0, "glow")]
+    m.add(upright(lathe("roof_collar", roof, "black", 12)))
+    m.add(slot("slot_dock1", (0, 10.6, 0), (0, 1, 0), 2.0))
+    m.add(slot("slot_dock2", (0, -5.2, 0), (0, -1, 0), 2.0))
+    return m
+
+
+STAGE_AT = 262.0  # how far out the middle of the Citadel's landing stage lies
+
+
+def dominion_citadel():
+    """The Dominion's capital, ~550 m high: a palace on a saucer. Three tiers on a great black and violet
+    disc, inside a crown of eight violet blades that stand round it like a high collar, and on the
+    top of it all a monocle as wide as a hangar. Below hangs the chandelier. A landing stage
+    with a carpet runs out to one side, past everything, for one shuttle only."""
+    m = Model("dominion_citadel", CITADEL, CAPITAL + 2000)
+    m.add(upright(lathe("disc", [(p[0], p[1], "gold" if p[2] == "chrome" else p[2]) for p in saucer_profile(160, 34, 26, 104)], "hull", 36,
+                        uv=(0, 1, 0, 1), uv_mode="around", u_repeat=2)))
+    rim_lights(m, 161.0, 0.0, 16, 3.2, 5)
+    # The tiers, each with a cornice, like a cake for somebody who does not mean to share it.
+    for y0, y1, r0, r1, panes in ((24, 62, 98, 92, 4), (67, 104, 74, 69, 3), (109, 142, 51, 47, 2)):
+        m.add(upright(lathe("tier", [(y0, r0), (y1, r1)], "wall", 32, uv=(0, 1, 0, 1), uv_mode="around", u_repeat=panes * 2)))
+        cornice = [(y1 - 1, r1 - 3, "gold"), (y1, r1 + 4, "gold"), (y1 + 2.4, r1 + 5, "satin"), (y1 + 9, r1 - 16, "black")]
+        m.add(upright(lathe("cornice", cornice, "gold", 28)))
+    # The neck that carries the lens, in a cup of gold.
+    neck = [(146, 32, "satin"), (152, 22, "gold"), (154, 22, "black"), (170, 11, "black"), (184, 9, "gold"), (187, 15, "gold"), (192, 17, "gold"), (194, 12, "dark")]
+    m.add(upright(lathe("neck", neck, "black", 16)))
+    eye = (0, 239, 0)
+    monocle(m, eye, 44, 5.5, 40, 6, 0.2)
+    for s in (-1, 1):  # two horns of a dark crescent that hold it from behind, as on the Dominion's seal
+        arc = [(math.sin(t), -math.cos(t)) for t in (math.radians(j * 21.0) for j in range(7))]
+        outer = [(s * 66 * x * (1 - 0.06 * j / 6), 239 + 62 * y) for j, (x, y) in enumerate(arc)]
+        inner = [(s * 53 * x, 239 + 52 * y) for x, y in arc[:-1]]
+        m.add(prism("horn", outer + inner[::-1], 9.0, "black", (0, 0, 0), (1, 0, 0), (0, 1, 0), side_mat="gold"))
+    m.add(cylinder_between("finial", (0, 288, 0), (0, 318, 0), 3.2, "gold", 8, radius_b=0.0))
+
+    # The crown of blades: the high collar again, in eight pieces, each with a gold edge.
+    for b in range(8):
+        mid = 45 * b + 22.5
+
+        def blade(i, k, mid=mid):
+            f, w = i / 5, k / 4 - 0.5
+            a = math.radians(mid + w * 2 * 17.5 * (1 - 0.86 * f ** 2.2))
+            r = 112 + 46 * f ** 1.5 - 9 * (1 - (2 * w) ** 2) * (1 - f) * 0.4
+            return (r * math.sin(a), 18 + 116 * f - 10 * abs(w) * f, -r * math.cos(a))
+        m.add(sheet("blade", blade, 5, 4, "satin", "black", "gold", 3.0))
+        tip = mul(horizontal(mid), 157.5)
+        m.add(sphere("tip", 4.2, "glow", 6, 4).transformed(IDENTITY, add(tip, (0, 135, 0))))
+
+    # Eight gun towers on the rim, between the blades, by turns above and below; the shield
+    # generators stand on the terrace of the first tier, behind the blades.
+    for k in range(8):
+        d = mul(horizontal(45 * k), 138)
+        up = 1 if k % 2 == 0 else -1
+        foot, top = (4, 26) if up > 0 else (-6, -36)
+        m.add(cylinder_between("gun_tower", (d[0], foot, d[2]), (d[0], top, d[2]), 9.5, "black", 10, radius_b=7.5))
+        m.add(cylinder_between("gun_ring", (d[0], top - up * 3, d[2]), (d[0], top + up * 1.5, d[2]), 9.0, "gold", 10))
+        m.add(slot(f"slot_pod{k + 1}", (d[0], top + up * 1.5, d[2]), (0, up, 0), 4.0))
+    for k, a in enumerate((90, 210, 330)):
+        d = mul(horizontal(a), 86)
+        m.add(slot(f"slot_shield{k + 1}", (d[0], 67.6, d[2]), (0, 1, 0), 4.0))
+
+    # The chandelier: a gold stem, three hoops that grow smaller, and lenses for drops.
+    stem = [(-236, 0.0, "gold"), (-206, 5.0, "glow"), (-196, 9.0, "glow"), (-186, 5.0, "gold"), (-178, 7.5, "gold"), (-170, 4.5, "black"), (-120, 6.0, "gold"),
+            (-114, 11.0, "gold"), (-108, 6.5, "black"), (-70, 12, "gold"), (-62, 24, "satin"), (-40, 50, "satin"), (-26, 74, "satin")]
+    m.add(upright(lathe("stem", stem, "gold", 16)))
+    for y, r, n in ((-78, 84, 12), (-122, 58, 8), (-160, 33, 6)):
+        m.add(upright(torus("hoop", r, 3.0, "gold", 28, 4), y=y))
+        for j in range(n):
+            d = horizontal(360 * (j + 0.5) / n)
+            p = add(mul(d, r), (0, y, 0))
+            m.add(upright(lathe("drop", [(-17, 0.0, "glow"), (-10, 3.6, "glow"), (0, 0.9, "gold")], "glow", 5), y=y, x=p[0], z=p[2]))
+        for j in range(4):
+            d = horizontal(90 * j + 45)
+            m.add(cylinder_between("arm", add(mul(d, r), (0, y, 0)), (d[0] * 5, y + 26, d[2] * 5), 1.5, "gold", 4))
+
+    # The landing stage, at the nose: a long arm with a carpet, and a pad beyond the reach of the
+    # disc, the blades and the towers.
+    m.add(prism("causeway", [(-11, 140), (-8, STAGE_AT - 14), (8, STAGE_AT - 14), (11, 140)], 6.0, "black", (0, 0, 0), (1, 0, 0), (0, 0, -1), side_mat="gold"))
+    m.add(box("carpet", -5, 5, 2.0, 3.6, -(STAGE_AT - 12), -150, "satin"))
+    for s in (-1, 1):
+        for j in range(4):
+            z = -(172 + 22 * j)
+            m.add(cylinder_between("lamp_post", (s * 7.4, 2.5, z), (s * 7.4, 8.5, z), 0.5, "gold", 4))
+            m.add(sphere("lamp", 1.5, "glow", 5, 4).transformed(IDENTITY, (s * 7.4, 9.0, z)))
+    m.add(cylinder_between("brace", (0, -16, -118), (0, -3, -(STAGE_AT - 16)), 5.0, "gold", 8, radius_b=2.5))
+    pad = [(-9, 6, "black"), (-3, 21, "gold"), (1.5, 24, "gold"), (2.6, 22.5, "satin"), (2.6, 17, "gold"), (3.0, 16.4, "dark"), (3.0, 7, "gold"), (3.3, 6, "glow")]
+    m.add(upright(lathe("stage", pad, "dark", 20), z=-STAGE_AT))
+    m.add(slot("slot_dock1", (0, 3.5, -STAGE_AT), (0, 1, 0), 3.0))
+    return m
+
+
 def orient(part):
     """Turns every face of a closed solid of triangles the right way: outward. Two triangles that
     share an edge must run along it in opposite directions, so one face settles its neighbours',
@@ -3218,6 +3505,8 @@ SHIPS = [
     (senate_carrier, 6), (pirate_frigate, 6), (senate_turret, 3), (raider_turret, 3),
     # The Summit: the conference station, its guests, and somebody who only came to watch.
     (summit_station, 7), (senate_frigate, 6), (corporate_shuttle, 4), (visitor_great_wedge, 6),
+    # The Dominion's capital, and what the Regent leaves it in.
+    (regent_ship, 6), (regent_shuttle, 4), (dominion_citadel, 8),
 ]
 
 

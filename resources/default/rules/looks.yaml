@@ -571,6 +571,27 @@ debris:
     spin: [10, 60]
     life: 25s
     chunks: {models: [models/chunk1.obj, models/chunk2.obj, models/chunk3.obj], count: 10, speed: [30, 90]}
+  # The Regent's.
+  regent_ship:
+    pieces: [models/regent_ship_debris1.obj, models/regent_ship_debris2.obj, models/regent_ship_debris3.obj, models/regent_ship_debris4.obj, models/regent_ship_debris5.obj, models/regent_ship_debris6.obj]
+    pick: [5, 6]
+    speed: [10, 40]
+    spin: [10, 60]
+    life: 30s
+    chunks: {models: [models/chunk2.obj, models/chunk3.obj], count: 12, speed: [30, 90]}
+  regent_shuttle:
+    pieces: [models/regent_shuttle_debris1.obj, models/regent_shuttle_debris2.obj, models/regent_shuttle_debris3.obj, models/regent_shuttle_debris4.obj]
+    pick: [3, 4]
+    speed: [10, 45]
+    spin: [10, 60]
+    life: 25s
+  dominion_citadel:
+    pieces: [models/dominion_citadel_debris1.obj, models/dominion_citadel_debris2.obj, models/dominion_citadel_debris3.obj, models/dominion_citadel_debris4.obj, models/dominion_citadel_debris5.obj, models/dominion_citadel_debris6.obj, models/dominion_citadel_debris7.obj, models/dominion_citadel_debris8.obj]
+    pick: [7, 8]
+    speed: [10, 50]
+    spin: [2, 12]
+    life: 60s
+    chunks: {models: [models/chunk1.obj, models/chunk2.obj, models/chunk3.obj], count: 24, speed: [20, 90]}
   corporate_shuttle:
     pieces: [models/corporate_shuttle_debris1.obj, models/corporate_shuttle_debris2.obj, models/corporate_shuttle_debris3.obj, models/corporate_shuttle_debris4.obj]
     pick: [3, 4]
@@ -1357,6 +1378,27 @@ modelsets:
       - {below: 33%, textures: {senate_hull: textures/senate_hull_burnt.png}}
     debris: senate_frigate
     destroyed_effect: explosion_large
+  regent_ship:
+    intact: models/regent_ship.obj
+    damage:
+      - {below: 66%, textures: {regent_hull: textures/regent_hull_scorched.png, regent_cape: textures/regent_cape_scorched.png, regent_lens: textures/regent_lens_scorched.png}}
+      - {below: 33%, textures: {regent_hull: textures/regent_hull_burnt.png, regent_cape: textures/regent_cape_burnt.png, regent_lens: textures/regent_lens_burnt.png}}
+    debris: regent_ship
+    destroyed_effect: explosion_large
+  regent_shuttle:
+    intact: models/regent_shuttle.obj
+    damage:
+      - {below: 66%, textures: {regent_hull: textures/regent_hull_scorched.png, regent_lens: textures/regent_lens_scorched.png}}
+      - {below: 33%, textures: {regent_hull: textures/regent_hull_burnt.png, regent_lens: textures/regent_lens_burnt.png}}
+    debris: regent_shuttle
+    destroyed_effect: explosion_large
+  dominion_citadel:
+    intact: models/dominion_citadel.obj
+    damage:
+      - {below: 66%, textures: {citadel_hull: textures/citadel_hull_scorched.png, citadel_wall: textures/citadel_wall_scorched.png, regent_lens: textures/regent_lens_scorched.png}}
+      - {below: 33%, textures: {citadel_hull: textures/citadel_hull_burnt.png, citadel_wall: textures/citadel_wall_burnt.png, regent_lens: textures/regent_lens_burnt.png}}
+    debris: dominion_citadel
+    destroyed_effect: explosion_station
   corporate_shuttle:
     intact: models/corporate_shuttle.obj
     damage:

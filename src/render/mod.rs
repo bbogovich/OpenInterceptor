@@ -1341,7 +1341,7 @@ impl Renderer {
             let at = s.position + s.rotation * (gun.disc.at * class.model_scale) - cam.position;
             let facing = s.rotation * gun.disc.facing;
             if let Some(shot) = &c.shot {
-                self.draw_super_beam(&gun.beam, shot, cam, axes, radius);
+                self.draw_super_beam(&gun.beam, shot, &c.also, cam, axes, radius);
                 continue;
             }
             // (One that holds its shot stays as it was at the end of the charging.)
@@ -1455,6 +1455,7 @@ impl Renderer {
         &mut self,
         beam: &crate::content::superweapon::SuperBeam,
         shot: &crate::sim::superweapon::Shot,
+        also: &[(ShipId, Vec3)],
         cam: &SpaceCamera,
         axes: [Vec3; 3],
         radius: f32,
@@ -1470,9 +1471,19 @@ impl Renderer {
         let (from, to) = (shot.from - cam.position, shot.to - cam.position);
         let (vertices, indices) = superweapon::beam(beam, from, to, shot.age);
         let texture = self.super_beam.as_ref().map(|(_, _, t)| t.clone());
-        draw_mesh(&Mesh { vertices, indices, texture });
+        draw_mesh(&Mesh { vertices, indices, texture: texture.clone() });
         let light = superweapon::swell(beam, shot.age);
         let (mut v, mut i) = (Vec::new(), Vec::new());
+        if let Some((reach, light)) = superweapon::fork(beam, shot.age).filter(|_| !also.is_empty()) {
+            // Thinner beams from the target to everybody who is struck with it.
+            let (mut fv, mut fi) = (Vec::new(), Vec::new());
+            for (_, at) in also {
+                let end = to.lerp(*at - cam.position, reach);
+                superweapon::ribbons(&mut fv, &mut fi, [to, end], beam.width * 0.2 * light);
+                push_flare(&mut v, &mut i, end, axes, beam.width * 2.0, beam.edge, light);
+            }
+            draw_mesh(&Mesh { vertices: fv, indices: fi, texture });
+        }
         push_flare(&mut v, &mut i, from, axes, radius.max(beam.width) * 1.6, beam.edge, light);
         if shot.target.is_some() {
             push_flare(&mut v, &mut i, to, axes, beam.width * 5.0, beam.edge, light);

@@ -431,6 +431,19 @@ fn every_name_and_file_of_a_pack_is_followed() {
     assert!(json.starts_with("{\"campaign\":\"bad\",\"errors\":") && json.contains("\"pack\":\"bad\""), "{json}");
 }
 
+#[test]
+fn a_mission_whose_cutscene_does_not_exist_is_reported() {
+    let scene = "id: here\nlength: 2s\nentities:\n  a: {class: dart, keys: {position: [[0s, [0, 0, 0]]]}}\n";
+    let missions = "missions:\n  m:\n    name: N\n    briefing: B\n    player: {class: dart}\n    \
+                    cutscene: {before: here, win: nowhere}\n    \
+                    roles: {a: {class: dart, at: {distance: 1km}}}\n    objectives: {win: destroyed_all(a)}\n";
+    let files = [("rules/s.yaml", SHIPS), ("cutscenes/here.yaml", scene), ("missions/m.yaml", missions)];
+    let pack = Pack::new("scenes", &files);
+    let all = run(&pack.content).text();
+    assert!(all.contains("missions.m.cutscene.win: no cutscene 'nowhere'"), "{all}");
+    assert!(!all.contains("cutscene.before"), "{all}");
+}
+
 /// The warnings about the offer of mission `x`, as `key: message`.
 fn offer_findings(offer: &str, more: &[&str]) -> Vec<String> {
     use crate::content::offers::tests::{battle, sound};

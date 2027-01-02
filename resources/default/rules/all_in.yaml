@@ -1,0 +1,13 @@
+# yaml-language-server: $schema=../../../schemas/rules.schema.json
+# How the Regent leaves (missions/chapters.yaml, all_in). His ship, his shuttle and his base are
+# in ships.yaml and stations.yaml.
+
+behaviours:
+  # Moored at the quay, engines warm, until there is something to go to.
+  regent_waits:
+    states:
+      waits: {do: dock, duration: 60min, waits: yes}
+  # Straight across and aboard. It does not let go again: the ship takes it along.
+  regent_boards:
+    states:
+      boards: {do: dock, duration: 60min, waits: yes, speed: 100%}

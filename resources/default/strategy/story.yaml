@@ -1,5 +1,5 @@
 # yaml-language-server: $schema=../../../schemas/rules.schema.json
-# The serial of Perils of the Void (Stage 5.9): seventeen chapters, each triggered by the
+# The serial of Perils of the Void (Stage 5.9): eighteen chapters, each triggered by the
 # Guard's progress and the Regent's Eclipse Engine, as in the campaign definition (docs:
 # Definition > Campaigns > Default campaign). Their missions are in missions/chapters.yaml.
 
@@ -7,7 +7,7 @@ arcs:
   serial:
     gap: 4d          # a chapter has its days, even when the next one is ready at once
     retry: 3d        # one that was lost or declined is offered once more
-    steps: [ch01, ch02, runaway, ch03, ch04, ch05, ch06, ch07, ch08, ch09, harvest, flagship, ch10, ch11, gateway, summit, ch12]
+    steps: [ch01, ch02, runaway, ch03, ch04, ch05, ch06, ch07, ch08, ch09, harvest, flagship, ch10, ch11, gateway, summit, all_in, ch12]
 
 events:
   # The Dominion is a secret until this one is won (`veiled` in raids.yaml), so it comes round
@@ -95,9 +95,15 @@ events:
   treaty_kept:
     when: flag(treaty_signed)
     do: ["relation(belt_mining, 8)", "relation(vulcan, 8)", "relation(meridian, 8)", "relation(faraday, 8)", "message(The first payment into the common chest of Concordia has arrived. The Black Comet paid in watches.)"]
+  # However the summit ended: everybody who is left goes for the Dominion's own base. Won or lost the
+  # Regent gets away, and the Engine is what remains. Lost, it is offered once more.
+  all_in:
+    when: fired(summit) >= 1
+    delay: [8d, 14d]
+    do: ["card(Chapter 17 - All In | The Guard, the Senate and the Black Comet put everything they have into one fleet. Its target is the Citadel, where the Dominion comes from, and where the Regent lives.)", "mission(all_in)"]
   ch12:
     when: flag(engine_site_found) and research(victory_design)
-    do: ["card(Chapter 17 - Duel at the Eclipse Engine | Nobody can follow you to the Dark Moon but those who fly the same drive. Strike at the heart!)", "reveal(dark_moon)", "track(eclipse_engine)"]
+    do: ["card(Chapter 18 - Duel at the Eclipse Engine | Nobody can follow you to the Dark Moon but those who fly the same drive. Strike at the heart!)", "reveal(dark_moon)", "track(eclipse_engine)"]
   # A drive that is shot down takes its cosmium-115 with it. The Dominion ships more of it.
   pod_115:
     when: research(cosmium_115) and fitted(void_drive) + has(void_drive) + has(cosmium_115) / 2 < 4 and (lost(void_drive) >= 1 or fitted(void_drive) + has(void_drive) + has(cosmium_115) / 2 < 1)
@@ -350,6 +356,9 @@ encyclopaedia:
   dominion_frigate: {shows: dominion_frigate, category: Dominion craft, title: "Dominion frigate", about: [ships.dominion_frigate], text: "A black ship with a turret for each side and a captain who is watched by two others. Her turrets are fed by a ship's plant and hit far harder than a fighter's guns. Each can be shot off by itself. Take one away, and come in by the gap.", unlock: met(dominion_frigate) >= 1}
   dreadnought: {shows: dreadnought, category: Dominion craft, title: "Dreadnought", about: [ships.dreadnought], text: "Four great death rays, all of them looking forward. She turns to face whoever she means to kill, and she takes her time about it. Stay out of the cone before her, and bring torpedoes.", unlock: met(dreadnought) >= 1}
   dominion_carrier: {shows: dominion_carrier, category: Dominion craft, title: The carriers, about: [ships.dominion_carrier], text: "A disc as wide as a town square on a black keel, with a gun for every direction and a hangar under the bow. Raiders, grapplers and shuttles come out of it and go home to it. Its screens are as strong as a station's, and two squadrons of rockets might as well throw their boots. Take what it launches instead: when the last of its shuttles is spent it turns for home.", unlock: flag(carrier_seen)}
+  regent_ship: {shows: regent_ship, category: Dominion craft, title: "The Quizzing Glass", about: [ships.regent_ship], text: "We had taken it for a rumour. The Regent's ship is a dreadnought that has been dressed: a hat where the bridge is, a collar, a cape with a violet lining, and in front of it all one monocle, forty metres across, with a chain. Our draughtsman counted nine things on it that do nothing. He did not count the guns, which are a dreadnought's, or the screens, which are two dreadnoughts'. It is a portrait, and a good likeness: there is no face in it. The entrance is underneath, so that whoever calls on him has to look up.", unlock: met(regent_ship) >= 1}
+  regent_shuttle: {shows: regent_shuttle, category: Dominion craft, title: "Regent's shuttle", about: [ships.regent_shuttle], text: "Like any shuttle, twice as large, and lacquered. It carries four turrets that were made for a station, and one passenger. The seat is said to be adjustable, and the man who adjusts it to be the ninth. Nobody has yet shot it down. Those who tried say that it is not the plate: one fires, one hits, and the thing goes on as if it had not been introduced.", unlock: met(regent_shuttle) >= 1}
+  dominion_citadel: {shows: dominion_citadel, category: Powers of the void, title: The Citadel, text: "Every order that the Dominion ever sent came from here. It is a palace of three tiers on a saucer as wide as a small town, inside eight violet blades that stand up round it like a collar. A chandelier hangs underneath, where only ships can see it. On the roof is a monocle. What it is for, no prisoner would say, and two of them lowered their voices. One screen covers the whole of it, and three generators on the first terrace keep that up. Eight turrets stand on the rim, four above and four below. There are four hundred windows, and every one of them is round. The cleaners are believed to be on our side.", unlock: met(dominion_citadel) >= 1}
   dominion_cargo_orb: {shows: cargo_orb, category: Dominion craft, title: "Cargo orb", about: [ships.cargo_orb], text: "A ball full of cosmium. It has no guns, no windows and nobody aboard whom anyone has ever spoken to. Whatever is flying round it is what you should worry about.", unlock: met(cargo_orb) >= 1}
   dominion_harvester: {shows: dominion_harvester, category: Dominion craft, title: "Harvester", about: [ships.dominion_harvester], text: "It eats asteroids. It is as slow as it looks, and it is never left alone for long.", unlock: met(dominion_harvester) >= 1}
   dominion_courier: {shows: dominion_courier, category: Dominion craft, title: "Courier", about: [ships.dominion_courier], text: "Quick, thin and in a hurry. It carries orders, and it would sooner get away than win. Its one small gun points backwards, at you.", unlock: met(dominion_courier) >= 1}

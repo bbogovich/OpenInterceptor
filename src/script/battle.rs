@@ -79,6 +79,7 @@ pub mod id {
     pub const CARRIED_OFF: u16 = 52;
     pub const ABANDONED: u16 = 53;
     pub const PLAYER_DAMAGE: u16 = 54;
+    pub const SHIELDS: u16 = 55;
 }
 
 /// The battle context's queries (index = id above).
@@ -363,6 +364,12 @@ pub static QUERIES: &[QueryDef] = &[
         result: Type::Num,
         doc: "how much damage the player has done to members of the role while there was no quarrel with them: player_damage(watchers) > 60",
     },
+    QueryDef {
+        name: "shields",
+        args: &[Arg::Num],
+        result: Type::Num,
+        doc: "the lowest share of their shields the role's survivors have left (1 if none): shields(base) < 3%",
+    },
 ];
 
 /// The battle schema for a mission: its role names and the campaign's difficulty level
@@ -437,6 +444,7 @@ mod tests {
             (id::CARRIED_OFF, "carried_off"),
             (id::ABANDONED, "abandoned"),
             (id::PLAYER_DAMAGE, "player_damage"),
+            (id::SHIELDS, "shields"),
         ];
         assert_eq!(names.len(), QUERIES.len());
         for (i, n) in names {

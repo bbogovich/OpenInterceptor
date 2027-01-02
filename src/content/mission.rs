@@ -650,6 +650,8 @@ pub struct MissionDef {
     pub debrief_if: Vec<(String, Expr, String)>,
     /// What the `%s`s of each result's original text name, in order, as `briefing_names` do.
     pub debrief_names: Vec<(String, Vec<String>)>,
+    /// The cutscenes around the battle (`cutscene:`): `before`, or a result, and the cutscene's id.
+    pub cutscene: Vec<(String, String)>,
     /// The names of the battle being flown, `(system, Vega)`; not in the file: the campaign
     /// gives them.
     pub names: Vec<(String, String)>,
@@ -710,6 +712,10 @@ fn pairs(g: Get, key: &str) -> Result<Vec<(String, String)>, String> {
 /// `killed` is set by the engine when the player's craft is destroyed; a mission may
 /// give it its own debrief and outcomes, else it takes the `lose` outcomes.
 pub const RESULTS: [&str; 5] = ["win", "lose", "draw", "retreat", "killed"];
+
+/// The key of `cutscene:` for the one that plays ahead of the battle; the others are
+/// [`RESULTS`].
+pub const BEFORE: &str = "before";
 
 fn vec3(g: Get, key: &str, default: Vec3) -> Vec3 {
     match g.nums(key) {
@@ -1293,6 +1299,19 @@ impl MissionDef {
                 }
                 out
             },
+            cutscene: {
+                let mut out = Vec::new();
+                for (when, n) in g.map("cutscene") {
+                    if when != BEFORE && !RESULTS.contains(&when.as_str()) {
+                        return Err(format!(
+                            "cutscene.{when}: a cutscene plays before, or after win, lose, draw, retreat or killed"
+                        ));
+                    }
+                    let id = n.as_str().filter(|t| !t.is_empty());
+                    out.push((when.clone(), id.ok_or(format!("cutscene.{when}: needs a cutscene's id"))?.to_string()));
+                }
+                out
+            },
             objects: ObjectDef::parse_list(g, classes)?,
             starfield_seed: g.num("starfield_seed").unwrap_or(1.0) as u64,
             environment: g.str("environment").map(str::to_string),
@@ -1352,6 +1371,12 @@ impl MissionDef {
     /// The actions for a result.
     pub fn outcome(&self, result: &str) -> &[action::Action] {
         self.outcomes.iter().find(|(r, _)| r == result).map(|(_, a)| a.as_slice()).unwrap_or(&[])
+    }
+
+    /// The cutscene that plays at `when`: [`BEFORE`] the battle, or after a result. (Nobody
+    /// stands in for a result without one: being shot down does not show the scene of `lose`.)
+    pub fn cutscene(&self, when: &str) -> Option<&str> {
+        self.cutscene.iter().find(|(w, _)| w == when).map(|(_, id)| id.as_str())
     }
 
     /// The index of the role a campaign object stands in for: the first protected role
@@ -1773,6 +1798,22 @@ mod tests {
         let doc = yaml::parse(text).unwrap();
         let classes = vec!["comet".to_string(), "saucer".to_string(), "station".to_string()];
         MissionDef::parse("m", Get(&doc), 0, &classes, &["cadet".into(), "ace".into()])
+    }
+
+    #[test]
+    fn a_mission_names_its_cutscenes() {
+        let with = |cutscene: &str| {
+            parse(&format!(
+                "name: N\nplayer: {{class: comet}}\nroles: {{a: {{class: saucer, at: {{distance: 1km}}}}}}\n\
+                 objectives: {{win: destroyed_all(a)}}\ncutscene: {cutscene}\n"
+            ))
+        };
+        let m = with("{before: opening, win: triumph, killed: wake}").unwrap();
+        assert_eq!(m.cutscene(BEFORE), Some("opening"));
+        assert_eq!((m.cutscene("win"), m.cutscene("killed")), (Some("triumph"), Some("wake")));
+        assert_eq!((m.cutscene("lose"), m.cutscene("draw")), (None, None));
+        assert!(with("{after: x}").unwrap_err().contains("cutscene.after"));
+        assert!(with("{win: [a, b]}").unwrap_err().contains("cutscene.win"));
     }
 
     #[test]

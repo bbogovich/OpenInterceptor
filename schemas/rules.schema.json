@@ -1452,6 +1452,14 @@
                 "text": {"description": "what is said then instead of debrief: (a @key)", "type": "string"}
               }}},
           "debrief_names": {"description": "result: what the %s of an original debrief text name, in order", "type": "object", "additionalProperties": {"type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}}},
+          "cutscene": {"description": "cutscenes around the battle (cutscenes/<id>), each shown once and skipped with Esc", "type": "object", "additionalProperties": false, "properties": {
+              "before": {"description": "plays ahead of the battle", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+              "win": {"description": "plays when the battle is won, ahead of the debriefing", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+              "lose": {"description": "when it is lost", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+              "draw": {"description": "when it ends in a draw", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+              "retreat": {"description": "when the player has left it", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+              "killed": {"description": "when the player's craft was destroyed (lose does not stand in for it)", "type": "string", "pattern": "^[a-z0-9_.-]+$"}
+            }},
           "offer": {"description": "how the campaign offers it, without a raid or an event of its own", "type": "object", "additionalProperties": false, "properties": {
               "by": {"description": "how the player comes to it: contact (an enemy flight on the map), place (it lies at a star for a while), message (an offer on the screen), chapter (a step of a story)", "enum": ["contact", "place", "message", "chapter"]},
               "every": {"description": "contact, place, message: time between rolls (9d); not used by contact and place where the campaign has a tempo:", "anyOf": [{"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h|d)?$"}]}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"anyOf": [{"type": "number"}, {"type": "string", "pattern": "^-?[0-9.]+(s|min|h|d)?$"}]}}}, "required": ["per_level"], "additionalProperties": false}]},
@@ -1853,6 +1861,14 @@
                         "text": {"description": "what is said then instead of debrief: (a @key)", "type": "string"}
                       }}},
                   "debrief_names": {"description": "result: what the %s of an original debrief text name, in order", "type": "object", "additionalProperties": {"type": "array", "items": {"type": "string", "pattern": "^[a-z0-9_.-]+$"}}},
+                  "cutscene": {"description": "cutscenes around the battle (cutscenes/<id>), each shown once and skipped with Esc", "type": "object", "additionalProperties": false, "properties": {
+                      "before": {"description": "plays ahead of the battle", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+                      "win": {"description": "plays when the battle is won, ahead of the debriefing", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+                      "lose": {"description": "when it is lost", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+                      "draw": {"description": "when it ends in a draw", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+                      "retreat": {"description": "when the player has left it", "type": "string", "pattern": "^[a-z0-9_.-]+$"},
+                      "killed": {"description": "when the player's craft was destroyed (lose does not stand in for it)", "type": "string", "pattern": "^[a-z0-9_.-]+$"}
+                    }},
                   "weight": {"description": "how likely this choice is beside the others (1)", "anyOf": [{"type": "number"}, {"type": "object", "properties": {"per_level": {"type": "array", "items": {"type": "number"}}}, "required": ["per_level"], "additionalProperties": false}]},
                   "inherit": {"type": "string", "description": "copy another definition of this kind first, or original:<file>/<section>"},
                   "delete": {"type": "boolean"},

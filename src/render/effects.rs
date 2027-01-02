@@ -84,6 +84,23 @@ pub struct Vanished {
     pub age: f32,
 }
 
+/// A great ship or station that goes on blowing up after the explosion that destroyed it: blast
+/// after blast among its wreckage ([`Effects::set_ablaze`]).
+#[derive(Debug, Clone, PartialEq)]
+pub struct Blaze {
+    pub position: Vec3,
+    pub velocity: Vec3,
+    /// How large the craft was, metres.
+    pub radius: f32,
+    pub age: f32,
+    pub life: f32,
+    /// The age at which the next blast is due.
+    next: f32,
+}
+
+/// How much faster the pieces of such a craft fly off than its debris set says.
+const TORN: f32 = 2.5;
+
 /// Seconds one is remembered: longer than any flash or fading shell takes.
 const VANISHED_LIFE: f32 = 6.0;
 
@@ -96,6 +113,7 @@ pub struct Effects {
     pub debris: Vec<Debris>,
     pub tracers: Vec<Tracer>,
     pub vanished: Vec<Vanished>,
+    pub blazes: Vec<Blaze>,
     seed: u32,
 }
 
@@ -262,12 +280,54 @@ impl Effects {
         }
     }
 
+    /// What was `radius` metres large at `position` goes up in one great flash, and its wreckage
+    /// keeps exploding for `life` seconds.
+    pub fn set_ablaze(&mut self, position: Vec3, velocity: Vec3, radius: f32, life: f32) {
+        let flash =
+            Explosion { position, radius: radius * 4.5, age: 0.0, life: 2.2, color: [1.0, 0.85, 0.6], shockwave: None };
+        self.explosions.push(flash);
+        // Its pieces, just thrown, fly off harder than those of a craft that merely falls apart.
+        for d in self.debris.iter_mut().filter(|d| d.age == 0.0 && d.position.distance(position) <= radius) {
+            d.velocity = velocity + (d.velocity - velocity) * TORN;
+        }
+        self.blazes.push(Blaze { position, velocity, radius, age: 0.0, life, next: 0.0 });
+    }
+
+    /// Lets the blasts go off that are due in what burns.
+    fn burn(&mut self, dt: f32) {
+        // (Rust: taken out of `self` for the loop, because making a blast needs `self` too.)
+        let mut blazes = std::mem::take(&mut self.blazes);
+        for b in &mut blazes {
+            b.age += dt;
+            b.position += b.velocity * dt;
+            while b.next <= b.age.min(b.life) {
+                // Fewer and smaller as it burns out, and further apart as the pieces drift.
+                let spent = b.next / b.life.max(0.01);
+                let size = self.between((0.6, 1.5)) * (1.0 - 0.4 * spent);
+                let offset = self.jitter3() * b.radius * (0.6 + 0.6 * spent);
+                let (heat, life) = (self.between((0.35, 0.8)), self.between((0.9, 1.9)));
+                self.explosions.push(Explosion {
+                    position: b.position + offset,
+                    radius: b.radius * size,
+                    age: 0.0,
+                    life,
+                    color: [1.0, heat, heat * 0.4],
+                    shockwave: None,
+                });
+                b.next += self.between((0.04, 0.12)) * (1.0 + 1.5 * spent);
+            }
+        }
+        blazes.retain(|b| b.age < b.life);
+        self.blazes = blazes;
+    }
+
     /// Ages everything by `dt` seconds and drops what has expired.
     pub fn update(&mut self, dt: f32) {
         for x in &mut self.explosions {
             x.age += dt;
         }
         self.explosions.retain(|x| x.age < x.life);
+        self.burn(dt);
         for s in &mut self.sparks {
             s.age += dt;
         }
@@ -307,6 +367,18 @@ mod tests {
     use crate::content::rules::FactionId;
     use crate::sim::test_support::world;
     use crate::sim::Pilot;
+
+    #[test]
+    fn what_burns_goes_on_exploding_for_a_while() {
+        let mut fx = Effects::default();
+        fx.set_ablaze(Vec3::X * 500.0, Vec3::Y * 10.0, 200.0, 3.0);
+        assert_eq!((fx.explosions.len(), fx.blazes.len()), (1, 1), "the flash first");
+        (0..60).for_each(|_| fx.update(1.0 / 60.0));
+        assert!(fx.explosions.len() > 5, "{}", fx.explosions.len());
+        assert!(fx.explosions.iter().all(|x| x.position.distance(Vec3::X * 500.0) < 800.0));
+        (0..330).for_each(|_| fx.update(1.0 / 60.0));
+        assert!(fx.blazes.is_empty() && fx.explosions.is_empty(), "burnt out");
+    }
 
     #[test]
     fn events_create_effects_that_expire() {

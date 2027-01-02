@@ -613,6 +613,8 @@ pub fn run(
 }
 
 #[cfg(test)]
+mod all_in;
+#[cfg(test)]
 mod gateway;
 #[cfg(test)]
 mod hulks;

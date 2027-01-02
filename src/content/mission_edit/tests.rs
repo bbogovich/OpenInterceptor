@@ -99,6 +99,24 @@ fn a_drag_on_the_map_is_one_step_and_keeps_how_the_place_is_written() {
 }
 
 #[test]
+fn the_cutscenes_of_a_mission_are_shown_and_kept() {
+    let shown: Vec<String> = fields::simple().iter().map(|s| s.path.join(".")).collect();
+    assert!(shown.iter().any(|p| p == "cutscene.before") && shown.iter().any(|p| p == "cutscene.win"), "{shown:?}");
+    let (root, base, pack) = small("cutscene");
+    let mut library = open(&root, &base, &pack);
+    let mut doc = Doc::open(&library, "first").unwrap();
+    doc.set_all(&library, &[(vec!["cutscene".into(), "win".into()], text("triumph"))]);
+    doc.save(&mut library).unwrap();
+    // Another change, by somebody who opens the saved mission, leaves the key alone.
+    let mut again = Doc::open(&library, "first").unwrap();
+    again.set_all(&library, &[(vec!["order".into()], text("7"))]);
+    again.save(&mut library).unwrap();
+    let last = Doc::open(&library, "first").unwrap();
+    assert_eq!(value(&last, &library, &["cutscene", "win"]).as_deref(), Some("triumph"));
+    std::fs::remove_dir_all(&root).unwrap();
+}
+
+#[test]
 fn only_the_players_own_folders_are_opened() {
     let root = root("refused");
     let resources = Path::new(env!("CARGO_MANIFEST_DIR"));

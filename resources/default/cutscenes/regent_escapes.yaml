@@ -1,0 +1,187 @@
+# yaml-language-server: $schema=../../../schemas/cutscene.schema.json
+# After "All In": the Regent reaches the Eclipse Engine, and the Engine is tried out on a Senate
+# station. The Engine is two things (rules/eclipse.yaml): the lens, which fires, and the works
+# behind it. It hangs at the origin and faces ahead (-z); the station is 8 km in front of it.
+id: regent_escapes
+title: "@cutscene.regent_escapes.title"
+length: 56s
+environment: {starfield_seed: 118, sun: [-0.55, 0.5, -0.65], environment: pocket}
+music: threat
+entities:
+  # --- The Engine ---
+  lens:
+    class: eclipse_lens
+    keys: {position: [[0s, [0, 0, 0]]]}
+    actions:
+      - [27.5s, superweapon, 8.5s, station, senate_carrier, frigate1, frigate2, frigate3, frigate4]
+  works: {class: eclipse_works, keys: {position: [[0s, [0, 40, 480]]]}}
+
+  # --- The Regent's own ship ---
+  regent:
+    class: regent_ship
+    enter: 5s
+    jumps_in: yes
+    keys:
+      position: [[5s, [1500, 260, -3300]], [8s, [1230, 230, -2650]], [12s, [850, 190, -1850]], [17s, [480, 130, -1180]],
+        [23s, [270, 70, -820]], [30s, [190, 40, -690]]]
+
+  # Saucers that take it between them as soon as it is there.
+  escort_left:
+    class: raider_saucer
+    enter: 8s
+    count: 4
+    formation: echelon
+    keys:
+      position: [[8s, [300, 90, -2500]], [12s, [620, 150, -1760]], [17s, [340, 110, -1040]], [23s, [0, 190, -560]],
+        [28s, [-500, 330, -520]], [34s, [-1100, 300, -900]], [40s, [-1200, 200, -1700]], [46s, [-500, 60, -2100]], [56s, [900, 40, -1500]]]
+  escort_right:
+    class: raider_saucer
+    enter: 8s
+    count: 3
+    keys:
+      position: [[8s, [1750, 330, -2300]], [12s, [1010, 255, -1700]], [17s, [640, 190, -1020]], [23s, [520, 130, -480]],
+        [28s, [760, 60, 100]], [34s, [500, -100, 700]], [40s, [-400, -200, 800]], [46s, [-900, -60, 0]], [56s, [-300, -120, -1300]]]
+
+  # --- His fleet about the Engine ---
+  carrier1: {class: dominion_carrier, modules: yes, keys: {position: [[0s, [-900, -120, -700]], [56s, [-870, -120, -1050]]]}}
+  carrier2: {class: dominion_carrier, modules: yes, keys: {position: [[0s, [1150, 330, 250]], [56s, [1150, 330, -100]]]}}
+  dreadnought1: {class: dreadnought, keys: {position: [[0s, [640, -260, -900]], [56s, [620, -260, -1150]]]}}
+  dreadnought2: {class: dreadnought, keys: {position: [[0s, [-880, 430, -850]], [56s, [-860, 430, -1100]]]}}
+  raider1: {class: dominion_frigate, keys: {position: [[0s, [-380, -330, -1250]], [56s, [-360, -330, -1600]]]}}
+  raider2: {class: dominion_frigate, keys: {position: [[0s, [980, 30, -1350]], [56s, [960, 30, -1650]]]}}
+  raider3: {class: dominion_frigate, keys: {position: [[0s, [-1250, 260, -1500]], [56s, [-1230, 260, -1800]]]}}
+  raider4: {class: dominion_frigate, keys: {position: [[0s, [350, 480, -350]], [56s, [350, 480, -700]]]}}
+
+  # --- Saucers flying about them, wing by wing ---
+  # Over the viewer's head, and on to the Engine.
+  flyby:
+    class: raider_saucer
+    count: 5
+    keys:
+      position: [[0s, [-1290, -280, -2010]], [1.2s, [-1110, -250, -1740]], [3s, [-800, -150, -1330]], [5s, [-380, 80, -1000]], [7.5s, [200, 260, -820]],
+        [11s, [1000, 330, -700]], [16s, [1300, 200, 300]], [22s, [300, 100, 1100]], [28s, [-900, 200, 700]],
+        [34s, [-1100, 300, -400]], [40s, [-300, 420, -900]], [46s, [600, 260, -900]], [49s, [760, 60, -1350]],
+        [52s, [560, -120, -1750]], [56s, [-300, -160, -1500]]]
+  wing1:
+    class: raider_saucer
+    count: 5
+    formation: vee
+    keys:
+      position: [
+        [0s, [-814, 175, 164]], [2.8s, [-919, 240, -530]], [5.6s, [-466, 182, -1084]], [8.4s, [269, 120, -1163]],
+        [11.2s, [841, 182, -719]], [14s, [903, 240, -21]], [16.8s, [418, 175, 508]], [19.6s, [-320, 120, 547]],
+        [22.4s, [-865, 189, 73]], [25.2s, [-885, 239, -627]], [28s, [-369, 168, -1129]], [30.8s, [371, 122, -1129]],
+        [33.6s, [886, 195, -626]], [36.4s, [864, 238, 75]], [39.2s, [318, 161, 548]], [42s, [-420, 124, 507]],
+        [44.8s, [-904, 202, -23]], [47.6s, [-840, 235, -721]], [50.4s, [-267, 155, -1164]],
+        [53.2s, [468, 126, -1083]], [56s, [919, 208, -528]]]
+  wing2:
+    class: raider_saucer
+    count: 5
+    formation: echelon
+    keys:
+      position: [
+        [0s, [1251, -252, -188]], [2.8s, [1302, -295, -719]], [5.6s, [824, -393, -1152]], [8.4s, [26, -392, -1299]],
+        [11.2s, [-739, -294, -1093]], [14s, [-1134, -253, -626]], [16.8s, [-986, -333, -104]],
+        [19.6s, [-359, -409, 244]], [22.4s, [470, -361, 264]], [25.2s, [1136, -265, -53]], [28s, [1346, -271, -567]],
+        [30.8s, [1006, -370, -1051]], [33.6s, [267, -406, -1293]], [36.4s, [-545, -323, -1185]],
+        [39.2s, [-1073, -251, -776]], [42s, [-1085, -303, -245]], [44.8s, [-574, -397, 174]],
+        [47.6s, [234, -387, 295]], [50.4s, [983, -287, 66]], [53.2s, [1342, -255, -412]], [56s, [1155, -341, -929]]]
+  wing3:
+    class: scout_saucer
+    count: 4
+    formation: box
+    keys:
+      position: [
+        [0s, [-343, 562, -684]], [2.8s, [281, 492, -724]], [5.6s, [681, 596, -106]], [8.4s, [538, 608, 676]],
+        [11.2s, [-35, 498, 999]], [14s, [-580, 547, 605]], [16.8s, [-662, 630, -192]], [19.6s, [-216, 535, -756]],
+        [22.4s, [402, 504, -637]], [25.2s, [700, 616, 70]], [28s, [439, 584, 801]], [30.8s, [-172, 490, 972]],
+        [33.6s, [-646, 574, 448]], [36.4s, [-604, 622, -354]], [39.2s, [-81, 511, -794]], [42s, [507, 525, -520]],
+        [44.8s, [690, 628, 248]], [47.6s, [323, 557, 899]], [50.4s, [-302, 494, 912]], [53.2s, [-686, 600, 277]],
+        [56s, [-523, 604, -499]]]
+  wing4:
+    class: raider_saucer
+    count: 5
+    formation: vee
+    keys:
+      position: [
+        [0s, [226, 37, -1109]], [2.8s, [788, 147, -1431]], [5.6s, [481, -1, -1821]], [8.4s, [-395, 31, -1897]],
+        [11.2s, [-982, 149, -1584]], [14s, [-706, 4, -1189]], [16.8s, [163, 24, -1098]], [19.6s, [774, 150, -1401]],
+        [22.4s, [530, 10, -1800]], [25.2s, [-331, 18, -1906]], [28s, [-966, 150, -1614]], [30.8s, [-753, 15, -1211]],
+        [33.6s, [99, 13, -1090]], [36.4s, [756, 150, -1371]], [39.2s, [575, 21, -1778]], [42s, [-266, 7, -1913]],
+        [44.8s, [-945, 149, -1644]], [47.6s, [-797, 27, -1234]], [50.4s, [34, 2, -1085]], [53.2s, [733, 148, -1342]],
+        [56s, [618, 34, -1754]]]
+  wing5:
+    class: scout_saucer
+    count: 3
+    formation: vee
+    keys:
+      position: [
+        [0s, [439, -200, -537]], [2s, [610, 195, 13]], [4s, [253, -101, 466]], [6s, [-322, -285, 430]],
+        [8s, [-619, 141, -64]], [10s, [-381, 23, -589]], [12s, [186, -320, -692]], [14s, [592, 41, -283]],
+        [16s, [487, 128, 283]], [18s, [-39, -295, 519]], [20s, [-531, -82, 220]], [22s, [-565, 190, -356]],
+        [24s, [-110, -216, -710]], [26s, [439, -200, -537]], [28s, [610, 195, 13]], [30s, [253, -101, 466]],
+        [32s, [-322, -285, 430]], [34s, [-619, 141, -64]], [36s, [-381, 23, -589]], [38s, [186, -320, -692]],
+        [40s, [592, 41, -283]], [42s, [487, 128, 283]], [44s, [-39, -295, 519]], [46s, [-531, -82, 220]],
+        [48s, [-565, 190, -356]], [50s, [-110, -216, -710]], [52s, [439, -200, -537]], [54s, [610, 195, 13]],
+        [56s, [253, -101, 466]]]
+  # --- The Senate's station and its ships ---
+  station: {class: summit_station, enter: 26s, burns: 6s, keys: {position: [[26s, [0, 0, -8000]]]}}
+  senate_carrier: {class: senate_carrier, enter: 26s, burns: 4.5s, keys: {position: [[26s, [-620, -120, -7480]], [44s, [-560, -120, -7600]]]}}
+  frigate1: {class: senate_frigate, enter: 26s, burns: 3s, keys: {position: [[26s, [520, 130, -7560]], [44s, [470, 130, -7690]]]}}
+  frigate2: {class: senate_frigate, enter: 26s, burns: 3s, keys: {position: [[26s, [330, -260, -7350]], [44s, [300, -260, -7480]]]}}
+  frigate3: {class: senate_frigate, enter: 26s, burns: 3s, keys: {position: [[26s, [-420, 260, -8350]], [44s, [-330, 260, -8420]]]}}
+  frigate4: {class: senate_frigate, enter: 26s, burns: 3s, keys: {position: [[26s, [760, -60, -8200]], [44s, [700, -60, -8300]]]}}
+  patrol:
+    class: senate_patrol
+    enter: 26s
+    count: 4
+    destroy_at: 37.55s
+    keys:
+      position: [
+        [26s, [486, 128, -7411]], [29s, [-192, 61, -7316]], [32s, [-757, 112, -7622]], [35s, [-879, 179, -8149]],
+        [38s, [-486, 128, -8589]], [41s, [192, 61, -8684]], [44s, [757, 112, -8378]]]
+
+cameras:
+  # The Engine and its court.
+  court: {position: [[0s, [-1250, -300, -1900]], [5s, [-880, -160, -1700]]], look_at: [-40, 20, -100], fov: 50}
+  # The jump point opens, and somebody comes out of it.
+  arrival: {position: [[4s, [1140, 190, -2330]], [9s, [1080, 200, -2280]]], look_at: regent, fov: 50}
+  # Round the Regent's ship, until the Engine is seen ahead of it.
+  approach: {attach: regent, distance: [[9s, 200], [16s, 250]], orbit: [[9s, [80, 4]], [13s, [30, 8]], [16s, [14, 10]]], fov: 55}
+  # It comes to a stop before the lens.
+  before_it: {position: [[16s, [640, 50, -1560]], [27s, [480, 20, -1260]]], look_at: regent, fov: 55}
+  senate: {position: [[27s, [-1250, 190, -6750]], [33s, [-950, 160, -6700]]], look_at: [0, 20, -7950], fov: 48}
+  charge: {position: [[33s, [430, -140, -900]], [36s, [330, -90, -800]]], look_at: [0, 0, 0], fov: 65}
+  # Over the top of it, the way the beam goes.
+  along: {position: [[36s, [330, 620, 900]], [38s, [330, 640, 1000]]], look_at: [0, -60, -2500], fov: 60}
+  doom: {position: [[36.7s, [1120, 290, -6900]], [38.5s, [1170, 310, -6860]], [45s, [1450, 430, -6650]]], look_at: [0, 20, -7900], fov: 52}
+  # His ship, and behind it what it has come for.
+  last: {position: [[45s, [330, -10, -1000]], [48s, [420, -30, -1180]], [57s, [800, -190, -2250]]], look_at: [100, 50, -450], fov: 50}
+cuts:
+  - [0s, court]
+  - [4s, arrival]
+  - [9s, approach]
+  - [16s, before_it]
+  - [27s, senate]
+  - [33s, charge]
+  - [36s, along]
+  - [36.7s, doom]
+  - [45s, last]
+sounds:
+  - [3s, jump_alarm, 0.5]
+  - [5s, arrival_big]
+  - [37.5s, big_explosion, 1]
+  - [38.2s, big_explosion, 0.8]
+  - [39s, explosion, 0.9]
+  - [39.7s, big_explosion, 0.5]
+  - [41s, explosion, 0.6]
+captions:
+  - [0.5s, 6s, "@cutscene.regent_escapes.line1"]
+  - [6.5s, 13s, "@cutscene.regent_escapes.line2"]
+  - [13.5s, 19.5s, "@cutscene.regent_escapes.line3"]
+  - [20s, 26.5s, "@cutscene.regent_escapes.line4"]
+  - [27.2s, 32.8s, "@cutscene.regent_escapes.line5"]
+  - [33.2s, 36.5s, "@cutscene.regent_escapes.line6"]
+  - [38.8s, 44.7s, "@cutscene.regent_escapes.line7"]
+  - [45.3s, 50.5s, "@cutscene.regent_escapes.line8"]
+  - [51s, 55.8s, "@cutscene.regent_escapes.line9"]

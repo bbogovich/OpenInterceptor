@@ -1165,6 +1165,12 @@ pub(crate) fn depart(w: &mut World, id: ShipId) {
     for m in modules {
         depart(w, m);
     }
+    // And so does whoever is docked with it: a shuttle on its back is taken along.
+    let guest = |s: &super::Ship| s.alive && s.hold.is_some_and(|h| h.by == id && !h.leaving);
+    let guests: Vec<ShipId> = (0..w.ships.len()).filter(|&i| guest(&w.ships[i])).map(|i| w.id_of(i)).collect();
+    for g in guests {
+        depart(w, g);
+    }
 }
 
 #[cfg(test)]

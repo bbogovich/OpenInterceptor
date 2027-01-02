@@ -1,36 +1,32 @@
 //! # Playing a cutscene (MD2)
 //!
-//! A [`CutscenePlayer`] runs a [`Cutscene`] on an ordinary battle [`World`]: each entity
-//! is a ship spawned when it enters, placed every tick on its keyframed path (so the
-//! simulation never steers it), and its timed actions call the battle's own code —
-//! firing beams, launching missiles, being destroyed — so bolts, explosions, debris and
-//! sounds are exactly a battle's. The camera follows the cuts; captions are drawn at the
-//! bottom. Esc (or Enter) skips. The world is stepped at the fixed 60 Hz tick with a
-//! fixed seed, so a cutscene plays the same every time.
+//! A [`CutscenePlayer`] shows a [`Cutscene`](crate::content::cutscene::Cutscene) that runs on a
+//! [`Stage`]: an ordinary battle world
+//! whose craft fly keyframed paths, so bolts, explosions, debris and sounds are exactly a
+//! battle's. The camera follows the cuts; captions are drawn at the bottom. Esc (or Enter)
+//! skips. The world is stepped at the fixed 60 Hz tick with a fixed seed, so a cutscene plays
+//! the same every time.
+//!
+//! It plays as a screen of its own (`Screen::Cutscene`: a campaign's opening, a story's
+//! `play_cutscene`), or inside a battle's screen, ahead of it and ahead of its debriefing
+//! ([`super::flight`], `scenes.rs`).
+
+pub mod stage;
 
 use super::AppContext;
-use crate::content::cutscene::{catmull_rom, path_rotation, scalar, Action, Camera, Cutscene, Target};
+use crate::audio::Cue;
+use crate::content::cutscene::{catmull_rom, level, path_rotation, scalar, Camera, Target};
+use crate::content::music::choose_set;
 use crate::render::camera::SpaceCamera;
-use crate::render::effects::Effects;
-use crate::sim::{collision, Pilot, ShipId, World, TICK};
+use crate::sim::{collision, ShipId, TICK};
 use glam::{Quat, Vec3};
 use macroquad::prelude::*;
+use stage::Stage;
 use std::sync::Arc;
 
 /// A cutscene being played.
 pub struct CutscenePlayer {
-    scene: Cutscene,
-    world: World,
-    effects: Effects,
-    /// Per entity: its ship once it has entered.
-    ships: Vec<Option<ShipId>>,
-    /// Per entity: the next action to run.
-    next_action: Vec<usize>,
-    /// Per entity: firing beams until this time.
-    firing_until: Vec<f32>,
-    /// Sounds started so far.
-    sounds_done: usize,
-    time: f32,
+    stage: Stage,
     accumulator: f32,
 }
 
@@ -39,7 +35,7 @@ impl CutscenePlayer {
     pub fn new(ctx: &mut AppContext, id: &str) -> Result<CutscenePlayer, String> {
         let scene = ctx.content.cutscenes.iter().find(|c| c.id == id).cloned().ok_or(format!("no cutscene '{id}'"))?;
         let content = &ctx.content;
-        let rules = Arc::new(content.rules.clone());
+        let rules = content.rules.clone();
         let mut shapes = Vec::with_capacity(rules.ships.len());
         for class in &rules.ships {
             shapes.push(match ctx.renderer.models.get(content, &class.model, class.model_pack, class.model_scale) {
@@ -47,131 +43,61 @@ impl CutscenePlayer {
                 None => collision::Shape::sphere(10.0),
             });
         }
-        let mut world = World::new(rules, Arc::new(shapes), scene.starfield_seed);
-        if let Some(env) = &scene.environment {
-            world.set_environment(env)?;
-        }
-        let n = scene.entities.len();
-        Ok(CutscenePlayer {
-            scene,
-            world,
-            effects: Effects::default(),
-            ships: vec![None; n],
-            next_action: vec![0; n],
-            firing_until: vec![0.0; n],
-            sounds_done: 0,
-            time: 0.0,
-            accumulator: 0.0,
-        })
+        Ok(CutscenePlayer { stage: Stage::new(scene, rules, Arc::new(shapes))?, accumulator: 0.0 })
     }
 
-    /// One tick of the scene at its current time.
-    fn tick(&mut self, ctx: &AppContext) {
-        let t = self.time;
-        for (k, e) in self.scene.entities.iter().enumerate() {
-            let inside = t >= e.enter && e.leave.is_none_or(|l| t < l);
-            match (self.ships[k], inside) {
-                (None, true) => {
-                    let Some(class) = self.world.rules.ship_id(&e.class) else { continue };
-                    let faction = e
-                        .faction
-                        .as_ref()
-                        .and_then(|f| self.world.rules.faction_id(f))
-                        .unwrap_or(self.world.rules.ship(class).faction);
-                    let pos = catmull_rom(&e.path, t);
-                    let id = self.world.spawn(class, faction, &e.id, pos, path_rotation(&e.path, t), Pilot::External);
-                    self.ships[k] = Some(id);
-                    if e.harmless {
-                        self.world.harmless.push(id);
-                    }
-                }
-                (Some(id), false) => {
-                    if let Some(s) = self.world.get_mut(id) {
-                        s.alive = false; // left the scene quietly
-                    }
-                }
-                _ => {}
-            }
-            // Keyframed: placed on its path, moving at the path's speed (for effects
-            // and bolts fired from it).
-            if let Some(s) = self.ships[k].and_then(|id| self.world.get_mut(id)) {
-                let (p, ahead) = (catmull_rom(&e.path, t), catmull_rom(&e.path, t + TICK));
-                s.position = p;
-                s.velocity = (ahead - p) / TICK;
-                s.rotation = path_rotation(&e.path, t);
-                s.angular_velocity = Vec3::ZERO;
-                s.controls = Default::default();
-                s.controls.fire_beams = t < self.firing_until[k];
-            }
-            // Timed actions.
-            while let Some((at, action)) = e.actions.get(self.next_action[k]) {
-                if *at > t {
-                    break;
-                }
-                self.next_action[k] += 1;
-                let Some(id) = self.ships[k] else { continue };
-                match action {
-                    Action::FireBeams(secs) => self.firing_until[k] = t + secs,
-                    Action::Missile(target) => {
-                        let tgt = self.scene.entities.iter().position(|x| &x.id == target).and_then(|j| self.ships[j]);
-                        if let Some(s) = self.world.get_mut(id) {
-                            s.target = tgt;
-                            s.controls.fire_missile = true;
-                        }
-                    }
-                    Action::Destroy => {
-                        if let Some(s) = self.world.get_mut(id) {
-                            (s.shield_fore, s.shield_aft, s.armor, s.armor_aft) = (0.0, 0.0, 0.0, 0.0);
-                            let at = s.position;
-                            crate::sim::combat::apply_damage(&mut self.world, id, f32::MAX / 4.0, at);
-                        }
-                    }
-                }
+    /// Starts `time` seconds into the scene (`--cutscene-at`, for a look at one moment).
+    pub fn skip_to(&mut self, time: f32) {
+        self.stage.skip_to(time);
+    }
+
+    /// One tick of the scene, and what is heard of it.
+    fn tick(&mut self, ctx: &mut AppContext) {
+        let rules = self.stage.world.rules.clone();
+        for (sound, volume) in self.stage.tick() {
+            if rules.sounds.contains_key(&sound) {
+                // (An event sound of the engine, or any other name of `sounds:`.)
+                ctx.sounds.play_named(&sound, volume);
+                ctx.sounds.play_ui(&sound);
+            } else {
+                // A stinger of the music that plays.
+                ctx.music.cue(&ctx.sounds, &rules, Cue::Great, &[sound], get_time());
             }
         }
-        // Sounds as their time comes.
-        while let Some((at, sound, vol)) = self.scene.sounds.get(self.sounds_done) {
-            if *at > t {
-                break;
+        let ear = self.camera().position;
+        let nobody = ShipId { index: u32::MAX, generation: 0 };
+        ctx.sounds.play_events(&self.stage.world, self.stage.first_craft().unwrap_or(nobody), ear);
+    }
+
+    /// The scene's music, or silence.
+    fn music(&self, ctx: &mut AppContext) {
+        let rules = &self.stage.world.rules;
+        match &self.stage.scene.music {
+            Some(state) => {
+                let set = choose_set(&rules.music, self.stage.scene.starfield_seed as usize, &[]);
+                ctx.music.frame(&ctx.sounds, rules, set, state, get_time());
             }
-            self.sounds_done += 1;
-            // A named event sound of the campaign (`sounds:`), as battles use.
-            ctx.sounds.play_named(sound, *vol);
+            None => ctx.music.stop(&ctx.sounds),
         }
-        self.world.step();
-        self.effects.on_events(&self.world);
-        let ear = self.camera(ctx).position;
-        let listener = self.ships.iter().flatten().next().copied().unwrap_or(ShipId { index: u32::MAX, generation: 0 });
-        ctx.sounds.play_events(&self.world, listener, ear);
-        self.time += TICK;
     }
 
     /// The camera at the current time.
-    fn camera(&self, _ctx: &AppContext) -> SpaceCamera {
-        let t = self.time;
+    fn camera(&self) -> SpaceCamera {
+        let (t, scene) = (self.stage.time, &self.stage.scene);
         let aspect = screen_width() / screen_height().max(1.0);
         let entity_pos = |id: &str| {
-            self.scene.entities.iter().position(|e| e.id == id).map(|k| {
-                let e = &self.scene.entities[k];
-                (catmull_rom(&e.path, t), path_rotation(&e.path, t))
-            })
+            let e = scene.entities.iter().find(|e| e.id == id)?;
+            Some((catmull_rom(&e.path, t), path_rotation(&e.path, t)))
         };
-        match self.scene.camera_at(t).map(|c| &self.scene.cameras[c].1) {
+        match scene.camera_at(t).map(|c| &scene.cameras[c].1) {
             Some(Camera::Fixed { position, look_at, fov }) => {
                 let p = catmull_rom(position, t);
                 let target = match look_at {
                     Target::Entity(e) => entity_pos(e).map(|(q, _)| q).unwrap_or(Vec3::ZERO),
                     Target::Point(q) => *q,
                 };
-                let rot = Quat::from_rotation_arc(Vec3::NEG_Z, (target - p).normalize_or(Vec3::NEG_Z));
-                // Keep the horizon level: remove the roll the arc rotation introduced.
-                let fwd = rot * Vec3::NEG_Z;
-                let level = Quat::from_mat3(&glam::Mat3::from_cols(
-                    fwd.cross(Vec3::Y).normalize_or(Vec3::X),
-                    fwd.cross(Vec3::Y).normalize_or(Vec3::X).cross(fwd).normalize_or(Vec3::Y),
-                    -fwd,
-                ));
-                SpaceCamera::new(p, level, fov.to_radians(), aspect)
+                let rot = level((target - p).normalize_or(Vec3::NEG_Z));
+                SpaceCamera::new(p, rot, fov.to_radians(), aspect)
             }
             Some(Camera::Attach { entity, distance, orbit, fov }) => {
                 let (p, r) = entity_pos(entity).unwrap_or((Vec3::ZERO, Quat::IDENTITY));
@@ -190,28 +116,32 @@ impl CutscenePlayer {
         if super::skip_pressed(ctx) {
             return true;
         }
+        self.music(ctx);
         self.accumulator += get_frame_time().min(0.1);
         while self.accumulator >= TICK {
             self.accumulator -= TICK;
             self.tick(ctx);
-            if self.time >= self.scene.length {
+            if self.stage.time >= self.stage.scene.length {
                 return true;
             }
         }
-        self.effects.update(get_frame_time().min(0.1));
-        let cam = self.camera(ctx);
-        let env = self.world.env.id.as_ref().and_then(|id| self.world.rules.environments.iter().find(|e| &e.id == id));
+        self.stage.effects.update(get_frame_time().min(0.1));
+        let cam = self.camera();
+        let (world, effects, scene) = (&self.stage.world, &self.stage.effects, &self.stage.scene);
+        let env = world.env.id.as_ref().and_then(|id| world.rules.environments.iter().find(|e| &e.id == id));
         ctx.renderer.env_sky = env.and_then(|e| e.sky);
         ctx.renderer.planet = env.and_then(|e| e.planet);
         ctx.renderer.nebula = env.and_then(|e| e.nebula);
-        ctx.renderer.lighting = self.world.rules.flight.lighting;
+        ctx.renderer.lighting = world.rules.flight.lighting;
         clear_background(match ctx.renderer.env_sky {
             Some(s) => Color::new(s.horizon[0], s.horizon[1], s.horizon[2], 1.0),
             None => BLACK,
         });
-        ctx.renderer.draw_sky(&cam, self.scene.starfield_seed, self.scene.sun);
-        ctx.renderer.draw_world(&ctx.content, &self.world, &self.effects, &cam, self.scene.sun, None);
-        ctx.renderer.draw_glows(&ctx.content, &self.world, &self.effects, &cam, None, None);
+        ctx.renderer.draw_sky(&cam, scene.starfield_seed, scene.sun);
+        ctx.renderer.draw_world(&ctx.content, world, effects, &cam, scene.sun, None);
+        ctx.renderer.draw_glows(&ctx.content, world, effects, &cam, None, None);
+        ctx.renderer.draw_superweapons(&ctx.content, world, &cam);
+        ctx.renderer.draw_open_jump_points(&ctx.content, world, &cam);
         gl_use_default_material();
         set_default_camera();
         // Letterbox bars and captions.
@@ -219,11 +149,16 @@ impl CutscenePlayer {
         let bar = h * 0.1;
         draw_rectangle(0.0, 0.0, w, bar, BLACK);
         draw_rectangle(0.0, h - bar, w, bar, BLACK);
-        for (from, to, text) in &self.scene.captions {
-            if self.time >= *from && self.time < *to {
-                let size = (h * 0.035).max(18.0);
-                let tw = ctx.ui.measure(text, size);
-                ctx.ui.text_in(text, (w - tw) * 0.5, h - bar * 0.45, size, WHITE);
+        let size = (h * 0.035).max(18.0);
+        for (from, to, text) in &scene.captions {
+            if self.stage.time >= *from && self.stage.time < *to {
+                // A long one takes two lines; both fit into the bar.
+                let lines = super::widgets::wrap(text, w * 0.9, &|t| ctx.ui.measure(t, size));
+                let first = h - bar * 0.5 + size * (0.25 - 0.6 * (lines.len() as f32 - 1.0));
+                for (k, line) in lines.iter().enumerate() {
+                    let tw = ctx.ui.measure(line, size);
+                    ctx.ui.text_in(line, (w - tw) * 0.5, first + k as f32 * size * 1.2, size, WHITE);
+                }
             }
         }
         false

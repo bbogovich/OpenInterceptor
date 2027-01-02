@@ -43,6 +43,18 @@ voices:
       - "Laugh while you still have air!"
       - "The Eclipse comes for you all!"
       - "Impudence! My guns shall reply!"
+  # He speaks for himself on great occasions, and on the radio of his own ship.
+  regent:
+    name: Regent Vexor
+    color: [0.69, 0.36, 1.0]       # a deeper purple than his pilots may use
+    face: textures/portrait_regent.png
+    answer: [sounds/radio_answer.wav]
+    answers:
+      - "I had a reply ready. Yours was not worth it."
+      - "Is that what one wears to an invasion now? I see."
+      - "People tell me that I am too generous. I shall tell them about this."
+      - "You have scratched it. I saw you. I see everything, in one eye."
+      - "I want you to know that I am not hurt. Write that down, somebody."
   raider_pilot:
     name: Raider
     color: [1.0, 0.72, 0.16]       # amber

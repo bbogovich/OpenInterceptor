@@ -285,6 +285,13 @@ impl Context for BattleCx<'_> {
                         .fold(1.0f32, f32::min)
                 })
                 .unwrap_or(1.0)),
+            id::SHIELDS => n(role(args[0]).map_or(1.0, |r| {
+                // (Both banks together. A station's pool stands in both of them; a craft without
+                // any shields has none that could fall, and does not count.)
+                let left = |s: &crate::sim::Ship| (s.shield_fore + s.shield_aft) / (2.0 * s.shield_max);
+                let ships = r.members.iter().filter_map(|m| w.get(*m)).filter(|s| s.shield_max > 0.0);
+                ships.map(left).fold(1.0f32, f32::min)
+            })),
             id::NEAR => b(match (role(args[0]), player) {
                 (Some(r), Some(p)) => {
                     r.members.iter().filter_map(|m| w.get(*m)).any(|s| s.position.distance(p.position) <= args[1])

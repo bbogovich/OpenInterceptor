@@ -107,7 +107,10 @@ pub(super) async fn first_screen(ctx: &mut AppContext, options: &Options) -> Scr
         None if options.cutscene.is_some() => {
             let id = options.cutscene.clone().unwrap_or_default();
             match cutscene::CutscenePlayer::new(ctx, &id) {
-                Ok(c) => Screen::Cutscene(Box::new(c)),
+                Ok(mut c) => {
+                    c.skip_to(options.cutscene_at.unwrap_or(0.0));
+                    Screen::Cutscene(Box::new(c))
+                }
                 Err(e) => {
                     eprintln!("cutscene {id}: {e}");
                     Screen::Launcher(launcher::Launcher::new(ctx))

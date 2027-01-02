@@ -1117,7 +1117,188 @@ missions:
     debrief_if:
       - {result: lose, when: destroyed(station), text: "@debrief.summit.station"}
 
-  # Chapter 17, the last.
+  # Chapter 17: everybody at once against the Dominion's own base. Its shields are the clock: when
+  # they fall the Regent's ship comes for him, and nothing that anybody does can keep him.
+  all_in:
+    name: "@mission.all_in.name"
+    briefing: "@mission.all_in.brief"
+    orders: "@orders.all_in"
+    order: 31
+    starfield_seed: 171
+    environment: citadel_nebula
+    cutscene: {win: regent_escapes}     # he got away, and the Engine is ready
+    player: {class: choose}
+    hostile: [[dominion, raiders], [dominion, senate]]
+    friendly: [[guard, raiders], [guard, senate], [senate, raiders]]
+    jump_points:
+      # The fleet's own, behind it: the waves of both allies come out of it.
+      - {distance: 2km, bearing: [180, 6]}
+      # Here the Regent's ship waits for him.
+      - {distance: 2.4km, from: citadel, bearing: [140, 14]}
+      # And here, much too far away, the pirates' grapplers appear.
+      - {distance: 9km, from: citadel, bearing: [-70, -10]}
+      - {distance: 6km, from: citadel, bearing: [60, 8]}
+    hazards:
+      minefield: {class: laser_mine, count: {per_level: [30, 38, 46, 54]}, radius: 2.6km, center: [0, 200, -7000]}
+    roles:
+      wing: {class: comet, ai: wingman, count: 2, at: {distance: 0m, spread: 80m}}
+      citadel:
+        class: dominion_citadel
+        ai: enemy
+        priority: true
+        at: {distance: 7km, bearing: [0, 1.5]}
+        heading: [150, 0]       # its landing stage, and the shuttle on it, towards the fleet
+        # It stands until he is away.
+        holds_out: {hull: 30%, while: escaped(regent_ship) == 0}
+      # ---- The Dominion
+      carrier:
+        class: dominion_carrier
+        ai: enemy
+        at: {distance: 2km, from: citadel, bearing: [205, 6]}
+        orders:
+          - {do: hold}      # her guns choose for themselves
+      frigates:
+        class: dominion_frigate
+        ai: enemy
+        count: 2
+        at: {distance: 2.2km, from: citadel, bearing: [155, -4], spread: 900m}
+        orders:
+          - {do: attack, of: [senate_frigates, pirate_frigates]}
+      saucers:
+        class: [raider_saucer, monocle_saucer, scout_saucer]     # the ladder adds the marshals
+        in_turn: yes
+        flight: true
+        goal: {guard: citadel, respond: 5km, leash: 7km}
+        count: {per_level: [4, 5, 6, 8]}
+        at: {distance: 1.8km, from: citadel, bearing: [180, 12], spread: 300m}
+      sentinels:
+        class: [robot_sentinel, screened_sentinel]
+        in_turn: yes
+        goal: {guard: citadel, respond: 3km, leash: 4km}
+        count: {per_level: [3, 4, 5, 6]}
+        at: {distance: 1km, from: citadel, bearing: random, spread: 500m}
+      # ---- The Senate
+      senate_carrier:
+        class: senate_carrier
+        ai: enemy
+        at: {distance: 1.1km, bearing: [-60, 10]}
+        orders:
+          - {do: attack, of: carrier, behaviour: escort_captain}
+          - {when: gone(carrier), do: attack, of: citadel, behaviour: escort_captain}
+      senate_frigates:
+        class: senate_frigate
+        ai: enemy
+        count: 2
+        at: {distance: 1km, bearing: [-35, -8], spread: 600m}
+        orders:
+          - {do: attack, of: frigates}
+          - {when: gone(frigates), do: attack, of: citadel}
+      senate_wing:
+        class: [senate_heavy, senate_patrol]
+        in_turn: yes
+        ai: enemy
+        flight: true
+        goal: {attack: [saucers, sentinels, citadel], respond: 3km}
+        count: 2
+        at: {distance: 500m, bearing: [-60, 4], spread: 120m}
+      # ---- The Black Comet
+      pirate_frigates:
+        class: pirate_frigate
+        ai: enemy
+        count: 2
+        at: {distance: 1km, bearing: [50, 6], spread: 700m}
+        orders:
+          - {do: attack, of: citadel}
+      rods:
+        class: [magpie, hotrod, tuned_rod]
+        in_turn: yes
+        as_written: yes
+        ai: enemy
+        flight: true
+        goal: {attack: [saucers, sentinels], respond: 3km}
+        count: 3
+        at: {distance: 500m, bearing: [60, 4], spread: 120m}
+      heavy_rods:
+        class: [bad_debt, tuned_rod, patched_rod]
+        in_turn: yes
+        as_written: yes
+        ai: enemy
+        flight: true
+        goal: {attack: [citadel, carrier], respond: 1km}
+        count: 3
+        at: {distance: 700m, bearing: [80, -6], spread: 120m}
+      # ---- The Regent
+      # His shuttle lies at the quay from the start. No shot stops it, and it knows that.
+      regent_shuttle:
+        class: regent_shuttle
+        ai: enemy
+        behaviour: regent_waits
+        at: {docked: citadel}
+        holds_out: {hull: 100%, shields: 50%}
+        orders:
+          - {do: dock, of: citadel, behaviour: regent_waits}
+          - {when: arrived(regent_ship), do: dock, of: regent_ship, behaviour: regent_boards}
+      regent_ship:
+        class: regent_ship
+        ai: enemy
+        surprise: true
+        arrive: "shields(citadel) < 3%"
+        at: {jump_point: 2, from: citadel}
+        holds_out: {hull: 50%}
+        orders:
+          - {do: hold}
+          # Its hyperdrive takes ten seconds.
+          - {when: "distance(regent_shuttle, regent_ship) < 50m", do: escape}
+      # The pirates have thought of everything but the distance.
+      pirate_tugs:
+        class: grappler
+        faction: raiders
+        behaviour: catcher_tug
+        ai: enemy
+        surprise: true
+        goal: {take: regent_shuttle}
+        count: 2
+        arrive: "arrived(regent_ship)"
+        at: {jump_point: 3, from: citadel, spread: 400m}
+        change: {when: "escaped(regent_ship) > 0", behaviour: heads_home}
+    waves:
+      # Theirs: a squadron at a time, for as long as there is a base to send them.
+      - {role: saucers, when: "active(saucers) <= 1 and alive(citadel)", after: 30s, times: 3, at: {jump_point: 4, from: citadel, spread: 300m}}
+      - {role: sentinels, when: "active(sentinels) == 0 and alive(citadel)", after: 60s, times: 1}
+      # Ours: the Senate sends them in pairs, the pirates in threes.
+      - {role: senate_wing, when: "active(senate_wing) == 0", after: 20s, times: 5, at: {jump_point: 1, spread: 150m}}
+      - {role: rods, when: "active(rods) == 0", after: 25s, times: 3, at: {jump_point: 1, spread: 150m}}
+      - {role: heavy_rods, when: "active(heavy_rods) == 0", after: 35s, times: 3, at: {jump_point: 1, spread: 150m}}
+    objectives:
+      win: destroyed(citadel) and active(carrier) + active(frigates) + active(saucers) + active(sentinels) == 0
+    timer: {after: 25min, then: draw}
+    secondary:
+      regent_taken: {when: destroyed(regent_ship), text: "@task.regent_taken", reward: ["money(1000000)"]}
+      carrier_down: {when: destroyed(carrier), text: "@task.carrier_down", hidden: true, reward: ["money(300000)", score(flagship_lost)]}
+    outcomes:
+      win: [score(citadel_destroyed), "money(750000)", set_flag(citadel_fallen), "relation(senate, +10)", "message(The Dominion's base is a cloud of black glass. Its shipyards, its stores and most of its officers went with it. The Regent did not.)"]
+      draw: [salvage]
+    chatter:
+      - {when: "time > 2s", line: "@chat.all_in_hello"}
+      - {when: "time > 10s", line: "@chat.all_in_senate", speaker: senate_patrol}
+      - {when: "time > 18s", line: "@chat.all_in_pirates", speaker: raider_pilot}
+      - {when: "time > 28s", line: "@chat.all_in_regent", speaker: regent}
+      - {when: "time > 40s", line: "@chat.all_in_mines", speaker: guard_pilot}
+      - {when: "shields(citadel) < 50%", line: "@chat.all_in_shields", speaker: senate_patrol}
+      - {when: "shields(citadel) < 3%", line: "@chat.all_in_down"}
+      - {when: arrived(regent_ship), after: 2s, line: "@chat.all_in_ship", speaker: guard_pilot}
+      - {when: arrived(regent_ship), after: 9s, line: "@chat.all_in_boards", speaker: regent}
+      - {when: arrived(pirate_tugs), after: 3s, line: "@chat.all_in_tugs", speaker: raider_pilot}
+      - {when: "distance(regent_shuttle, regent_ship) < 50m", line: "@chat.all_in_docked", speaker: raider_pilot}
+      - {when: "escaped(regent_ship) > 0", after: 2s, line: "@chat.all_in_gone"}
+      - {when: "hull(citadel) < 60%", line: "@chat.all_in_burning", speaker: senate_patrol}
+      - {when: gone(carrier), line: "@chat.all_in_carrier", speaker: senate_patrol}
+      - {when: destroyed(senate_carrier), line: "@chat.all_in_senate_lost", speaker: senate_patrol}
+      - {when: destroyed(citadel), after: 4s, line: "@chat.all_in_farewell", speaker: regent}
+      - {when: "destroyed(citadel) and active(carrier) + active(frigates) + active(saucers) + active(sentinels) > 0", after: 12s, line: "@chat.all_in_rest"}
+    debrief: {win: "@debrief.all_in.win", draw: "@debrief.all_in.draw", killed: "@debrief.all_in.killed", retreat: "@debrief.all_in.retreat"}
+
+  # Chapter 18, the last.
   # The finale: break the Regent's fleet at the Eclipse Engine and destroy it.
   eclipse_assault:
     name: "@mission.eclipse_assault.name"
