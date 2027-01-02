@@ -11,8 +11,8 @@ use crate::sim::{combat, ShipId};
 
 const BATTLE: &str = "battle_of_gateway";
 /// Everybody the Dominion sends, but for the ring.
-const DOMINION: [&str; 9] =
-    ["carrier", "frigates", "dreadnought", "scholar", "train", "raiders", "robots", "catchers", "grapplers"];
+const DOMINION: [&str; 10] =
+    ["wardens", "carrier", "frigates", "dreadnought", "scholar", "train", "raiders", "robots", "catchers", "grapplers"];
 
 /// The battle at `level`, with the player's craft out of it and hard to kill.
 fn start(level: &str) -> (Content, World, MissionRun) {
@@ -58,9 +58,15 @@ fn everything_happens_at_its_time() {
                 seen.push((what.into(), w.time));
             }
         };
-        for r in ["carrier", "frigates", "scholar", "raiders", "robots", "shuttles", "ring", "patrols", "rods", "boats"]
+        let early = ["carrier", "frigates", "scholar", "raiders", "robots", "shuttles", "ring", "wardens"];
+        for r in
+            early.into_iter().chain(["patrols", "rods", "pirate_frigates", "boats", "senate_escort", "senate_carrier"])
         {
             note(r, !members(run, r).is_empty());
+        }
+        if w.time < 61.0 && !members(run, "ring").is_empty() {
+            let at = w.get(members(run, "ring")[0]).unwrap().position;
+            assert!(w.jump_point_at(at).is_some(), "it comes by a jump point");
         }
         note("shot", w.superweapons.iter().any(|c| c.shot.is_some()));
         for ring in ["outer", "middle", "inner"] {
@@ -87,9 +93,13 @@ fn everything_happens_at_its_time() {
     }
     near("shuttles", 20.0);
     near("ring", 60.0);
+    near("wardens", 60.0);
     near("patrols", 180.0);
+    near("senate_escort", 176.0);
+    near("senate_carrier", 180.0);
     // The pirates come 20 s after the ring, into a fight that is well under way.
     near("rods", 80.0);
+    near("pirate_frigates", 80.0);
     near("boats", 88.0);
     // Nobody has shot at the gate's rings: the hum brings them down, each at its latest.
     near("outer ring gone", 130.0);
@@ -110,10 +120,11 @@ fn everything_happens_at_its_time() {
     };
     assert_eq!(["rods", "boats", "raiders", "robots", "patrols", "train"].map(flown), [5, 3, 4, 2, 3, 3]);
     assert_eq!(members(&run, "shuttles").len(), 10);
-    // At a jump point each, and the ring's faces the station with its mouth.
+    // The ring has come to within a mile of the station, and faces it with its mouth.
     let ring = w.get(members(&run, "ring")[0]).unwrap();
-    assert!(w.jump_point_at(ring.position).is_some());
     let station = w.ships[members(&run, "station")[0].index as usize].position;
+    let gap = station.distance(ring.position);
+    assert!((gap - 1500.0).abs() < 20.0, "{gap}");
     assert!(ring.forward().dot((station - ring.position).normalize()) > 0.99);
 }
 
@@ -147,6 +158,23 @@ fn neither_station_nor_ring_can_be_destroyed_before_the_shot() {
         let at = w.get(ring).unwrap().position + glam::Vec3::X * 300.0;
         combat::apply_hit(&mut w, ring, 1.0e6, at, Normal, 1.0);
         assert!(w.get(ring).is_none(), "now it can be destroyed");
+    }
+}
+
+/// No missile leaves a robot standing, screen or not, and none of them outruns a Comet.
+#[test]
+fn any_missile_is_the_end_of_a_robot() {
+    let (c, mut w, _) = start("space_ace");
+    let comet = c.rules.ship(c.rules.ship_id("comet").unwrap()).max_speed;
+    for class in ["robot_sentinel", "screened_sentinel", "gateway_sentinel", "gateway_screened"] {
+        let id = c.rules.ship_id(class).unwrap();
+        let (faction, speed) = (c.rules.ship(id).faction, c.rules.ship(id).max_speed);
+        assert!(speed < comet, "{class}: {speed}");
+        let far = glam::Vec3::X * 60_000.0;
+        let robot = w.spawn(id, faction, "robot", far, glam::Quat::IDENTITY, Pilot::External);
+        // The weakest blast there is: a near miss of a small warhead.
+        crate::sim::guidance::area_blast(&mut w, far + glam::Vec3::X * 90.0, 100.0, 40.0, None);
+        assert!(w.get(robot).is_none(), "{class}");
     }
 }
 

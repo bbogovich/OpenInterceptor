@@ -28,8 +28,8 @@ enum Face {
 
 /// The pictures of those who can speak.
 pub struct Comms {
-    /// Per voice set, its face and its name as shown; `None` until it first speaks.
-    faces: Vec<Option<(Face, String)>>,
+    /// Per voice set, its face, its name as shown and its colour; `None` until it first speaks.
+    faces: Vec<Option<(Face, String, Option<Color>)>>,
     noise: Texture2D,
 }
 
@@ -75,7 +75,8 @@ impl Comms {
         }
         if self.faces[v].is_none() {
             let name = voice.name.as_deref().unwrap_or(&voice.id).to_uppercase();
-            self.faces[v] = Some((load_face(content, voice), name));
+            let color = voice.color.map(|[r, g, b]| Color::new(r, g, b, 1.0));
+            self.faces[v] = Some((load_face(content, voice), name, color));
         }
     }
 
@@ -83,15 +84,16 @@ impl Comms {
     pub fn talk(&self, picture: Picture, now: f64) -> Talk<'_> {
         let since = (now - picture.from).max(0.0) as f32;
         let known = picture.speaker.and_then(|v| self.faces.get(v)).and_then(Option::as_ref);
-        let face = match known.map(|(f, _)| f) {
+        let face = match known.map(|(f, ..)| f) {
             Some(Face::Clip(frames, ft)) if !frames.is_empty() => {
                 Some(&frames[(since / ft.max(0.01)) as usize % frames.len()])
             }
             Some(Face::Still(t)) => Some(t),
             _ => None,
         };
-        let name = known.map_or("INCOMING MESSAGE", |(_, n)| n);
-        Talk { face, noise: &self.noise, name, since, left: (picture.until - now) as f32 }
+        let name = known.map_or("INCOMING MESSAGE", |(_, n, _)| n);
+        let color = known.and_then(|(.., c)| *c);
+        Talk { face, noise: &self.noise, name, color, since, left: (picture.until - now) as f32 }
     }
 }
 

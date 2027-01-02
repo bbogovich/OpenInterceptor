@@ -239,10 +239,12 @@ ships:
     model_set: robot_sentinel
     faction: dominion
     kind: drone
-    hit_points: 200
-    armor: 120
-    max_speed: 390
-    acceleration: 230
+    # Tin: a missile of any kind is the end of it, and the guns do not take long either.
+    missiles_kill: yes
+    hit_points: 130
+    armor: 50
+    max_speed: 285
+    acceleration: 165
     roll_rate: 260
     pitch_rate: 140
     yaw_rate: 140
@@ -487,6 +489,35 @@ ships:
     engine_color: [1.0, 0.35, 0.1]
     modules:
       - {slot: tail, class: raider_shuttle_gun}
+  # The Black Comet's frigate. Next to the Dominion's: thinner, one gun fewer and nothing below,
+  # but quicker, because nobody has ever told her engineers what an engine can take.
+  pirate_frigate:
+    name: "@ship.pirate_frigate.name"
+    description: "@ship.pirate_frigate.desc"
+    model_set: pirate_frigate
+    voice: raider_pilot
+    faction: raiders
+    kind: capital
+    mass: 420000
+    playable: false
+    recovery: 4
+    hit_points: 7600
+    shields: 2000
+    shield_recharge: 8
+    armor: 1500
+    max_speed: 110
+    acceleration: 26
+    roll_rate: 18
+    pitch_rate: 9
+    yaw_rate: 9
+    angular_damp: 6
+    lock_speed: 500
+    behaviour: frigate_hunt
+    engine_color: [1.0, 0.75, 0.25]
+    modules:
+      - {slot: gun1, class: raider_turret}
+      - {slot: gun2, class: raider_turret}
+      - {slot: gun3, class: raider_turret}
   # What the Dominion sends out when it is not raiding.
   dominion_harvester:
     name: "@ship.dominion_harvester.name"

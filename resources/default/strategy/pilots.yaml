@@ -80,6 +80,7 @@ debrief:
     outposts: {name: Dominion outposts destroyed, group: craft, points: 30, on: [destroyed(dominion_outpost)]}
     hotrods: {name: Black Comet hot-rods destroyed, group: craft, points: 4, on: [destroyed(hotrod), destroyed(tuned_rod)]}
     magpies: {name: Magpies destroyed, group: craft, points: 8, on: [destroyed(magpie)]}
+    bailiffs: {name: Bailiffs destroyed, group: craft, points: 16, on: [destroyed(pirate_frigate)]}
     rook: {name: The Bad Debt destroyed, group: craft, points: 30, on: [destroyed(bad_debt)]}
     visitors: {name: Craft of unknown make destroyed, group: craft, points: 8, on: [destroyed(visitor_triangle), destroyed(visitor_wedge), destroyed(visitor_sphere), destroyed(visitor_drone), destroyed(visitor_probe)]}
     prizes: {name: Craft taken in tow, group: craft, points: 12, on: [captured(visitor_triangle), captured(visitor_wedge), captured(visitor_sphere), captured(scout_saucer), captured(raider_saucer), captured(dominion_catcher), captured(grappler), captured(robot_sentinel), captured(cargo_orb), captured(hotrod), captured(tuned_rod), captured(magpie), captured(bad_debt), captured(monocle_saucer), captured(marshal_saucer), captured(screened_sentinel), captured(gateway_catcher), captured(gateway_sentinel)]}
@@ -92,6 +93,6 @@ debrief:
     counts:
       - {of: [rockets_lost], steps: [[0, 0], [1, -0.5], [3, -1]]}
       - {of: [stations_lost], steps: [[0, 0], [1, -1]]}
-      - {of: [scouts, fighters, marshals, dreadnoughts, haulers, hotrods, magpies, rook, visitors], steps: [[0, -0.5], [1, 0], [3, 0.5], [6, 1]]}
+      - {of: [scouts, fighters, marshals, dreadnoughts, haulers, hotrods, magpies, bailiffs, rook, visitors], steps: [[0, -0.5], [1, 0], [3, 0.5], [6, 1]]}
       - {of: [prizes, outposts], steps: [[0, 0], [1, 1]]}
     grades: [{above: 3, name: "Splendid!"}, {above: 1, name: Well flown}, {above: -1, name: Fair}, {above: -2, name: Poor}, {name: Disgraceful}]

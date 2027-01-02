@@ -150,11 +150,11 @@ impl FlightSession {
                 result: result.clone(),
                 text: self.closing_words(result),
                 actions: kept.map(|a| a.display()).collect(),
-                gunnery: self.world.ships.get(self.player.index as usize).map_or([0; 4], |s| s.gunnery),
+                gunnery: self.world.ships.get(self.lead.index as usize).map_or([0; 4], |s| s.gunnery),
                 met: super::squadron::met(&self.world),
                 foes: super::squadron::foes(&self.world, self.player),
-                parts: super::squadron::parts_lost(&self.world, self.player),
-                wear: super::squadron::wear(&self.world, self.player),
+                parts: super::squadron::parts_lost(&self.world, self.lead),
+                wear: super::squadron::wear(&self.world, self.lead),
                 condition: self.condition(),
                 squadron: self.squadron_report(),
                 grapplers: self.grapplers_report(),
@@ -216,10 +216,10 @@ impl FlightSession {
             actions.extend(d.lost.iter().map(|id| format!("lost({id})")));
             actions.extend(d.saved.iter().map(|id| format!("saved({id})")));
             // The pilot's health, read from the slot (a lost craft's too).
-            let pilot_health = self.world.ships.get(self.player.index as usize).and_then(|s| s.pilot_health);
+            let pilot_health = self.world.ships.get(self.lead.index as usize).and_then(|s| s.pilot_health);
             ctx.battle_report = Some(crate::app::strategy::BattleReport {
                 result: d.result.clone(),
-                player_lost: d.player_lost,
+                player_lost: d.player_lost || self.lead != self.player,
                 text: d.text.clone(),
                 losses: d.losses,
                 seconds: d.seconds,
@@ -229,14 +229,14 @@ impl FlightSession {
                 cargo: d.cargo,
                 ward: d.ward,
                 pilot_health,
-                credit: super::squadron::credit(&self.world, self.player),
-                mines: super::squadron::mines(&self.world, self.player),
-                missiles: super::squadron::missiles_left(&self.world, self.player),
-                gunnery: self.world.ships.get(self.player.index as usize).map_or([0; 4], |s| s.gunnery),
+                credit: super::squadron::credit(&self.world, self.lead),
+                mines: super::squadron::mines(&self.world, self.lead),
+                missiles: super::squadron::missiles_left(&self.world, self.lead),
+                gunnery: self.world.ships.get(self.lead.index as usize).map_or([0; 4], |s| s.gunnery),
                 met: super::squadron::met(&self.world),
                 foes: super::squadron::foes(&self.world, self.player),
-                parts: super::squadron::parts_lost(&self.world, self.player),
-                wear: super::squadron::wear(&self.world, self.player),
+                parts: super::squadron::parts_lost(&self.world, self.lead),
+                wear: super::squadron::wear(&self.world, self.lead),
                 condition: self.condition().filter(|_| !d.player_lost),
                 squadron: self.squadron_report(),
                 grapplers: self.grapplers_report(),
@@ -329,17 +329,17 @@ impl FlightSession {
                 text: self.closing_words("retreat"),
                 actions: Vec::new(),
                 kills: 0,
-                pilot_health: self.world.get(self.player).and_then(|s| s.pilot_health),
-                gunnery: self.world.ships.get(self.player.index as usize).map_or([0; 4], |s| s.gunnery),
+                pilot_health: self.world.ships.get(self.lead.index as usize).and_then(|s| s.pilot_health),
+                gunnery: self.world.ships.get(self.lead.index as usize).map_or([0; 4], |s| s.gunnery),
                 met: super::squadron::met(&self.world),
                 foes: super::squadron::foes(&self.world, self.player),
-                parts: super::squadron::parts_lost(&self.world, self.player),
-                wear: super::squadron::wear(&self.world, self.player),
-                credit: super::squadron::credit(&self.world, self.player),
-                mines: super::squadron::mines(&self.world, self.player),
-                missiles: super::squadron::missiles_left(&self.world, self.player),
+                parts: super::squadron::parts_lost(&self.world, self.lead),
+                wear: super::squadron::wear(&self.world, self.lead),
+                credit: super::squadron::credit(&self.world, self.lead),
+                mines: super::squadron::mines(&self.world, self.lead),
+                missiles: super::squadron::missiles_left(&self.world, self.lead),
                 condition: self.condition().filter(|_| !self.leaving_costs_the_craft()),
-                player_lost: self.leaving_costs_the_craft(),
+                player_lost: self.leaving_costs_the_craft() || self.lead != self.player || self.between_craft(),
                 squadron: self.squadron_report(),
                 enemies: self.mission.as_ref().map(|m| m.enemies_alive(&self.world)),
                 claim: self.mission.as_ref().and_then(|m| m.claim_report(&self.world)),
@@ -429,9 +429,10 @@ impl FlightSession {
         }
     }
 
-    /// The message list's key: opens it, or closes it.
+    /// The message list's key: opens it, turns to the older ones, closes it.
     pub fn toggle_message_box(&mut self) {
-        self.message_box.toggle(get_time(), self.world.rules.flight.messages.log.time);
+        let look = &self.world.rules.flight.messages.log;
+        self.message_box.toggle(get_time(), look.time, self.received.pages(look.rows));
     }
 
     /// `--radio` (testbed): opens the radio menu, or calls out a taunt, as the keys do.

@@ -47,6 +47,10 @@ impl FlightSession {
         }
         self.referee_tick(ctx);
         self.react_to_events(ctx);
+        self.cue_music(ctx);
+        if let Some(next) = self.mission.as_ref().map(|m| m.player).filter(|p| *p != self.player) {
+            self.take_over(ctx, next);
+        }
         self.feel_hits();
         self.received.update(&self.world.rules.flight.messages, self.world.time);
     }
@@ -78,6 +82,53 @@ impl FlightSession {
         if self.enemies_holding() > 0 {
             self.ended_at = Some(self.world.time);
         }
+    }
+
+    /// The short pieces of music for what happens in the battle: somebody comes, the player shoots
+    /// one down, one of ours is lost, what we were to protect is gone.
+    fn cue_music(&mut self, ctx: &mut AppContext) {
+        use crate::audio::Cue;
+        let (w, rules) = (&self.world, &self.world.rules);
+        let me = w.ships[self.player.index as usize].faction;
+        let mut cues: Vec<(Cue, Vec<String>)> = Vec::new();
+        let came = self.mission.as_mut().map(|m| std::mem::take(&mut m.arrivals)).unwrap_or_default();
+        for s in came.iter().filter_map(|id| w.get(*id)).filter(|s| s.mount.is_none()) {
+            let (class, faction) = (rules.ship(s.class), rules.faction(s.faction));
+            let great = class.superweapon.is_some() || class.kind == crate::content::rules::ShipKind::Capital;
+            let hostile = rules.hostile(me, s.faction);
+            // (Mines do not arrive, they are laid.)
+            if class.kind != crate::content::rules::ShipKind::Mine {
+                let rank = if great { Cue::Great } else { Cue::Arrival };
+                // A faction can have a cue of its own; an enemy's great ship is worse than that.
+                let names = match (hostile, great) {
+                    (true, true) => vec!["arrival_big".to_string()],
+                    (true, false) => vec![format!("arrival_{}", faction.id), "arrival_enemy".into()],
+                    (false, _) => vec![format!("arrival_{}", faction.id), "arrival_friend".into()],
+                };
+                cues.push((rank, names));
+            }
+        }
+        for (_, whom) in w.credits.iter().skip(self.credits_heard).filter(|(by, _)| *by == self.player) {
+            let s = &w.ships[whom.index as usize];
+            if rules.hostile(me, s.faction) && rules.ship(s.class).kind != crate::content::rules::ShipKind::Mine {
+                cues.push((Cue::Kill, vec!["kill".into()]));
+            }
+        }
+        self.credits_heard = w.credits.len();
+        let again = self.mission.as_ref().is_some_and(|m| m.between_craft());
+        for e in &w.events {
+            let SimEvent::Destroyed { ship, .. } = e else { continue };
+            let s = &w.ships[ship.index as usize];
+            let ours = matches!(&s.pilot, Pilot::Ai(a) if a.leader == Some(self.player) && !a.fetcher);
+            // (Lost for good, the player hears the end of the battle instead.)
+            if (*ship == self.player && again) || (ours && a_wingman(s)) {
+                cues.push((Cue::Lost, vec!["wingman_lost".into()]));
+            } else if s.protected_by == Some(me) && s.mount.is_none() && rules.ship(s.class).kind.is_static() {
+                cues.push((Cue::Setback, vec!["setback".into()]));
+            }
+        }
+        let now = macroquad::prelude::get_time();
+        cues.iter().for_each(|(cue, names)| ctx.music.cue(&ctx.sounds, rules, *cue, names, now));
     }
 
     /// Hits on the player's craft: the jolt, the static and the flash.
@@ -170,4 +221,9 @@ impl FlightSession {
             }
         }
     }
+}
+
+/// Whether `s` flew as a wingman.
+fn a_wingman(s: &crate::sim::Ship) -> bool {
+    matches!(&s.pilot, Pilot::Ai(a) if a.behaviour == Behaviour::Wingman)
 }

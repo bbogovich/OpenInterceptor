@@ -192,7 +192,9 @@ impl FlightSession {
     pub(super) fn draw_message_box(&self, screen: Vec2) {
         let look = &self.world.rules.flight.messages.log;
         if let Some(since) = self.message_box.since(get_time(), look.time).filter(|_| !self.debrief_shown()) {
-            hud::draw::draw_log(look, &self.received, self.world.time, since, screen);
+            let page = self.message_box.page();
+            let rules = &self.world.rules;
+            hud::draw::draw_log(rules, &self.received, page, self.world.time, since, screen);
         }
     }
 
@@ -217,6 +219,9 @@ impl FlightSession {
         } else if !alive {
             draw_centered("SHIP DESTROYED", screen.y * 0.4, 40.0, RED);
             // (After a mission the debrief says what the keys do.)
+            if self.between_craft() {
+                draw_centered("Another craft of the squadron is yours", screen.y * 0.4 + 40.0, 22.0, WHITE);
+            }
             if self.mission.is_none() {
                 draw_centered("Enter: try again    Esc: menu", screen.y * 0.4 + 40.0, 22.0, WHITE);
             }

@@ -275,6 +275,7 @@ fn ship_class(
         energy: g.num("energy").unwrap_or(power.energy),
         energy_recharge: g.num("energy_recharge").unwrap_or(power.energy_recharge),
         mass: g.num("mass").unwrap_or(10_000.0).max(1.0),
+        missiles_kill: g.bool("missiles_kill").unwrap_or(false),
         steady: g.bool("steady").unwrap_or(false),
         crewed: g.bool("crewed").unwrap_or(kind.crewed_by_default()),
         thrust: g.num("thrust").unwrap_or(0.0).max(0.0),

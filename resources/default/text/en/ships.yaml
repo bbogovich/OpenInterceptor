@@ -53,6 +53,8 @@ text:
   ship.magpie.desc: "A heavy rod in the rim of a stolen saucer. Its screen and its guns were made for other people. It turns like a piano."
   ship.bad_debt.name: "The Bad Debt"
   ship.bad_debt.desc: "Captain Rook's rocket: a long-pattern Guard hull, black, with four guns. Badly hurt, she runs for the jump point."
+  ship.pirate_frigate.name: "Bailiff"
+  ship.pirate_frigate.desc: "The Black Comet's frigate: a grin on the prow, a bowler hat for a bridge and three stolen turrets. When she calls, she has come for the furniture."
   ship.supply_ship.name: "Cargo clipper"
   ship.supply_ship.desc: "The Guard's supply ship: a cab, a spine of twelve cargo pods and four big engine bells. Slow, sturdy, and a juicy target."
   ship.survey_ship.name: "Survey ship"

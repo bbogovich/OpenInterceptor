@@ -46,6 +46,7 @@ mod orders;
 mod passenger;
 pub mod plan;
 mod recovery;
+mod relay;
 mod report;
 mod superweapon;
 pub use claim::{ClaimEnd, ClaimReport};
@@ -182,6 +183,15 @@ pub struct MissionRun {
     leaving: bool,
     /// The enemy craft the player's side has towed out of the battle.
     pub taken: Vec<ShipId>,
+    /// The craft that have come since the battle began, until somebody reads and empties it (the
+    /// session, for the music).
+    pub arrivals: Vec<ShipId>,
+    /// With a number: this many seconds after the player's craft is lost the player goes on in a
+    /// wingman's ([`MissionRun::relay`]). The session sets it from `flight.take_over`; a battle
+    /// that nobody flies ends with the craft.
+    pub take_over: Option<f32>,
+    /// Since when the player has had no craft.
+    lost_at: Option<f64>,
     /// While a win is looked for: disabled enemies count as destroyed (`helpless.rs`).
     beaten: bool,
     /// Somebody aboard one of the craft (`passenger:`).
@@ -626,6 +636,9 @@ impl MissionRun {
             secured: false,
             leaving: false,
             taken: Vec::new(),
+            arrivals: Vec::new(),
+            take_over: None,
+            lost_at: None,
             beaten: false,
             passenger: Default::default(),
             boarding: Default::default(),
@@ -932,7 +945,14 @@ impl MissionRun {
 
     /// The hangar of the first ship of role `r` that is there and in working order: the ship,
     /// the mouth and the way out of it.
-    fn port_of(&self, w: &World, r: usize) -> Option<(ShipId, Vec3, Vec3)> {
+    /// With `portal`, its hyperspace portal instead, as long as that is open.
+    fn port_of(&self, w: &World, r: usize, portal: bool) -> Option<(ShipId, Vec3, Vec3)> {
+        if portal {
+            let p = w.portals.iter().find(|p| p.closed.is_none() && self.roles[r].members.contains(&p.hub))?;
+            let shape = w.rules.ship(w.get(p.hub)?.class).portal.as_ref()?;
+            let out = (shape.mouth.0 - shape.tail.0).normalize_or(Vec3::NEG_Z);
+            return Some((p.hub, p.position + p.rotation * shape.mouth.0, p.rotation * out));
+        }
         self.roles[r].members.iter().find_map(|&id| {
             let s = w.get(id).filter(|s| !s.disabled && !s.yielded)?;
             let (at, out) = crate::sim::docking::hangar(&w.shapes[s.class.0 as usize])?;
@@ -943,7 +963,7 @@ impl MissionRun {
     /// Whether those who would come out of a hangar have to wait: the ship they are aboard is
     /// disabled now, but will be under way again.
     fn port_shut(&self, w: &World, at: &Arrival) -> bool {
-        let Some(r) = at.hangar.filter(|r| self.port_of(w, *r).is_none()) else { return false };
+        let Some(r) = at.hangar.filter(|r| self.port_of(w, *r, at.portal).is_none()) else { return false };
         let mends = |s: &crate::sim::Ship| s.disabled && !s.yielded && s.recovers_in.is_some_and(f32::is_finite);
         self.roles[r].members.iter().filter_map(|m| w.get(*m)).any(mends)
     }
@@ -971,7 +991,7 @@ impl MissionRun {
         let n = fed.as_ref().map_or(n, |f| f.len() as u32);
         // Out of a hangar: with no such ship there any more, nobody comes.
         let port = match at.hangar {
-            Some(r) => match self.port_of(w, r) {
+            Some(r) => match self.port_of(w, r, at.portal) {
                 Some(p) => Some(p),
                 None => return Ok(0),
             },
@@ -1157,6 +1177,9 @@ impl MissionRun {
             }
             self.roles[i].members.push(id);
             w.groups[i].push(id);
+            if w.time > self.start {
+                self.arrivals.push(id);
+            }
         }
         self.mark_way_out(w, i);
         Ok(n as usize)
@@ -1446,6 +1469,8 @@ impl MissionRun {
         // new ship later, and that ship's state says nothing about the player.
         // A dead pilot (`damage.pilot_injury`) loses the craft as surely as its hull.
         let player_killed = !w.same_slot(self.player) || !me.alive || me.pilot_health.is_some_and(|h| h < 0.0);
+        // (For a few seconds nobody flies, and then the player has another craft.)
+        let player_killed = player_killed && (player_gone || !self.relay(w));
         if !self.secured && def.secured.as_ref().is_some_and(|c| won(self, w, c)) {
             self.secured = true;
         }

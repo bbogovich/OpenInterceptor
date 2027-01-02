@@ -119,6 +119,7 @@ salvage_fits:
   # Whatever the pirates stole can be stolen back.
   magpie: [{item: hotrod_parts, goodies: wreckage}, {item: saucer_wreck, goodies: common_part}, {item: burnt_disintegrator, goodies: rarer_part}]
   bad_debt: [{item: hotrod_parts, goodies: wreckage}, {item: hotrod_parts, goodies: wreckage}, {item: hotrod_parts, goodies: common_part}]
+  pirate_frigate: [{item: hotrod_parts, goodies: wreckage}, {item: hotrod_parts, goodies: wreckage}, {item: hotrod_parts, goodies: common_part}, {item: saucer_wreck, goodies: rare_part}]
   monocle_saucer: [{item: saucer_wreck, goodies: wreckage}, {item: burnt_disintegrator, goodies: common_part}]
   marshal_saucer: [{item: saucer_wreck, goodies: wreckage}, {item: saucer_wreck, goodies: wreckage}, {item: hum_engine, goodies: common_part}, {item: burnt_disintegrator, goodies: rare_part}]
   screened_sentinel: [{item: robot_brain, goodies: common_part}]
@@ -158,6 +159,7 @@ captures:
     hotrod: {parts: hotrod, crew: comet_pilot}
     tuned_rod: {parts: works_rod, crew: comet_pilot}
     magpie: {parts: magpie, crew: comet_pilot}
+    pirate_frigate: {parts: hotrod, crew: comet_pilot}
     bad_debt: {parts: magpie}               # nobody is aboard: there was a lifeboat, and now there is not
     monocle_saucer: {parts: saucer, crew: dominion_officer}
     marshal_saucer: {parts: saucer, crew: dominion_officer}

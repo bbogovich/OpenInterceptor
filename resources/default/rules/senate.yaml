@@ -34,7 +34,36 @@ objects:
     beams: [blaster]
     behaviour: courier_gunner
 
+  # The turrets of the Senate's carrier: the Guard's naval guns, in white gloves. (Every other
+  # value is the naval turret's, rules/capital.yaml, so that the two ships stay a match.)
+  senate_battery:
+    inherit: naval_turret
+    name: "@object.senate_battery.name"
+    model_set: senate_turret
+    faction: senate
+
 ships:
+  # The Senate's only carrier, and a parliament besides. About as strong as the Guard's: a little
+  # less hull and plate, more screen, and a gun for each side. What she launches is up to the
+  # mission (`at: {hangar: ...}` puts craft in the mouth under her bow).
+  senate_carrier:
+    inherit: carrier
+    name: "@ship.senate_carrier.name"
+    description: "@ship.senate_carrier.desc"
+    model_set: senate_carrier
+    voice: senate_patrol
+    faction: senate
+    recovery: 6
+    hit_points: 24000
+    shields: 7000
+    armor: 5000
+    max_speed: 65
+    engine_color: [0.70, 0.85, 1.0]
+    modules:
+      - {slot: gun1, class: senate_battery}
+      - {slot: gun2, class: senate_battery}
+      - {slot: gun3, class: senate_battery}
+      - {slot: gun4, class: senate_battery}
   senate_courier:
     name: "@ship.senate_courier.name"
     description: "@ship.senate_courier.desc"

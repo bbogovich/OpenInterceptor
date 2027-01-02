@@ -80,6 +80,8 @@ pub struct Arrival {
     pub clear: Option<f32>,
     /// The role out of whose ship's hangar it comes; then the rest does not matter.
     pub hangar: Option<usize>,
+    /// `hangar` is the station whose hyperspace portal it comes out of (`portal:`).
+    pub portal: bool,
     /// It comes by one of the battle's jump points (`jump_point: random`), where there are any.
     pub jump_point: Option<JumpWay>,
 }
@@ -111,6 +113,7 @@ impl Default for Arrival {
             spread: 120.0,
             clear: None,
             hangar: None,
+            portal: false,
             jump_point: None,
         }
     }
@@ -743,10 +746,14 @@ fn arrival(g: Get, roles: &[String]) -> Result<Arrival, String> {
         each,
         spread: g.qty("spread", Unit::Distance).unwrap_or(120.0).max(0.0),
         clear: g.qty("clear", Unit::Distance).map(|c| c.max(0.0)),
-        hangar: match g.str("hangar") {
-            Some(r) => Some(roles.iter().position(|x| x == r).ok_or(format!("at.hangar: unknown role '{r}'"))?),
-            None => None,
+        hangar: match (g.str("hangar"), g.str("portal")) {
+            (Some(_), Some(_)) => return Err("at: hangar or portal, not both".into()),
+            (Some(r), _) | (_, Some(r)) => {
+                Some(roles.iter().position(|x| x == r).ok_or(format!("at.hangar or portal: unknown role '{r}'"))?)
+            }
+            _ => None,
         },
+        portal: g.str("portal").is_some(),
         jump_point: match g.str("jump_point") {
             None => None,
             Some("random") => Some(JumpWay::Random),
@@ -1479,6 +1486,7 @@ impl MissionDef {
                     spread: 0.0,
                     clear: None,
                     hangar: None,
+                    portal: false,
                     jump_point: None,
                 },
                 ..RoleDef::empty()
@@ -1536,6 +1544,7 @@ impl MissionDef {
                     spread: 0.0,
                     clear: None,
                     hangar: None,
+                    portal: false,
                     jump_point: None,
                 },
                 ..RoleDef::empty()

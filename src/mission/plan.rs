@@ -150,7 +150,7 @@ impl MissionRun {
         self.gate = jumps.first().copied();
         let by_one = at.jump_point.is_some() && !points.is_empty() && at.hangar.is_none();
         let centre = match (at.hangar, by_one) {
-            (Some(r), _) => self.port_of(w, r).map_or(origin, |(_, mouth, _)| mouth),
+            (Some(r), _) => self.port_of(w, r, at.portal).map_or(origin, |(_, mouth, _)| mouth),
             _ => {
                 let centre = self.arrival_point(w, at);
                 self.gate = jumps.first().copied();
@@ -170,7 +170,7 @@ impl MissionRun {
         let stands = Stands { origin, centre, by_lot: by_lot[i] };
         if let Some(r) = at.hangar {
             let parent = def.roles[r].name.clone();
-            s.fixed = format!("it comes out of the hangar of {parent}");
+            s.fixed = format!("it comes out of the {} of {parent}", if at.portal { "portal" } else { "hangar" });
             s.by = By::Hangar(parent);
         } else if by_one {
             s.fixed = "it comes by a jump point: move that, or set Jump point to here".into();

@@ -540,7 +540,8 @@ def scaffold():
 
 
 # Station module textures also get a `_wrecked` variant (a destroyed module left in place).
-MODULE_TEXTURES = {"guard_turret", "guard_shield_generator", "dominion_turret_pod", "dominion_shield_pod"}
+MODULE_TEXTURES = {"guard_turret", "guard_shield_generator", "dominion_turret_pod", "dominion_shield_pod",
+                   "senate_turret", "raider_turret"}
 
 def visitor_dark():
     """The dark craft's skin: charcoal plates with lighter seams, light enough to be told from
@@ -587,6 +588,85 @@ TEXTURES = [
 ]
 
 
+def senate_turret():
+    white, navy, gold = (0.94, 0.94, 0.96), (0.10, 0.14, 0.40), (0.95, 0.74, 0.25)
+    return module_drum(white, navy, gold, (0.55, 0.56, 0.6), 1801, lambda c, x, y: sunburst_seal(c, x, y, 12, gold, navy, white))
+
+
+def raider_turret():
+    """The pirates' turret: a stolen one, painted black and orange over whatever it was before."""
+    black, flame, chrome = (0.10, 0.09, 0.09), (1.0, 0.45, 0.06), (0.85, 0.87, 0.92)
+    return module_drum(black, flame, chrome, (0.45, 0.16, 0.08), 1901, lambda c, x, y: c.disc(x, y, 9, (0.95, 0.95, 0.95)))
+
+
+def bailiff_hull():
+    """The pirates' frigate. Behind the neck: plates of several owners under hot-rod flames. In
+    front: a face. The prow is round, so the texture wraps round it like the peel of an orange:
+    a mouth that is a straight band here, from one side under the chin (row H/2) to the other, is
+    a wide smile to anybody in front of it."""
+    c = Canvas(512, 256)
+    H, neck = 256, 178
+    black, white, skin = (0.07, 0.06, 0.06), (0.96, 0.95, 0.90), (1.0, 0.62, 0.10)
+    yellow, orange, red = (1.0, 0.9, 0.3), (1.0, 0.5, 0.06), (0.85, 0.1, 0.05)
+    plates = [(0.36, 0.54, 0.53), (0.73, 0.64, 0.42), (0.44, 0.50, 0.53), (0.60, 0.29, 0.17), (0.79, 0.76, 0.69), (0.93, 0.88, 0.72)]
+    rng = random.Random(2001)
+    xs = [neck, 226, 262, 318, 356, 412, 460, 512]
+    for i, (x0, x1) in enumerate(zip(xs, xs[1:])):
+        y = -rng.randrange(0, 20)
+        while y < H:
+            h = rng.randrange(30, 62)
+            c.rect(x0, max(0, y), x1, min(H, y + h), plates[rng.randrange(len(plates))])
+            c.rect(x0, max(0, y), x1, min(H, max(0, y) + 2), (0.16, 0.13, 0.12), 0.8)
+            y += h
+    panel_lines(c, xs[1:-1], [], (0.16, 0.13, 0.12), (0.85, 0.82, 0.74), 8)
+    nf = fbm(2002, 3)
+    wobble = [nf(y / 9, 0.5) for y in range(H)]
+
+    def flame(x, y, p):
+        # As on a hot-rod (raider_hull), but from the neck back: seven tongues round the hull.
+        reach = neck + 96 + 66 * math.sin(y / H * 2 * math.pi * 7) + 50 * (wobble[y] - 0.5)
+        if x < neck or x > reach:
+            return p
+        t = (x - neck) / max(1, reach - neck)
+        col = mix(yellow, orange, min(1, t * 1.8)) if t < 0.55 else mix(orange, red, (t - 0.55) / 0.45)
+        return mix(p, col, min(1.0, (reach - x) / 5))
+
+    c.shade(flame)
+    c.rect(0, 0, neck, H, skin)
+    # The mouth: red lips, white teeth with gaps between them, and one of gold.
+    def band(x0, x1, y0, y1, color):
+        # A band across the chin whose ends come to a point further back: the corners of the smile.
+        pts = [(x0, y0 + 14), (x0 - 2, H / 2), (x0, y1 - 14), (x1 + 10, y1), (x1, y1 - 18), (x1 + 2, H / 2), (x1, y0 + 18), (x1 + 10, y0)]
+        c.polygon(pts, color)
+    band(62, 100, 52, 204, red)
+    band(68, 94, 62, 194, white)
+    for k in range(1, 12):
+        c.rect(60, 62 + k * 11 - 1, 104, 62 + k * 11 + 1, black, 0.85) if 66 < 62 + k * 11 < 190 else None
+    c.rect(68, 107, 94, 116, (0.95, 0.72, 0.15))
+    c.rect(80, 74, 82, 182, black, 0.85)
+    # The eyes, either side of the top (rows 0 and H): one wide open, one under a patch.
+    c.disc(70, 27, 17, black)
+    c.disc(70, 27, 15, white)
+    c.disc(64, 30, 7, black)
+    c.disc(61, 28, 2.4, white)
+    c.polygon([(92, 6), (98, 8), (96, 46), (88, 44)], black)            # a raised eyebrow
+    c.polygon([(60, 198), (66, 194), (160, 176), (160, 182), (70, 202)], black)  # the patch's strap, back to the neck
+    c.polygon([(50, 256), (50, 251), (62, 240), (66, 246)], black)      # and over the forehead
+    c.polygon([(50, 0), (50, 4), (44, 12), (40, 10)], black)
+    c.disc(70, 228, 18, black)
+    c.disc(70, 228, 13, (0.16, 0.14, 0.15))
+    for k in range(3):                                                  # a scar, with its stitches
+        c.rect(112 + k * 10, 218, 114 + k * 10, 232, red)
+    c.rect(106, 224, 140, 226, red)
+    # Where the paint of the head stops: a row of rivets.
+    panel_lines(c, [neck - 1], [], (0.16, 0.13, 0.12), (0.85, 0.82, 0.74), 8)
+    grime(c, 2003, 0.10)
+    return c
+
+
+TEXTURES += [("senate_turret", senate_turret), ("raider_turret", raider_turret), ("bailiff_hull", bailiff_hull)]
+
+
 def deco_panel():
     """The default skin's nine-slice panel (96 x 96, corners 24): deep navy, a gold
     frame with an inner pinstripe, and stepped art-deco corner ornaments in the corner
@@ -615,13 +695,16 @@ def portrait(kind):
     head-and-shoulders silhouette on a green CRT screen with scanlines. `guard` wears
     the Guard's finned silver helmet and dark visor; `colony` a controller's headset;
     `control` the same under the Guard's peaked cap; `captain` a freighter captain's soft cap
-    and beard; `raider` a leather helmet with goggles; `dominion` a tall bald head with large
-    dark eyes and a high collar."""
+    and beard; `raider` a bandana, an eye patch, a gold ring in the ear and a striped shirt under
+    a coat; `dominion` a tall bald head with large dark eyes and a high collar; `senate` a
+    patrol pilot's smooth helmet with a star; `gateway` a controller under the Senate's round
+    cap. The screen has the colour of the voice (rules/voices.yaml, rules/gateway.yaml)."""
     w, h = 128, 96
     c = Canvas(w, h, (0.02, 0.07, 0.05))
     c.shade(lambda x, y, p: [p[0], p[1] + 0.05 * (1 - y / h), p[2] + 0.02])
     suits = {"guard": (0.16, 0.20, 0.30), "control": (0.16, 0.20, 0.30), "raider": (0.12, 0.10, 0.10),
-             "dominion": (0.22, 0.10, 0.26)}
+             "dominion": (0.22, 0.10, 0.26),
+             "senate": (0.62, 0.66, 0.74), "gateway": (0.14, 0.20, 0.38)}
     suit = suits.get(kind, (0.30, 0.22, 0.16))
     skin = (0.80, 0.62, 0.48)
     # Shoulders and collar.
@@ -639,15 +722,44 @@ def portrait(kind):
         c.disc(40, 46, 5, (0.62, 0.64, 0.70))              # ear studs
         c.disc(88, 46, 5, (0.62, 0.64, 0.70))
     elif kind == "raider":
-        c.disc(64, 38, 23, (0.22, 0.15, 0.10))             # leather helmet
-        c.disc(64, 48, 16, skin)
-        c.rect(42, 36, 86, 41, (0.10, 0.08, 0.07))         # goggle strap
-        for x in (55, 73):
-            c.disc(x, 40, 8, (0.62, 0.55, 0.40))           # goggles
-            c.disc(x, 40, 6, (0.06, 0.09, 0.12))
-            c.disc(x - 2, 38, 2, (0.70, 0.85, 0.90))       # their glint
-        c.rect(58, 56, 71, 58, (0.40, 0.18, 0.15))         # mouth
-        c.rect(46, 64, 82, 76, (0.55, 0.12, 0.10))         # scarf
+        for y in range(80, 96, 5):
+            c.rect(46, y, 82, y + 2, (0.85, 0.82, 0.74))   # the striped shirt
+        c.rect(24, 74, 46, 96, (0.34, 0.16, 0.10))         # the coat, open
+        c.rect(82, 74, 104, 96, (0.34, 0.16, 0.10))
+        for y in (80, 88):
+            c.disc(42, y, 2, (0.95, 0.80, 0.40))           # its buttons
+            c.disc(86, y, 2, (0.95, 0.80, 0.40))
+        c.disc(64, 56, 15, (0.50, 0.38, 0.28))             # stubble
+        c.disc(64, 48, 15, skin)
+        c.disc(64, 32, 21, (0.66, 0.14, 0.12))             # the bandana
+        c.rect(42, 34, 86, 39, (0.52, 0.10, 0.09))
+        for x, y in ((54, 20), (66, 16), (76, 24), (60, 28), (72, 31)):
+            c.disc(x, y, 2, (0.95, 0.92, 0.85))            # its dots
+        c.rect(86, 33, 98, 37, (0.52, 0.10, 0.09))         # the knot and its two ends
+        c.rect(90, 37, 95, 47, (0.66, 0.14, 0.12))
+        c.rect(97, 36, 101, 43, (0.66, 0.14, 0.12))
+        for k in range(0, 40):                             # the strap, slanting
+            c.rect(45 + k, 39 + k // 8, 47 + k, 42 + k // 8, (0.04, 0.03, 0.03))
+        c.disc(56, 45, 7, (0.04, 0.03, 0.03))              # the patch
+        c.disc(73, 46, 3, (0.95, 0.95, 0.90))              # the other eye, half shut
+        c.disc(73, 47, 2, (0.05, 0.05, 0.05))
+        c.rect(68, 41, 79, 43, (0.25, 0.14, 0.08))
+        c.rect(55, 56, 73, 58, (0.30, 0.12, 0.10))         # a grin, crooked
+        c.rect(71, 54, 76, 56, (0.30, 0.12, 0.10))
+        c.rect(66, 56, 69, 58, (1.0, 0.85, 0.35))          # and a gold tooth in it
+        c.disc(46, 58, 4, (1.0, 0.82, 0.30))               # the ring
+        c.disc(46, 58, 2, (0.05, 0.05, 0.05))
+    elif kind == "senate":
+        c.disc(64, 41, 25, (0.93, 0.95, 0.98))             # the smooth white helmet
+        c.rect(61, 16, 67, 32, (0.25, 0.38, 0.75))         # its stripe
+        c.disc(64, 47, 15, skin)
+        c.rect(44, 36, 84, 44, (0.10, 0.16, 0.34))         # the visor, pushed up
+        c.rect(48, 38, 64, 40, (0.75, 0.88, 1.0), a=0.7)
+        c.disc(57, 49, 2, (0.08, 0.08, 0.10))              # eyes
+        c.disc(71, 49, 2, (0.08, 0.08, 0.10))
+        c.rect(58, 57, 70, 59, (0.5, 0.25, 0.2))           # mouth
+        c.rect(42, 70, 86, 78, (0.20, 0.30, 0.62))         # the stiff collar
+        c.disc(64, 24, 4, (0.95, 0.80, 0.35))              # the Senate's star
     elif kind == "dominion":
         pale = (0.62, 0.72, 0.60)
         c.disc(64, 30, 24, pale)                           # the tall skull
@@ -679,13 +791,25 @@ def portrait(kind):
         c.disc(84, 44, 6, (0.2, 0.2, 0.2))
         c.rect(44, 50, 47, 58, (0.2, 0.2, 0.2))            # microphone boom
         c.rect(44, 57, 58, 60, (0.2, 0.2, 0.2))
+    if kind == "gateway":
+        c.disc(64, 22, 20, (0.18, 0.27, 0.55))             # the Senate's round cap
+        c.rect(43, 22, 85, 29, (0.93, 0.95, 0.98))
+        c.disc(64, 25, 3, (0.95, 0.80, 0.35))
     if kind == "control":
         c.rect(42, 14, 86, 27, (0.72, 0.75, 0.80))         # the Guard's peaked cap
         c.rect(44, 27, 84, 31, (0.08, 0.10, 0.16))
         c.disc(64, 21, 4, (0.85, 0.70, 0.34))
-    # Green phosphor tint and scanlines.
-    c.shade(lambda x, y, p: [v * (0.55 if y % 3 == 0 else 1.0) for v in
-                             (p[0] * 0.45, 0.15 + p[1] * 0.85 + p[0] * 0.25, p[2] * 0.5)])
+    # The screen's own colour and its scanlines: green, or that of the speaker's messages.
+    tint = {"raider": (1.0, 0.72, 0.16), "dominion": (0.8, 0.52, 1.0), "captain": (0.2, 0.9, 0.82),
+            "senate": (0.42, 0.7, 1.0), "gateway": (0.42, 0.7, 1.0)}.get(kind)
+    def phosphor(x, y, p):
+        dark = 0.55 if y % 3 == 0 else 1.0
+        if tint is None:
+            return [v * dark for v in (p[0] * 0.45, 0.15 + p[1] * 0.85 + p[0] * 0.25, p[2] * 0.5)]
+        light = 0.13 + 1.05 * (0.35 * p[0] + 0.50 * p[1] + 0.15 * p[2])
+        # The brightest parts burn out towards white.
+        return [min(1.0, (t * light + max(0.0, light - 0.7) * 0.8 * (1 - t)) * dark) for t in tint]
+    c.shade(phosphor)
     return c
 
 
@@ -708,7 +832,7 @@ def build_all():
     panel.save(os.path.join(OUT, "deco_panel.png"))
     written.append(("deco_panel.png", panel.w, panel.h))
     # Comms-panel faces.
-    for kind in ("guard", "colony", "control", "captain", "raider", "dominion"):
+    for kind in ("guard", "colony", "control", "captain", "raider", "dominion", "senate", "gateway"):
         face = portrait(kind)
         face.save(os.path.join(OUT, f"portrait_{kind}.png"))
         written.append((f"portrait_{kind}.png", face.w, face.h))

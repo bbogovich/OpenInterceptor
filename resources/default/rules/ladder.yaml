@@ -252,12 +252,12 @@ ships:
     name: "@ship.screened_sentinel.name"
     description: "@ship.screened_sentinel.desc"
     model_set: screened_sentinel
-    hit_points: 240
-    shields: 200
+    hit_points: 150
+    shields: 130              # against guns; a missile goes through it and the robot
     shield_recharge: 1
     shield_delay: 15s
-    armor: 150
-    max_speed: 380
+    armor: 70
+    max_speed: 295
     energy: 320
     energy_recharge: 48
     beams: [paralyzer_ray, paralyzer_ray]

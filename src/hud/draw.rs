@@ -87,6 +87,8 @@ pub struct Talk<'a> {
     pub face: Option<&'a Texture2D>,
     /// Grey noise to lay over it: the static of a bad connection.
     pub noise: &'a Texture2D,
+    /// The colour of the speaker's messages, if they have one of their own.
+    pub color: Option<Color>,
     pub name: &'a str,
     /// Seconds since the picture came up, and until it goes.
     pub since: f32,
@@ -696,13 +698,22 @@ fn message_row<'a>(f: &HudFrame<'a>, k: usize) -> Option<(&'a str, f64, bool)> {
     f.messages.notice(f.now).map(|(words, since)| (words, since, false))
 }
 
+/// The colour of a voice set's messages (`voices.<id>.color`), if it has one of its own.
+fn voice_color(world: &crate::sim::World, speaker: Option<usize>) -> Option<Color> {
+    let [r, g, b] = world.rules.voices.get(speaker?)?.color?;
+    Some(Color::new(r, g, b, 1.0))
+}
+
 /// Row `k` of the message display in rectangle `r`. Words too long for it move past, so that
 /// all of them can be read while they show.
 fn draw_message_row(f: &HudFrame, k: usize, r: [f32; 4]) {
     let Some((words, since, received)) = message_row(f, k) else { return };
     let size = legible(fit_size(&[words], 1, r[2], r[3], 20.0 * f.text_scale), f).min(r[3] * 1.1);
     let size = glyphs::snap(size);
-    let color = if received { HUD_BRIGHT } else { HUD_GREEN };
+    let color = match received {
+        true => voice_color(f.world, f.received.row_speaker(k)).unwrap_or(HUD_BRIGHT),
+        false => HUD_GREEN,
+    };
     let excess = glyphs::width(words, size) - r[2];
     let y = r[1] + (r[3] - size) * 0.5;
     if excess <= 0.0 {
@@ -767,6 +778,12 @@ pub fn draw_talk(r: [f32; 4], t: &Talk, scale: f32) {
     let top = r[1] + ((r[3] - strip - h) * 0.5).max(0.0);
     let x = r[0] + (r[2] - w) * 0.5;
     let area = DrawTextureParams { dest_size: Some(vec2(w, h)), ..Default::default() };
+    // A speaker with a colour has the whole screen in it.
+    let (lit, letters) = (t.color.unwrap_or(HUD_GREEN), t.color.unwrap_or(SCREEN_NAME));
+    let grain = |a: f32| match t.color {
+        Some(c) => Color::new(0.5 + c.r * 0.5, 0.5 + c.g * 0.5, 0.5 + c.b * 0.5, a),
+        None => Color::new(0.8, 1.0, 0.85, a),
+    };
     draw_rectangle(x, r[1], w, r[3], Color::new(0.0, 0.03, 0.01, 0.9));
     match t.face {
         Some(p) => draw_texture_ex(p, x, top, WHITE, area.clone()),
@@ -775,7 +792,7 @@ pub fn draw_talk(r: [f32; 4], t: &Talk, scale: f32) {
             let bw = w / bars.len() as f32;
             for (i, b) in bars.iter().enumerate() {
                 let bh = (h - strip) * 0.8 * b;
-                draw_rectangle(x + i as f32 * bw + bw * 0.15, top + (h - strip - bh) * 0.5, bw * 0.7, bh, HUD_GREEN);
+                draw_rectangle(x + i as f32 * bw + bw * 0.15, top + (h - strip - bh) * 0.5, bw * 0.7, bh, lit);
             }
         }
     }
@@ -786,10 +803,10 @@ pub fn draw_talk(r: [f32; 4], t: &Talk, scale: f32) {
     let piece = Rect::new((dice % 97) as f32 / 97.0 * nw, (dice / 97 % 89) as f32 / 89.0 * nh, nw, nh);
     let level = received::static_level(t.since, t.left);
     let noise = DrawTextureParams { source: Some(piece), flip_x: beat % 3 == 0, flip_y: beat % 5 < 2, ..area };
-    draw_texture_ex(t.noise, x, top, Color::new(0.8, 1.0, 0.85, level), noise);
+    draw_texture_ex(t.noise, x, top, grain(level), noise);
     // A bright band of bad reception wanders down the picture.
     let band = (t.since * 0.45).fract();
-    draw_rectangle(x, top + h * band, w, (h * 0.03).max(1.0), Color::new(0.8, 1.0, 0.85, 0.25));
+    draw_rectangle(x, top + h * band, w, (h * 0.03).max(1.0), grain(0.25));
     // The name, and beside it the voice as a few moving bars.
     let y = (top + h).min(r[1] + r[3] - strip);
     // Over the picture it keeps clear of the corners, which a cockpit's art may round off.
@@ -799,14 +816,14 @@ pub fn draw_talk(r: [f32; 4], t: &Talk, scale: f32) {
     // On a narrow screen the whole name matters more than the bars.
     let room = r[2] - name * 0.6;
     let bars = glyphs::width(t.name, name) + name * 0.4 <= room - meter;
-    text(&clip(t.name, name, room), r[0] + name * 0.3, y + name * 0.1, name, SCREEN_NAME);
+    text(&clip(t.name, name, room), r[0] + name * 0.3, y + name * 0.1, name, letters);
     if !bars {
         return;
     }
     for (i, b) in received::signal_bars::<5>(t.since).iter().enumerate() {
         let bh = name * 0.9 * b;
         let bx = r[0] + r[2] - name * 0.3 - meter + i as f32 * meter / 5.0;
-        draw_rectangle(bx, y + strip * 0.9 - bh, meter / 5.0 * 0.6, bh, HUD_GREEN);
+        draw_rectangle(bx, y + strip * 0.9 - bh, meter / 5.0 * 0.6, bh, lit);
     }
 }
 
@@ -827,8 +844,16 @@ fn log_letters(look: &crate::content::rules::LogLook, screen: Vec2) -> f32 {
 }
 
 /// The list of received messages, newest first, each with the battle time it came. `now` is
-/// the battle time, `since` how long the list has been open.
-pub fn draw_log(look: &crate::content::rules::LogLook, inbox: &Inbox, now: f64, since: f32, screen: Vec2) {
+/// the battle time, `since` how long this `page` of it has been open.
+pub fn draw_log(
+    rules: &crate::content::rules::Ruleset,
+    inbox: &Inbox,
+    page: usize,
+    now: f64,
+    since: f32,
+    screen: Vec2,
+) {
+    let look = &rules.flight.messages.log;
     let r = log_rect(look, screen);
     let size = log_letters(look, screen);
     draw_rectangle(r[0], r[1], r[2], r[3], Color::new(0.0, 0.05, 0.02, look.opacity));
@@ -838,7 +863,15 @@ pub fn draw_log(look: &crate::content::rules::LogLook, inbox: &Inbox, now: f64, 
     if inbox.log().next().is_none() {
         text("No messages received", r[0] + pad, y + size * 0.15, size, HUD_LABEL);
     }
-    for m in inbox.log() {
+    // Which page this is, above the list's right corner, when there is more than one.
+    let pages = inbox.pages(look.rows);
+    if pages > 1 {
+        let n = format!("{}/{pages}", page.min(pages - 1) + 1);
+        text(&n, r[0] + r[2] - glyphs::width(&n, size) - pad, r[1] - size * 1.1, size, HUD_LABEL);
+    }
+    for m in inbox.log().skip(page * look.rows).take(look.rows) {
+        let color = m.speaker.and_then(|v| rules.voices.get(v)?.color);
+        let color = color.map_or(HUD_BRIGHT, |[r, g, b]| Color::new(r, g, b, 1.0));
         let time = received::elapsed(m.at);
         // Room for the usual five characters, so that the words stand in a column.
         let column = glyphs::width(&time, size).max(glyphs::width("00:00", size)) + size * 0.6;
@@ -848,7 +881,7 @@ pub fn draw_log(look: &crate::content::rules::LogLook, inbox: &Inbox, now: f64, 
         let seen = since.min((now - m.at) as f32);
         let excess = glyphs::width(&m.text, size) - w;
         let moved = received::scrolled(excess, seen, size * look.scroll, look.pause, look.time);
-        let draw = || text(&m.text, x - moved, y + size * 0.15, size, HUD_BRIGHT);
+        let draw = || text(&m.text, x - moved, y + size * 0.15, size, color);
         if excess > 0.0 {
             crate::render::clipped([x, y, w, size * LOG_LINE], draw);
         } else {

@@ -696,10 +696,21 @@ fn burst_areas(w: &mut World, areas: Vec<Area>) {
         for (id, dmg) in hits {
             let dmg = roll_damage(w, dmg);
             w.striker = burst.owner;
-            apply_damage_mode(w, id, dmg, at, mode);
+            strike(w, id, dmg, at, mode);
             w.striker = None;
             burst.shake(w, id, at, dmg);
         }
+    }
+}
+
+/// A warhead does its `damage` to craft `id`. One of a flimsy class (`missiles_kill:`) does not
+/// survive any, unless the mission says that it holds out.
+fn strike(w: &mut World, id: ShipId, damage: f32, at: Vec3, mode: crate::content::rules::DamageMode) {
+    let flimsy = w.get(id).is_some_and(|s| s.hull_floor <= 0.0 && w.rules.ship(s.class).missiles_kill);
+    if flimsy && damage > 0.0 {
+        super::combat::blow_up(w, id);
+    } else {
+        apply_damage_mode(w, id, damage, at, mode);
     }
 }
 
@@ -720,7 +731,7 @@ fn burst(w: &mut World, blasts: Vec<Blast>) {
             // Missile damage varies like beam damage (`damage.spread`).
             let dmg = roll_damage(w, dmg);
             w.striker = burst.owner;
-            apply_damage_mode(w, id, dmg, pos, mode);
+            strike(w, id, dmg, pos, mode);
             w.striker = None;
             burst.shake(w, id, pos, dmg);
         }
@@ -737,7 +748,7 @@ pub fn area_blast(w: &mut World, at: Vec3, radius: f32, damage: f32, except: Opt
         .collect();
     w.events.push(SimEvent::MissileExploded { position: at, effect: None });
     for (id, d) in hits {
-        apply_damage_mode(w, id, damage * (1.0 - d / radius.max(1.0)), at, DamageMode::Enveloping);
+        strike(w, id, damage * (1.0 - d / radius.max(1.0)), at, DamageMode::Enveloping);
     }
 }
 

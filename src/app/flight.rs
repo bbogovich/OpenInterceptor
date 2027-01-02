@@ -471,10 +471,169 @@ fn receive(
     }
 }
 
+/// What belongs to the craft the player sits in: the cockpit's pictures and where its
+/// instruments are. Loaded when a battle starts, and again when the player takes over another
+/// craft ([`FlightSession::take_over`]).
+struct Fit {
+    /// 2D cockpit art, if the player's cockpit has an image.
+    cockpit: Option<Texture2D>,
+    /// The cockpit's wide-screen side bands (R-HUD-013) and their extension art.
+    cockpit_wide: Option<crate::content::rules::WideFill>,
+    wide_art: [Option<Texture2D>; 2],
+    /// 3D cockpit model and its offset from the pilot's eye, if any.
+    cockpit_model: Option<(Rc<GpuModel>, Vec3)>,
+    /// The cockpit's design space (instrument coordinates).
+    design: Vec2,
+    instruments: HashMap<String, [f32; 4]>,
+    /// Where the cockpit art paints the ship status display's shield rings.
+    ship_status_look: crate::content::rules::ShipStatusLook,
+    /// The player's craft from above (the class's `silhouette`), for the ship status
+    /// display when the cockpit art paints no craft of its own (#147).
+    silhouette: Option<Texture2D>,
+    /// The cockpit's instrument pictures (`art:`), loaded once at the start.
+    art: ArtTextures,
+    /// What the cockpit's dials show, and the panels it does without.
+    gauges: [GaugeValue; 4],
+    /// At which hull shares its instruments break (`breaks:`), and what the pilot feels of hits.
+    breaks: HashMap<String, Vec<f32>>,
+    hide: Vec<String>,
+    /// The off-screen picture of the target; `Some` when the cockpit's screen shows one.
+    portrait: Option<Portrait>,
+    /// The cockpit's id (for saving its layout).
+    cockpit_id: Option<String>,
+    /// A 3D cockpit's instruments placed on its surface (drawn in perspective).
+    anchors: HashMap<String, Anchor>,
+    /// Its instruments on faces of the model itself (`instrument_<name>` materials).
+    surfaces: HashMap<String, layout::Patch>,
+}
+
+impl Fit {
+    /// Whether there is a cockpit to look out of (else the view ahead has instruments over it).
+    fn has_cockpit(&self) -> bool {
+        self.cockpit.is_some() || self.cockpit_model.is_some()
+    }
+
+    fn load(
+        ctx: &mut AppContext,
+        rules: &crate::content::rules::Ruleset,
+        class: &crate::content::rules::ShipClass,
+    ) -> Fit {
+        let content = &ctx.content;
+        let cockpit_def = class.cockpit.as_deref().and_then(|c| rules.cockpit(c));
+        let cockpit = cockpit_def.and_then(|c| c.image.as_ref().map(|i| (i, c.image_pack))).and_then(
+            |(image, pack)| match content.load_image(image, pack, true) {
+                Ok(img) => {
+                    let t = Texture2D::from_rgba8(img.width as u16, img.height as u16, &img.rgba);
+                    t.set_filter(FilterMode::Linear);
+                    Some(t)
+                }
+                Err(e) => {
+                    eprintln!("cockpit: {e}");
+                    None
+                }
+            },
+        );
+        let cockpit_id = cockpit_def.map(|c| c.id.clone());
+        // Wide screens (R-HUD-013): the side bands and their optional extension art.
+        let cockpit_wide = cockpit_def.map(|c| c.wide.clone());
+        let load_art = |name: Option<&String>, pack: usize| {
+            let img = content.load_image(name?, pack, true).map_err(|e| eprintln!("cockpit wide art: {e}")).ok()?;
+            let t = Texture2D::from_rgba8(img.width as u16, img.height as u16, &img.rgba);
+            t.set_filter(FilterMode::Linear);
+            Some(t)
+        };
+        let wide_art = match cockpit_def {
+            Some(c) => [load_art(c.wide.left.as_ref(), c.image_pack), load_art(c.wide.right.as_ref(), c.image_pack)],
+            None => [None, None],
+        };
+        let cockpit_model = cockpit_def.and_then(|c| {
+            let model = c.model.as_ref()?;
+            let gpu = ctx.renderer.models.get(content, model, c.image_pack, c.model_scale)?;
+            Some((gpu, Vec3::from(c.model_offset)))
+        });
+        let has_cockpit = cockpit.is_some() || cockpit_model.is_some();
+        // Anchors apply to a 3D cockpit without 2D art.
+        let anchors = match (cockpit_def, &cockpit_model, &cockpit) {
+            (Some(c), Some(_), None) => c.anchors.clone(),
+            _ => HashMap::new(),
+        };
+        // Faces the model reserves for instruments: they win over an anchor of that name.
+        let surfaces: HashMap<String, layout::Patch> = match (&cockpit_model, &cockpit) {
+            (Some((m, offset)), None) => {
+                let of = |s: &crate::model::InstrumentSurface| layout::Patch::from_surface(s, *offset);
+                m.model.instruments.iter().map(|s| (s.name.clone(), of(s))).collect()
+            }
+            _ => HashMap::new(),
+        };
+        let (instruments, design) = match cockpit_def.filter(|_| has_cockpit) {
+            Some(c) => (c.instruments.clone(), Vec2::from(c.design)),
+            None => (hud::default_instruments(), hud::DESIGN),
+        };
+        let ship_status_look = cockpit_def.filter(|_| has_cockpit).map(|c| c.ship_status).unwrap_or_default();
+        // Loaded once here, never per frame; a missing image only loses the picture.
+        let silhouette = class.silhouette.as_ref().and_then(|(image, pack)| {
+            let img = content.load_image(image, *pack, false).map_err(|e| eprintln!("silhouette: {e}")).ok()?;
+            let t = Texture2D::from_rgba8(img.width as u16, img.height as u16, &img.rgba);
+            t.set_filter(FilterMode::Linear);
+            Some(t)
+        });
+        // The instrument pictures and the target screen belong to a cockpit that is shown.
+        let fitted = cockpit_def.filter(|_| has_cockpit);
+        let art = fitted.map(|c| ArtTextures::load(content, &c.art, c.image_pack)).unwrap_or_default();
+        let gauges = fitted.map_or(GaugeValue::DEFAULT, |c| c.gauges);
+        let breaks = fitted.map(|c| c.breaks.clone()).unwrap_or_default();
+        let hide = fitted.map(|c| c.hide.clone()).unwrap_or_default();
+        let portrait = fitted.and_then(|c| c.art.screen.as_ref()).filter(|s| s.picture).map(|_| Portrait::create());
+        Fit {
+            cockpit,
+            cockpit_wide,
+            wide_art,
+            cockpit_model,
+            design,
+            instruments,
+            ship_status_look,
+            silhouette,
+            art,
+            gauges,
+            breaks,
+            hide,
+            portrait,
+            cockpit_id,
+            anchors,
+            surfaces,
+        }
+    }
+}
+
+/// The factions whose own music a battle may have: each that the player has to do with. One that
+/// helps the player counts only if no more craft fight against the player than it has brought:
+/// pirates who turn up in somebody else's great battle do not make a pirates' battle of it.
+fn present<'a>(world: &'a World, player: ShipId, def: Option<&crate::content::mission::MissionDef>) -> Vec<&'a str> {
+    let rules = &world.rules;
+    let me = world.ships[player.index as usize].faction;
+    let fighter = |s: &&crate::sim::Ship| s.mount.is_none() && !rules.ship(s.class).kind.is_static();
+    let foes = world.ships.iter().filter(fighter).filter(|s| rules.hostile(me, s.faction)).count();
+    let mut out: Vec<&str> = Vec::new();
+    for s in &world.ships {
+        let id = rules.faction(s.faction).id.as_str();
+        // (Helpers are those whom the mission itself has made friends with the player's side.)
+        let ally = def.is_some_and(|d| d.says_hostile(&rules.faction(me).id, id) == Some(false));
+        let brought = || world.ships.iter().filter(fighter).filter(|o| o.faction == s.faction).count();
+        if !out.contains(&id) && (!ally || brought() >= foes) {
+            out.push(id);
+        }
+    }
+    out
+}
+
 /// A running scenario.
 pub struct FlightSession {
     pub world: World,
     pub player: ShipId,
+    /// The craft the player began the battle in: the campaign asks what became of that one.
+    lead: ShipId,
+    /// How many of the world's `credits` the music has heard of.
+    credits_heard: usize,
     scenario_title: String,
     sun: Vec3,
     seed: u64,
@@ -655,10 +814,58 @@ impl FlightSession {
         squadron::set_condition(&mut self.world, self.player, v);
     }
 
-    /// The player's craft's state now, as [`FlightSession::set_condition`] takes it
-    /// (`None` once it is gone).
+    /// The state now of the craft the player began in, as [`FlightSession::set_condition`] takes
+    /// it (`None` once it is gone).
     fn condition(&self) -> Option<[f32; 5]> {
-        squadron::condition(&self.world, self.player)
+        squadron::condition(&self.world, self.lead).filter(|_| self.lead == self.player)
+    }
+
+    /// The player goes on in craft `next`, a wingman's until now: its cockpit, its instruments,
+    /// and a pilot who has not been hit yet.
+    fn take_over(&mut self, ctx: &mut AppContext, next: ShipId) {
+        self.player = next;
+        let rules = self.world.rules.clone();
+        let Some(s) = self.world.get_mut(next) else { return };
+        s.simple_physics = ctx.simple_physics && rules.simple_physics_allowed();
+        let class = rules.ship(s.class);
+        let fit = Fit::load(ctx, &rules, class);
+        self.view = if fit.has_cockpit() { View::Cockpit } else { View::Forward };
+        self.cockpit = fit.cockpit;
+        self.cockpit_wide = fit.cockpit_wide;
+        self.wide_art = fit.wide_art;
+        self.cockpit_model = fit.cockpit_model;
+        self.design = fit.design;
+        self.instruments = fit.instruments;
+        self.ship_status_look = fit.ship_status_look;
+        self.silhouette = fit.silhouette;
+        self.art = fit.art;
+        self.gauges = fit.gauges;
+        self.breaks = fit.breaks;
+        self.hide = fit.hide;
+        self.portrait = fit.portrait;
+        self.cockpit_id = fit.cockpit_id;
+        self.anchors = fit.anchors;
+        self.surfaces = fit.surfaces;
+        self.instrument_targets.clear();
+        self.editor = None;
+        self.trauma = Default::default();
+        self.faults = Default::default();
+        self.radio_menu = None;
+        // (A throttle lever sets this craft's speed again at once.)
+        self.lever = Default::default();
+        let name = self.squadron_name(next).unwrap_or(class.name.clone()).to_uppercase();
+        self.messages.push(self.world.time, format!("YOU ARE FLYING {name} NOW"));
+    }
+
+    /// Whether the player has lost one craft and waits for the next.
+    fn between_craft(&self) -> bool {
+        self.mission.as_ref().is_some_and(|m| m.between_craft())
+    }
+
+    /// What the campaign calls wingman `id`'s craft.
+    fn squadron_name(&self, id: ShipId) -> Option<String> {
+        let k = squadron::mate_in(self.mission.as_ref()?, &self.squadron, id)?;
+        Some(self.squadron[k].name.clone())
     }
 
     /// Gives the squadron's craft their own fits, damage and pilots. Call it before
@@ -672,7 +879,14 @@ impl FlightSession {
 
     /// How the squadron's craft came through.
     fn squadron_report(&self) -> Vec<MateReport> {
-        self.mission.as_ref().map_or(Vec::new(), |run| squadron::report(&self.world, run, &self.squadron))
+        let Some(run) = &self.mission else { return Vec::new() };
+        let mut out = squadron::report(&self.world, run, &self.squadron);
+        // The player gives this one up by leaving now, as it would be with the player's own.
+        let given_up = run.debrief.as_ref().map_or(self.leaving_costs_the_craft(), |d| d.player_lost);
+        if let Some(k) = squadron::mate_in(run, &self.squadron, self.player).filter(|_| given_up) {
+            out.iter_mut().filter(|r| r.craft == self.squadron[k].craft).for_each(|r| r.condition = None);
+        }
+        out
     }
 
     /// How the grapplers came through: each craft, and the hull it has left.
@@ -804,85 +1018,28 @@ impl FlightSession {
             }
         };
         let mut world = world;
+        let mut mission = mission;
+        if let Some(m) = &mut mission {
+            m.take_over = rules.flight.take_over;
+        }
         // Simple physics for the player, when chosen and allowed at this level (R-FLT-013).
         if let Some(s) = world.get_mut(player) {
             s.simple_physics = ctx.simple_physics && rules.simple_physics_allowed();
         }
-        let player_class = rules.ship(world.get(player).expect("just spawned").class);
-        let cockpit_def = player_class.cockpit.as_deref().and_then(|c| rules.cockpit(c));
-        let cockpit = cockpit_def.and_then(|c| c.image.as_ref().map(|i| (i, c.image_pack))).and_then(
-            |(image, pack)| match content.load_image(image, pack, true) {
-                Ok(img) => {
-                    let t = Texture2D::from_rgba8(img.width as u16, img.height as u16, &img.rgba);
-                    t.set_filter(FilterMode::Linear);
-                    Some(t)
-                }
-                Err(e) => {
-                    eprintln!("cockpit: {e}");
-                    None
-                }
-            },
-        );
-        let cockpit_id = cockpit_def.map(|c| c.id.clone());
-        // Wide screens (R-HUD-013): the side bands and their optional extension art.
-        let cockpit_wide = cockpit_def.map(|c| c.wide.clone());
-        let load_art = |name: Option<&String>, pack: usize| {
-            let img = content.load_image(name?, pack, true).map_err(|e| eprintln!("cockpit wide art: {e}")).ok()?;
-            let t = Texture2D::from_rgba8(img.width as u16, img.height as u16, &img.rgba);
-            t.set_filter(FilterMode::Linear);
-            Some(t)
-        };
-        let wide_art = match cockpit_def {
-            Some(c) => [load_art(c.wide.left.as_ref(), c.image_pack), load_art(c.wide.right.as_ref(), c.image_pack)],
-            None => [None, None],
-        };
-        let cockpit_model = cockpit_def.and_then(|c| {
-            let model = c.model.as_ref()?;
-            let gpu = ctx.renderer.models.get(content, model, c.image_pack, c.model_scale)?;
-            Some((gpu, Vec3::from(c.model_offset)))
-        });
-        let has_cockpit = cockpit.is_some() || cockpit_model.is_some();
-        // Anchors apply to a 3D cockpit without 2D art.
-        let anchors = match (cockpit_def, &cockpit_model, &cockpit) {
-            (Some(c), Some(_), None) => c.anchors.clone(),
-            _ => HashMap::new(),
-        };
-        // Faces the model reserves for instruments: they win over an anchor of that name.
-        let surfaces: HashMap<String, layout::Patch> = match (&cockpit_model, &cockpit) {
-            (Some((m, offset)), None) => {
-                let of = |s: &crate::model::InstrumentSurface| layout::Patch::from_surface(s, *offset);
-                m.model.instruments.iter().map(|s| (s.name.clone(), of(s))).collect()
-            }
-            _ => HashMap::new(),
-        };
-        let (instruments, design) = match cockpit_def.filter(|_| has_cockpit) {
-            Some(c) => (c.instruments.clone(), Vec2::from(c.design)),
-            None => (hud::default_instruments(), hud::DESIGN),
-        };
-        let ship_status_look = cockpit_def.filter(|_| has_cockpit).map(|c| c.ship_status).unwrap_or_default();
-        // Loaded once here, never per frame; a missing image only loses the picture.
-        let silhouette = player_class.silhouette.as_ref().and_then(|(image, pack)| {
-            let img = content.load_image(image, *pack, false).map_err(|e| eprintln!("silhouette: {e}")).ok()?;
-            let t = Texture2D::from_rgba8(img.width as u16, img.height as u16, &img.rgba);
-            t.set_filter(FilterMode::Linear);
-            Some(t)
-        });
-        // The instrument pictures and the target screen belong to a cockpit that is shown.
-        let fitted = cockpit_def.filter(|_| has_cockpit);
-        let art = fitted.map(|c| ArtTextures::load(content, &c.art, c.image_pack)).unwrap_or_default();
-        let gauges = fitted.map_or(GaugeValue::DEFAULT, |c| c.gauges);
-        let breaks = fitted.map(|c| c.breaks.clone()).unwrap_or_default();
-        let hide = fitted.map(|c| c.hide.clone()).unwrap_or_default();
-        let portrait = fitted.and_then(|c| c.art.screen.as_ref()).filter(|s| s.picture).map(|_| Portrait::create());
+        let class = rules.ship(world.get(player).expect("just spawned").class);
+        let fit = Fit::load(ctx, &rules, class);
         let mut messages = MessageLog::default();
         messages.push(0.0, scenario.title.to_uppercase());
         // Tell the pilot about an ion storm (it shortens their radar).
         if let Some(f) = world.hazards.ion_storm {
             messages.push(0.0, format!("ION STORM: SENSORS AT {:.0}%", f * 100.0));
         }
+        let seated = fit.has_cockpit();
         Ok(FlightSession {
             world,
             player,
+            lead: player,
+            credits_heard: 0,
             scenario_title: scenario.title.clone(),
             sun: scenario.sun_direction,
             seed: scenario.starfield_seed,
@@ -891,7 +1048,7 @@ impl FlightSession {
             received: Default::default(),
             message_box: Default::default(),
             messages,
-            view: if has_cockpit { View::Cockpit } else { View::Forward },
+            view: if seated { View::Cockpit } else { View::Forward },
             mfd: MfdPage::Target,
             chase: ChaseOrbit::default(),
             nav: scenario.nav_points.clone(),
@@ -918,21 +1075,21 @@ impl FlightSession {
             console_models: Default::default(),
             mouse_flight: false,
             accumulator: 0.0,
-            cockpit,
-            cockpit_wide,
-            wide_art,
-            cockpit_model,
-            design,
-            instruments,
-            ship_status_look,
-            silhouette,
-            art,
-            gauges,
-            breaks,
+            cockpit: fit.cockpit,
+            cockpit_wide: fit.cockpit_wide,
+            wide_art: fit.wide_art,
+            cockpit_model: fit.cockpit_model,
+            design: fit.design,
+            instruments: fit.instruments,
+            ship_status_look: fit.ship_status_look,
+            silhouette: fit.silhouette,
+            art: fit.art,
+            gauges: fit.gauges,
+            breaks: fit.breaks,
             trauma: Default::default(),
             faults: hud::faults::Faults::starting(&scenario.player_faults),
-            hide,
-            portrait,
+            hide: fit.hide,
+            portrait: fit.portrait,
             scenario_id: scenario.id,
             ship_choice: ship.map(str::to_string),
             radio_menu: None,
@@ -941,9 +1098,9 @@ impl FlightSession {
             captured: Vec::new(),
             captured_ids: Vec::new(),
             grapplers: Vec::new(),
-            cockpit_id,
-            anchors,
-            surfaces,
+            cockpit_id: fit.cockpit_id,
+            anchors: fit.anchors,
+            surfaces: fit.surfaces,
             instrument_targets: HashMap::new(),
             editor: None,
             mission,
@@ -1035,7 +1192,7 @@ impl FlightSession {
             let rules = &self.world.rules;
             // (Asked once a frame of a few dozen ships, and only when a set is kept for somebody.)
             let present: Vec<&str> = match rules.music.iter().any(|m| !m.factions.is_empty()) {
-                true => self.world.ships.iter().map(|s| rules.faction(s.faction).id.as_str()).collect(),
+                true => present(&self.world, self.player, self.mission.as_ref().map(|m| &*m.def)),
                 false => Vec::new(),
             };
             let set = crate::content::music::choose_set(&rules.music, self.seed as usize, &present);
@@ -1670,6 +1827,7 @@ mod tests {
         let mut w = crate::sim::test_support::world();
         let mut rules = (*w.rules).clone();
         rules.voices = vec![VoiceSet {
+            color: None,
             name: None,
             face: None,
             answers: Vec::new(),

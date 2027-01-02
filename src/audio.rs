@@ -242,6 +242,13 @@ impl SoundBank {
         }
     }
 
+    /// Changes how loud a piece of music that plays is (0..1).
+    pub fn set_volume(&self, key: &SoundKey, volume: f32) {
+        if let Some(s) = self.sounds.get(key) {
+            macroquad::audio::set_sound_volume(s, volume);
+        }
+    }
+
     /// Plays one sound at `volume` (0..1).
     pub fn play(&self, key: &SoundKey, volume: f32) {
         // Music and stingers carry the music volume already; everything else the effects'.
@@ -349,6 +356,52 @@ mod tests {
     }
 }
 
+/// What a cue of the battle's music is about, the least important first. `derive(PartialOrd)`
+/// makes the order of the lines the order of the values, so two cues can be compared with `<`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Cue {
+    /// The player shot somebody down.
+    Kill,
+    /// Somebody has come.
+    Arrival,
+    /// Somebody very large has come.
+    Great,
+    /// One of the squadron is lost.
+    Lost,
+    /// What was to be protected is lost.
+    Setback,
+}
+
+/// Seconds for which a cue about an arrival is not played again: a squadron comes one by one, and
+/// several groups often come together.
+const ARRIVAL_GAP: f64 = 8.0;
+/// How loud the music itself goes on under a cue.
+const UNDER_CUE: f32 = 0.35;
+
+/// The cue that plays, and when each was last heard.
+#[derive(Debug, Default)]
+struct CueDesk {
+    playing: Option<(SoundKey, Cue, f64)>,
+    heard: Vec<(String, f64)>,
+}
+
+impl CueDesk {
+    /// Whether cue `name` may begin at `now`: nothing as important plays, and it is not the echo
+    /// of one that has just been. Remembers it if so.
+    fn admit(&mut self, cue: Cue, name: &str, now: f64) -> bool {
+        if self.playing.as_ref().is_some_and(|(_, c, end)| now < *end && *c >= cue) {
+            return false;
+        }
+        let gap = if matches!(cue, Cue::Arrival | Cue::Great) { ARRIVAL_GAP } else { 0.0 };
+        match self.heard.iter_mut().find(|(n, _)| n == name) {
+            Some((_, last)) if now - *last < gap => return false,
+            Some((_, last)) => *last = now,
+            None => self.heard.push((name.to_string(), now)),
+        }
+        true
+    }
+}
+
 /// Plays a music set: one segment at a time, moving to the wanted state only when a
 /// segment ends (the original's `segment_end` transition), so the music never cuts
 /// mid-phrase. Owned by the app; the screens tell it which state they want each frame.
@@ -366,6 +419,10 @@ pub struct MusicPlayer {
     turns: Vec<((usize, String), usize)>,
     /// Makes the mixed order another one every time the game runs.
     seed: u64,
+    /// The short pieces over it (`stingers:` such as `kill`).
+    cues: CueDesk,
+    /// The music has been turned down for one of them.
+    low: bool,
     /// Music volume from the settings, 0..1 (the set's own volume multiplies it).
     pub volume: f32,
 }
@@ -433,12 +490,21 @@ impl MusicPlayer {
             self.count = 0;
         }
         let Some(s) = set.and_then(|s| rules.music.get(s).map(|m| (s, m))) else { return };
+        // Under a cue the music steps back.
+        let low = self.cues.playing.as_ref().is_some_and(|(.., end)| now < *end);
+        let level = (s.1.volume * self.volume).clamp(0.0, 1.0) * if low { UNDER_CUE } else { 1.0 };
+        if low != self.low {
+            self.low = low;
+            if let Some((key, _)) = &self.playing {
+                bank.set_volume(key, level);
+            }
+        }
         if self.playing.as_ref().is_some_and(|(_, end)| now < *end - 0.02) {
             return;
         }
         let Some(key) = self.advance(s.1, s.0, state) else { return };
         let len = bank.length(&key).unwrap_or(4.0).max(0.25) as f64;
-        bank.play(&key, (s.1.volume * self.volume).clamp(0.0, 1.0));
+        bank.play(&key, level);
         self.playing = Some((key, now + len));
     }
 
@@ -450,8 +516,38 @@ impl MusicPlayer {
         }
     }
 
+    /// Plays the first of `names` that the current set has among its stingers as a cue of the
+    /// battle, over the music, if nothing more important plays ([`CueDesk::admit`]). `now` as in
+    /// [`MusicPlayer::frame`].
+    pub fn cue(
+        &mut self,
+        bank: &SoundBank,
+        rules: &crate::content::rules::Ruleset,
+        cue: Cue,
+        names: &[String],
+        now: f64,
+    ) {
+        let Some((s, set)) = self.set.and_then(|s| rules.music.get(s).map(|m| (s, m))) else { return };
+        let Some(k) = names.iter().find_map(|name| set.stingers.iter().position(|(n, _)| n == name)) else { return };
+        if !self.cues.admit(cue, &set.stingers[k].0, now) {
+            return;
+        }
+        if let Some((old, ..)) = self.cues.playing.take() {
+            bank.stop(&old);
+        }
+        let key = SoundKey::Stinger(s as u16, k as u16);
+        bank.play(&key, (set.volume * self.volume).clamp(0.0, 1.0));
+        let length = f64::from(bank.length(&key).unwrap_or(2.0));
+        self.cues.playing = Some((key, cue, now + length));
+    }
+
     /// Stops the music (leaving a screen with music).
     pub fn stop(&mut self, bank: &SoundBank) {
+        if let Some((k, ..)) = self.cues.playing.take() {
+            bank.stop(&k);
+        }
+        self.cues.heard.clear();
+        self.low = false;
         if let Some((k, _)) = self.playing.take() {
             bank.stop(&k);
         }
@@ -462,6 +558,22 @@ impl MusicPlayer {
 #[cfg(test)]
 mod music_tests {
     use super::*;
+
+    #[test]
+    fn a_cue_is_not_repeated_and_gives_way_to_a_more_important_one() {
+        let mut d = CueDesk::default();
+        assert!(d.admit(Cue::Arrival, "arrival_enemy", 10.0));
+        assert!(!d.admit(Cue::Arrival, "arrival_enemy", 10.5), "the second of the same squadron");
+        d.playing = Some((SoundKey::Stinger(0, 0), Cue::Arrival, 12.0));
+        assert!(!d.admit(Cue::Kill, "kill", 11.0), "it waits for nothing, it just is not heard");
+        assert!(d.admit(Cue::Lost, "wingman_lost", 11.0), "this one has to be");
+        d.playing = Some((SoundKey::Stinger(0, 1), Cue::Lost, 14.0));
+        assert!(!d.admit(Cue::Great, "arrival_big", 12.0));
+        assert!(d.admit(Cue::Great, "arrival_big", 14.0), "what was not played does not count as heard");
+        d.playing = None;
+        assert!(d.admit(Cue::Kill, "kill", 20.0) && d.admit(Cue::Kill, "kill", 21.0));
+        assert!(!d.admit(Cue::Arrival, "arrival_enemy", 17.9) && d.admit(Cue::Arrival, "arrival_enemy", 18.0));
+    }
 
     #[test]
     fn segments_cycle_within_the_wanted_state() {

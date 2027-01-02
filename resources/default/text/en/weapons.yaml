@@ -18,6 +18,7 @@ text:
   missile.decoy_rocket.name: "Decoy rocket"
   missile.mine_warhead.name: "Space mine warhead"
   beam.naval_ray.name: "Naval ray"
+  beam.broadside_ray.name: "Broadside ray"
   beam.heavy_heat_ray.name: "Heavy heat ray"
   beam.heavy_death_ray.name: "Heavy death ray"
   beam.mine_laser.name: "Mine laser"

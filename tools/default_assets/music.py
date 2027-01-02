@@ -2,7 +2,7 @@
 """Synthesises the default campaign's interactive music (Stage 6.4).
 
 Most states have two segments, each a seamless loop of four bars; the star map has more and
-longer ones. With two stingers they are - all written to resources/default/music/ as 16 kHz mono WAVs:
+longer ones. With the stingers and cues they are - all written to resources/default/music/ as 16 kHz mono WAVs:
 
 * cruise   - a calm saw-pad progression with a soft vibraphone arpeggio
 * threat   - the same chords darkened, a pulsing bass and a theremin glide (the pulp
@@ -15,7 +15,12 @@ longer ones. With two stingers they are - all written to resources/default/music
              star map with an enemy on the radar
 * strange_* - the same first three for battles with the visitors: unresolved chords, a
              heartbeat, and theremins that lead instead of warning
+* pirate_* - the same three for battles with the raiders: one shanty of our own (PIRATE_CALL
+             and PIRATE_ANSWER, below) on concertina and fiddle, with boots, claps, a theremin
+             and the odd ray gun
 * victory  - a rising major fanfare; death - a falling minor figure into noise
+* cue_*    - one to four seconds each, played over whatever music is running when something
+             happens: somebody arrives, is shot down, or a station falls
 
 A segment may be followed by any other, so the newer ones also begin and end in silence
 (`edges`), and none sounds louder than the first two of the star map (`loudness`).
@@ -52,7 +57,22 @@ def tri(p):
     return 4 * q - 1 if q < 0.5 else 3 - 4 * q
 
 
-# The star map's other instruments: what each sounds like at phase `p` (in turns), `t` seconds
+def wave_table(strengths, size=2048):
+    """One turn of a wave made of overtones, the first as strong as `strengths[0]` and so on,
+    worked out once and then only looked up: much quicker than a handful of sines per sample.
+    The list also says where to stop: an overtone above half of RATE would come back as a
+    wrong, lower note."""
+    return [sum(a * math.sin(TAU * (k + 1) * i / size) for k, a in enumerate(strengths)) for i in range(size)]
+
+
+def look(table, p):
+    return table[int((p % 1.0) * len(table)) % len(table)]
+
+
+REED = wave_table([0.6, 0.36, 0.3, 0.18, 0.14, 0.08])
+BOWED = wave_table([0.6 / k for k in range(1, 10)])
+
+# The further instruments, of the star map and the pirates: what each sounds like at phase `p` (in turns), `t` seconds
 # after it is struck or blown, its dying away included.
 EXTRA = {
     # An electric organ: four drawbars and a slow tremulant.
@@ -73,10 +93,28 @@ EXTRA = {
     # Brushes on a snare drum, and a clock.
     "brush": lambda p, t: random.uniform(-1, 1) * min(1.0, t / 0.03) * math.exp(-t / 0.07),
     "tick": lambda p, t: math.sin(TAU * p) * math.exp(-t / 0.012),
+    # A concertina: every key blows two reeds a little out of tune, which makes it shimmer. (One
+    # is the weaker: two equal ones would silence each other a few times a second.)
+    "reed": lambda p, t: (0.75 * look(REED, p) + 0.25 * look(REED, p * 1.006)) * min(1.0, t / 0.025),
+    # A fiddle: as sharp as a saw, and the finger trembles once the note is held.
+    "fiddle": lambda p, t: look(BOWED, p + 0.12 * min(1.0, t / 0.3) * math.sin(TAU * 5.8 * t)) * min(1.0, t / 0.03),
+    # An analogue synthesiser's bass: it starts bright and its filter closes at once.
+    "moog": lambda p, t: (look(BOWED, p) * math.exp(-t / 0.07) + 0.9 * math.sin(TAU * p)
+                          + 0.35 * math.sin(TAU * 2 * p)) * math.exp(-t / 0.35) * min(1.0, t / 0.004),
+    # A boot on the deck, and the crew's hands: three claps so close that they sound as one.
+    "stomp": lambda p, t: (math.sin(TAU * (p + 1.5 * (1 - math.exp(-t / 0.025)))) * math.exp(-t / 0.11)
+                           + 0.35 * random.uniform(-1, 1) * math.exp(-t / 0.018)) * min(1.0, t / 0.002),
+    "clap": lambda p, t: random.uniform(-1, 1) * (math.exp(-(t % 0.011) / 0.004) if t < 0.033
+                                                  else math.exp(-(t - 0.033) / 0.045)),
+    # A ray gun: the pitch drops from far above to the note within a tenth of a second.
+    "ray": lambda p, t: math.sin(TAU * (p + 90 * (1 - math.exp(-t / 0.05)))) * math.exp(-t / 0.13)
+    * min(1.0, t / 0.003),
 }
 # Bowed and blown ones, made of two saws: (attack s, release s, brightness 0 to 1). The brass
 # is trombones and horns; `shiver` is strings trembling on one note.
-SUNG = {"brass": (0.09, 0.18, 0.16), "shiver": (0.5, 0.5, 0.1)}
+# `swell` is the same brass, growing all the while, and `blare` is it at full blast.
+SUNG = {"brass": (0.09, 0.18, 0.16), "shiver": (0.5, 0.5, 0.1), "swell": (0.9, 0.35, 0.3),
+        "blare": (0.03, 0.5, 0.4)}
 
 
 def render(length, notes):
@@ -477,6 +515,266 @@ def strange_battle(variant):
     return render(8 * bar, notes)
 
 
+# The pirates' music: a shanty in six-eight time, in D dorian (D minor with a bright B, the
+# scale of many sailors' songs). It was written for this game and quotes none. A shanty is sung
+# in turns: one man calls, the crew answers. A bar is a list of (eighths, note); the notes of a
+# bar add up to six eighths, so a beat is three of them and "long, short" is 2 and 1.
+PIRATE_CALL = [
+    [(2, 74), (1, 72), (2, 69), (1, 65)], [(2, 67), (1, 71), (3, 74)],
+    [(1, 77), (1, 76), (1, 74), (2, 69), (1, 65)], [(2, 67), (1, 72), (3, 64)],
+    [(2, 74), (1, 72), (2, 69), (1, 65)], [(2, 67), (1, 71), (2, 74), (1, 76)],
+    [(1, 77), (1, 76), (1, 72), (2, 69), (1, 72)], [(2, 74), (1, 69), (3, 74)]]
+PIRATE_ANSWER = [
+    [(2, 77), (1, 76), (2, 77), (1, 79)], [(2, 76), (1, 72), (3, 67)],
+    [(2, 77), (1, 76), (2, 74), (1, 69)], [(2, 72), (1, 71), (3, 69)],
+    [(2, 71), (1, 74), (3, 79)], [(1, 77), (1, 76), (1, 74), (3, 69)],
+    [(2, 67), (1, 72), (2, 76), (1, 72)], [(3, 74), (2, 74), (1, None)]]
+# The chords of both, one a bar, by the name of their root.
+TRIADS = {"D": (50, 53, 57), "G": (43, 47, 50), "C": (48, 52, 55), "A": (45, 48, 52), "F": (41, 45, 48)}
+CALL_CHORDS, ANSWER_CHORDS = "DGDCDGAD", "FCDAGDCD"
+
+
+def shanty(tune, bar, first=0, even=False):
+    """`tune` as (start s, duration s, note), a bar lasting `bar` seconds, from bar `first` on.
+
+    `even` makes a jig into a reel: the beat keeps its length but is cut in four, not three, so
+    "long, short" gets the snap of a dotted note. The tune is the same, the feet are not."""
+    at = [0, 1 / 2, 3 / 4, 1] if even else [0, 1 / 3, 2 / 3, 1]
+    out = []
+    for b, notes in enumerate(tune):
+        e = 0
+        for length, m in notes:
+            start, end = e // 3 + at[e % 3], (e + length) // 3 + at[(e + length) % 3]
+            if m is not None:
+                out.append(((first + b + start / 2) * bar, (end - start) * bar / 2, m))
+            e += length
+    return out
+
+
+def crew(chords, bar, level, even=False):
+    """What goes on under the tune: a bass on both beats of the bar (the root, then the fifth)
+    and the concertina's left hand between them."""
+    off = 1 / 4 if even else 1 / 3  # the last quarter or the last third of a beat
+    notes = []
+    for b, name in enumerate(chords):
+        ch = TRIADS[name]
+        low = ch[0] - 12 if ch[0] > 45 else ch[0]
+        for beat, m in ((0, low), (0.5, low + 7 if low < 38 else low - 5)):
+            notes.append(((b + beat) * bar, bar * 0.4, midi(m), "moog", 0.34 * level))
+            for k in ch:
+                notes.append(((b + beat + (1 - off) / 2) * bar, bar * off * 0.45, midi(k), "reed", 0.07 * level))
+    return notes
+
+
+def pirate_cruise(variant):
+    """Nobody about, and up to no good: the shanty at a sway, over a drone. First the call on
+    the concertina, with a theremin far above it; then the answer, theremin and a deep
+    concertina in turns. Played one after the other they are the whole tune."""
+    bar = 1.9
+    chords = ANSWER_CHORDS if variant else CALL_CHORDS
+    notes = crew(chords, bar, 0.75)
+    for b in range(8):
+        for k in (38, 45):  # a hurdy-gurdy's two strings: they never change
+            notes.append((b * bar, bar * 1.03, midi(k), "shiver", 0.1))
+        notes.append((b * bar, 0.4, 62, "stomp", 0.3))
+        if b % 2:
+            notes.append(((b + 0.5) * bar, 0.2, 0, "brush", 0.07))
+    if variant == 0:
+        for s, d, m in shanty(PIRATE_CALL, bar):
+            notes.append((s, d * 0.93, midi(m), "reed", 0.34))
+        high, level = [(4 * bar, bar, 81), (5 * bar, bar, 79), (6 * bar, bar, 76), (7 * bar, bar * 0.7, 77)], 0.1
+    else:
+        tune = shanty(PIRATE_ANSWER, bar)
+        high = [n for n in tune if int(n[0] / bar + 0.001) % 4 < 2]
+        for s, d, m in tune:
+            if int(s / bar + 0.001) % 4 >= 2:
+                notes.append((s, d * 0.93, midi(m), "reed", 0.3))
+                notes.append((s, d * 0.93, midi(m - 12), "reed", 0.18))
+        notes.append((7.5 * bar, 0.5, 440, "ray", 0.06))
+        level = 0.26
+    buf = render(8 * bar, notes)
+    # The theremin sings in breaths of two bars, so each group of them is a line of its own.
+    for at in (0, 4):
+        line = [n for n in high if at <= n[0] / bar + 0.001 < at + 4]
+        if line:
+            sing(buf, line, level)
+    return echo(buf, 0.33, 0.25)
+
+
+def pirate_threat(variant):
+    """A sail on the horizon: the drone swells, boots keep time on the deck, and somebody
+    starts the shanty and never gets to its end. The theremin leans on the drone a semitone
+    above its fifth."""
+    bar = 1.6
+    notes = []
+    for b in range(8):
+        for k in (38, 45, 50):
+            notes.append((b * bar, bar * 1.04, midi(k), "shiver", 0.11 + 0.01 * (b % 4)))
+        # Stomp, stomp, clap - and then a bar in which the clap does not come.
+        for at in (0, 1 / 3, 1 / 2):
+            notes.append(((b + at) * bar, 0.4, 58, "stomp", 0.28 if at != 1 / 3 else 0.18))
+        if b % 4 != 3:
+            notes.append(((b + 5 / 6) * bar, 0.2, 0, "clap", 0.13))
+        for i in range(6):
+            notes.append(((b + i / 6) * bar, bar / 6, midi(38 if (b % 4 < 3 or i < 3) else 39), "moog",
+                          0.2 if i % 3 == 0 else 0.11))
+    # The two bars of the tune that everybody knows, low down, then the first one only.
+    piece = PIRATE_ANSWER[2:4] if variant else PIRATE_CALL[:2]
+    for first, bars_ in ((0, piece), (4, piece[:1]), (6, piece[:1])):
+        for s, d, m in shanty(bars_, bar, first):
+            voice = "fiddle" if variant else "reed"
+            notes.append((s, d * 0.9, midi(m - (0 if variant else 12)), voice, 0.26 if variant else 0.38))
+    for b in (5, 7):
+        notes.append(((b + 0.5) * bar, 0.5, 330 if b == 5 else 294, "ray", 0.08))
+    buf = render(8 * bar, notes)
+    for first in (2, 5):
+        line = [(first * bar, bar, 70), ((first + 1) * bar, bar * 0.6, 69)]
+        if variant:
+            line = [(first * bar, bar * 0.5, 75), ((first + 0.5) * bar, bar * 0.5, 74), ((first + 1) * bar, bar * 0.6, 70)]
+        sing(buf, line, 0.17)
+    return echo(buf, 0.27, 0.22)
+
+
+def pirate_battle(variant):
+    """Boarders! The whole shanty, flat out: first as a jig on fiddle and concertina, then as a
+    stamped reel that begins with the answer, the brass shouting along with the crew."""
+    bar = 0.94
+    even = variant == 1
+    tune = PIRATE_ANSWER + PIRATE_CALL if even else PIRATE_CALL + PIRATE_ANSWER
+    chords = ANSWER_CHORDS + CALL_CHORDS if even else CALL_CHORDS + ANSWER_CHORDS
+    notes = crew(chords, bar, 1.0, even)
+    for b in range(16):
+        for beat in (0, 0.5):
+            notes.append(((b + beat) * bar, 0.3, 66, "stomp", 0.42))
+        # In the jig the hands answer the second boot, in the reel both.
+        for beat in (0.25, 0.75) if even else (0.5,):
+            notes.append(((b + beat) * bar, 0.15, 0, "clap", 0.15))
+        if b % 4 == 3:
+            notes.append(((b + 0.5) * bar, 0.4, 392 if b % 8 == 3 else 294, "ray", 0.07))
+    for s, d, m in shanty(tune, bar, 0, even):
+        notes.append((s, d * 0.92, midi(m), "reed", 0.34))
+        if d < bar * 0.45:
+            notes.append((s, d * 0.92, midi(m), "fiddle", 0.24))
+        else:  # the fiddler cannot hold a long note: he shakes it with the one above
+            for i, off in enumerate((0, 2 if m in (67, 72, 74, 79) else 1, 0)):
+                notes.append((s + i * d / 3, d / 3, midi(m + off), "fiddle", 0.24))
+    for b, name in enumerate(chords):
+        if b % 2 == 1 and (even or b >= 8):  # Hey!
+            for k in TRIADS[name]:
+                notes.append(((b + 0.5) * bar, bar * 0.42, midi(k + 12 if k < 50 else k), "blare", 0.1))
+    buf = render(16 * bar, notes)
+    if not even:  # the theremin flies over the answer
+        sing(buf, [((8 + b) * bar, bar * (0.5 if b % 4 == 3 else 1), m)
+                   for b, m in enumerate((81, 79, 81, 76, 83, 81, 79, 81))], 0.1)
+    return buf
+
+
+def once(length, notes, line=(), level=0.0, tail=0.0):
+    """A cue: `notes`, and `line` on a theremin. Unlike a loop it must not wrap round, so a note
+    that does not fit is a mistake. `tail` is how loud an echo it leaves, which has to have
+    died away at the end as well, or it would be heard at the start (see `echo`)."""
+    for start, dur, *_ in list(notes) + [(s, d + 0.5) for s, d, _ in line]:
+        if start + dur > length + 1e-6:
+            raise ValueError(f"a note at {start} s runs past the end of the cue")
+    # Silence for the echoes to fall into, cut off again below.
+    buf = render(length + 1.0, notes)
+    if line:
+        sing(buf, line, level)
+    if tail:
+        buf = echo(buf, 0.23, tail)
+    return buf[: int(length * RATE)]
+
+
+def push(buf, drive):
+    """Plays `buf` through an amplifier turned up too far: the peaks are squashed (tanh never goes
+    beyond 1) and all the rest comes up, so a great blow does not leave what follows it faint."""
+    m = max(abs(x) for x in buf)
+    return [math.tanh(x / m * drive) for x in buf]
+
+
+# The cues. They come over music that is already playing, mostly in D minor, so they are in D
+# minor too, short, and begin with an edge that cuts through: brass, reeds or a drum.
+def cue_arrival_enemy():
+    """Enemies: two steps up in the low brass and a swell on the tritone, which wants to go
+    somewhere and is not let."""
+    notes = [(0.0, 0.3, midi(k), "blare", 0.26) for k in (38, 50, 57)]
+    notes += [(0.28, 0.3, midi(k), "blare", 0.26) for k in (41, 53, 60)]
+    notes += [(0.56, 1.44, midi(k), "swell", 0.34) for k in (38, 50, 56, 62)]
+    notes += [(0.56, 0.5, midi(k), "blare", 0.16) for k in (50, 56)]
+    notes += [(t, 0.4, midi(38), "drum", v) for t, v in ((0, 0.5), (0.28, 0.4), (0.56, 0.6), (1.2, 0.25), (1.4, 0.35))]
+    return once(2.0, notes)
+
+
+def cue_arrival_big():
+    """Something huge: three steps down, each heavier, and the ground shakes."""
+    notes = []
+    for at, dur, root in ((0.0, 0.85, 41), (0.75, 0.85, 40), (1.5, 1.5, 39)):
+        for k in (root - 12, root, root + 6, root + 12, root + 18):
+            notes.append((at, dur, midi(k), "blare", 0.2 if k < root else 0.32))
+        notes.append((at, 0.9, midi(root - 5), "drum", 0.5))
+    notes += [(1.5, 1.5, midi(k), "swell", 0.24) for k in (38, 50)]  # D against E flat
+    notes += [(0.0, 2.9, 0, "noise", 0.07), (1.5, 1.5, 0, "noise", 0.14)]
+    return push(once(3.0, notes), 1.7)
+
+
+def cue_arrival_friend():
+    """Help: a fanfare up the chord of F, the major key next door to D minor."""
+    notes = []
+    for i, m in enumerate((65, 69, 72)):
+        notes += [(i * 0.15, 0.17, midi(m), "stab", 0.2), (i * 0.15, 0.25, midi(m), "blare", 0.3)]
+    notes += [(0.45, 1.55, midi(k), "blare", v) for k, v in ((53, 0.2), (60, 0.2), (65, 0.2), (69, 0.22), (77, 0.34))]
+    notes += [(0.45, 0.3, midi(77), "stab", 0.16), (0.0, 0.4, midi(41), "drum", 0.35), (0.45, 0.8, midi(41), "drum", 0.55)]
+    return once(2.0, notes)
+
+
+def cue_arrival_pirate():
+    """Pirates: the first two bars of their shanty, concertina, fiddle and boots."""
+    bar = 0.84
+    notes = []
+    for s, d, m in shanty(PIRATE_CALL[:2], bar):
+        notes += [(s, d * 0.95, midi(m), "reed", 0.45), (s, d * 0.95, midi(m - 12), "reed", 0.25),
+                  (s, d * 0.95, midi(m), "fiddle", 0.26)]
+    for at, v in ((0, 0.6), (0.5, 0.45), (1, 0.6), (1.5, 0.7)):
+        notes.append((at * bar, 0.35, 66, "stomp", v))
+    notes += [(1.5 * bar, 0.2, 0, "clap", 0.25), (1.5 * bar, 0.5, 440, "ray", 0.1)]
+    return once(2.1, notes, tail=0.25)
+
+
+def cue_kill():
+    """One less: a quick leap up a bare fifth (neither major nor minor, so it suits any chord)
+    over a thump. Short and plain, because it is heard many times in a battle."""
+    notes = [(0.0, 0.1, midi(69), "blare", 0.2), (0.0, 0.12, midi(69), "stab", 0.12)]
+    notes += [(0.1, 0.8, midi(k), "blare", v) for k, v in ((62, 0.2), (69, 0.16), (74, 0.26))]
+    notes += [(0.1, 0.4, midi(74), "stab", 0.14), (0.1, 0.5, midi(38), "drum", 0.5), (0.0, 0.3, 587, "ray", 0.05)]
+    return once(0.95, notes)
+
+
+def cue_wingman_lost():
+    """One of ours: a blow, and a theremin that sinks from a sigh to the D below."""
+    notes = [(0.0, 1.0, midi(38), "drum", 0.9), (0.0, 1.0, midi(33), "drum", 0.5), (0.0, 1.2, 0, "noise", 0.12)]
+    notes += [(0.0, 0.9, midi(k), "blare", 0.22) for k in (38, 50, 53, 58)]          # B flat over D
+    notes += [(0.85, 0.85, midi(k), "blare", 0.13) for k in (43, 50, 55, 58)]         # G minor
+    notes += [(1.65, 1.55, midi(k), "blare", 0.16) for k in (38, 50, 53, 57)]         # home, and no comfort
+    notes.append((1.65, 0.9, midi(38), "drum", 0.55))
+    line = [(0.12, 0.3, 82), (0.42, 0.45, 81), (0.87, 0.4, 77), (1.27, 0.4, 76), (1.67, 1.0, 74)]
+    return push(once(3.2, notes, line, 0.42, 0.3), 1.4)
+
+
+def cue_setback():
+    """The end of the second act: a station is gone. The whole orchestra falls, step by step,
+    from the blast to a bare D with nothing in the middle of it."""
+    notes = [(0.0, 2.5, 0, "noise", 0.34), (0.0, 0.5, 0, "snare", 0.4)]
+    steps = ((0.0, 1.1, (38, 50, 53, 57, 69)), (1.0, 0.7, (34, 46, 53, 58, 65)),
+             (1.6, 0.9, (31, 43, 50, 58, 64)), (2.4, 2.0, (26, 38, 45, 50, 62)))
+    for at, dur, chord in steps:
+        for k in chord:
+            notes.append((at, dur, midi(k), "blare", 0.36 if k == chord[-1] else 0.16 if k < 40 else 0.24))
+        notes.append((at, 1.0, midi(38 if at in (0.0, 2.4) else chord[0] + 7), "drum", 0.6 if at in (0.0, 2.4) else 0.35))
+    notes += [(t, 0.6, midi(33), "drum", v) for t, v in ((0.15, 0.4), (2.55, 0.3), (3.3, 0.3))]
+    line = [(0.1, 0.9, 81), (1.0, 0.6, 77), (1.6, 0.8, 76), (2.4, 1.2, 74)]
+    return push(once(4.4, notes, line, 0.3, 0.3), 2.2)
+
+
 def victory():
     notes = [(i * 0.18, 0.5 if i < 3 else 1.6, midi(n), "stab", 0.3) for i, n in enumerate([62, 66, 69, 74])]
     notes += [(0.54, 1.6, midi(n), "pad", 0.25) for n in (62, 66, 69)]
@@ -541,6 +839,17 @@ def build_all():
                      ("strategy_contacts1", contacts_clock), ("strategy_contacts2", contacts_theremin),
                      ("strategy_contacts3", contacts_stalker)):
         out.append((name, write(name, edges(fn()), like=like)))
+    # The pirates, never louder than the first set's calm music. New music goes on here, at the
+    # end: whatever drew random numbers earlier would change the noise of all that follows.
+    calm = cruise(0)
+    like = 0.8 * loudness(calm) / max(abs(x) for x in calm)
+    for name, fn in (("cruise", pirate_cruise), ("threat", pirate_threat), ("battle", pirate_battle)):
+        for v in (0, 1):
+            out.append((f"pirate_{name}{v + 1}", write(f"pirate_{name}{v + 1}", edges(fn(v)), like=like)))
+    # The cues: a little above the music, so they may come nearly to full level.
+    for fn in (cue_arrival_enemy, cue_arrival_big, cue_arrival_friend, cue_arrival_pirate, cue_kill,
+               cue_wingman_lost, cue_setback):
+        out.append((fn.__name__, write(fn.__name__, fn(), peak=0.92, fade=True)))
     return out
 
 

@@ -118,7 +118,9 @@ ships:
 voices:
   gateway_control:
     name: Gateway Control
-    face: textures/portrait_colony.png
+    color: [0.42, 0.7, 1.0]        # the Senate: blue
+    face: textures/portrait_gateway.png
   senate_patrol:
     name: Senate Patrol
-    face: textures/portrait_captain.png
+    color: [0.42, 0.7, 1.0]
+    face: textures/portrait_senate.png

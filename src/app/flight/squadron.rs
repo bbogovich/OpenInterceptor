@@ -206,6 +206,11 @@ fn ship_of(run: &MissionRun, k: usize) -> Option<ShipId> {
     run.roles[role].members.first().copied()
 }
 
+/// Which of the squadron's craft ship `id` is.
+pub fn mate_in(run: &MissionRun, mates: &[Mate], id: ShipId) -> Option<usize> {
+    (0..mates.len()).find(|k| ship_of(run, *k) == Some(id))
+}
+
 /// Gives each mate's ship its own fit, damage and pilot.
 pub fn enter(w: &mut World, run: &MissionRun, mates: &[Mate]) {
     for (k, mate) in mates.iter().enumerate() {

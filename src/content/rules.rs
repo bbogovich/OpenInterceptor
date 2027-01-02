@@ -383,6 +383,9 @@ pub struct ShipClass {
     pub atmospheric: bool,
     /// Hull mass, kilograms, before shields, missiles and systems (`flight.drive`).
     pub mass: f32,
+    /// Any missile that harms it destroys it, whatever shields and hull it has left
+    /// (`missiles_kill:`).
+    pub missiles_kill: bool,
     /// Nothing that hits it shoves or turns it before it is disabled (`steady:`).
     pub steady: bool,
     /// Has a pilot who can be hurt, knocked out or killed (`crewed:`; default by kind, see
@@ -962,6 +965,9 @@ pub struct VoiceSet {
     pub lines: Vec<(String, Vec<u32>)>,
     pub name: Option<String>,
     pub face: Option<String>,
+    /// The colour of its messages (`color:`), so that the pilot sees at a glance who calls;
+    /// `None`: the cockpit's own.
+    pub color: Option<[f32; 3]>,
     /// Words an enemy with this voice may answer a taunt with (`answers:`).
     pub answers: Vec<String>,
     pub pack: usize,

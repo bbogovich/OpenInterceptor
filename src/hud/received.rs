@@ -55,12 +55,14 @@ struct NextPicture {
 /// each holding a copy of its text.
 #[derive(Debug, Default)]
 pub struct Inbox {
-    /// The newest messages, oldest first; never more than the list shows.
+    /// The messages of this battle, oldest first (the last [`KEPT`] of them).
     log: VecDeque<Rc<Received>>,
     /// The rows of the display: a message and since when it shows.
     rows: Vec<Option<(Rc<Received>, f64)>>,
     waiting: VecDeque<Rc<Received>>,
     picture: Option<Picture>,
+    /// Until this battle time the picture stays, even if another speaker waits.
+    holds: f64,
     next: VecDeque<NextPicture>,
     /// When the last message came, for the burst of static.
     last: Option<f64>,
@@ -71,13 +73,15 @@ pub struct Inbox {
 const TAIL: f64 = 0.6;
 /// The longest a voice clip may hold the picture, seconds.
 const LONGEST_CLIP: f32 = 30.0;
+/// How many messages are kept: more than any battle has, and a limit all the same.
+const KEPT: usize = 500;
 
 impl Inbox {
     /// A message has come at battle time `now`. Returns whether a burst of static is due.
     pub fn receive(&mut self, rules: &MessageRules, now: f64, text: String, speaker: Option<usize>) -> bool {
         let message = Rc::new(Received { at: now, text, speaker });
         self.log.push_back(message.clone());
-        while self.log.len() > rules.log.rows {
+        while self.log.len() > KEPT {
             self.log.pop_front();
         }
         self.waiting.push_back(message);
@@ -95,12 +99,15 @@ impl Inbox {
     pub fn speak(&mut self, rules: &MessageRules, now: f64, speaker: Option<usize>, length: Option<f32>) {
         let clip = length.map_or(0.0, |l| f64::from(l.clamp(0.0, LONGEST_CLIP)) + TAIL);
         match &mut self.picture {
-            Some(p) if p.speaker == speaker && now < p.until => p.until = p.until.max(now + clip),
+            Some(p) if p.speaker == speaker && now < p.until => {
+                p.until = p.until.max(now + clip);
+                self.holds = self.holds.max(now + clip);
+            }
             _ => {
                 let seconds = f64::from(rules.picture);
                 let clip_end = now + clip;
                 self.show_next(NextPicture { speaker, seconds, clip_end, before: clip_end.max(now + seconds) });
-                self.turn_picture(now);
+                self.turn_picture(rules, now);
             }
         }
     }
@@ -121,7 +128,7 @@ impl Inbox {
                 }
             }
         }
-        self.turn_picture(now);
+        self.turn_picture(rules, now);
     }
 
     /// Lines up a picture; one of the same speaker that already waits serves for both.
@@ -133,15 +140,18 @@ impl Inbox {
     }
 
     /// Takes away a picture whose time is over and puts up the next.
-    fn turn_picture(&mut self, now: f64) {
+    fn turn_picture(&mut self, rules: &MessageRules, now: f64) {
         while let Some(n) = self.next.front().copied() {
             let until = (now + n.seconds).max(n.clip_end);
             match &mut self.picture {
                 // The same speaker goes on talking: the picture just stays longer.
                 Some(p) if now < p.until && p.speaker == n.speaker => p.until = p.until.max(until),
-                Some(p) if now < p.until => return,
+                Some(p) if now < p.until && (rules.turn.is_none() || now < self.holds) => return,
                 _ if now >= n.before || n.seconds <= 0.0 => {}
-                _ => self.picture = Some(Picture { speaker: n.speaker, from: now, until }),
+                _ => {
+                    self.picture = Some(Picture { speaker: n.speaker, from: now, until });
+                    self.holds = (now + f64::from(rules.turn.unwrap_or(0.0))).max(n.clip_end);
+                }
             }
             self.next.pop_front();
         }
@@ -156,6 +166,11 @@ impl Inbox {
     /// The words in row `k` (from 0), and since when they show.
     pub fn row(&self, k: usize) -> Option<(&str, f64)> {
         self.rows.get(k)?.as_ref().map(|(m, since)| (m.text.as_str(), *since))
+    }
+
+    /// Who said what is in row `k` (a voice set), if known.
+    pub fn row_speaker(&self, k: usize) -> Option<usize> {
+        self.rows.get(k)?.as_ref()?.0.speaker
     }
 
     /// Whether any message shows.
@@ -181,7 +196,12 @@ impl Inbox {
         }
     }
 
-    /// The messages received in this battle, newest first, as many as the list holds.
+    /// How many pages of `rows` messages there are: at least one.
+    pub fn pages(&self, rows: usize) -> usize {
+        self.log.len().div_ceil(rows.max(1)).max(1)
+    }
+
+    /// The messages received in this battle, newest first.
     pub fn log(&self) -> impl Iterator<Item = &Received> {
         self.log.iter().rev().map(Rc::as_ref)
     }
@@ -192,12 +212,20 @@ impl Inbox {
 #[derive(Debug, Default, Clone, Copy, PartialEq)]
 pub struct LogBox {
     opened: Option<f64>,
+    /// Which page shows, from 0: the newest messages.
+    page: usize,
 }
 
 impl LogBox {
-    /// The key: opens the list, or closes it.
-    pub fn toggle(&mut self, clock: f64, time: f32) {
-        self.opened = if self.since(clock, time).is_some() { None } else { Some(clock) };
+    /// The key: opens the list; then, while there are older ones (`pages`), turns to them; then
+    /// closes it.
+    pub fn toggle(&mut self, clock: f64, time: f32, pages: usize) {
+        let next = if self.since(clock, time).is_some() { self.page + 1 } else { 0 };
+        (self.opened, self.page) = if next == 0 || next < pages { (Some(clock), next) } else { (None, 0) };
+    }
+
+    pub fn page(&self) -> usize {
+        self.page
     }
 
     /// Seconds since it was opened; `None` when it is closed or its `time` is over.
@@ -315,7 +343,8 @@ mod tests {
         run(&mut b, &r, 29.9, 30.0);
         assert!(!b.showing(), "two rows and four waiting: over after 30 s");
         let log: Vec<&str> = b.log().map(|m| m.text.as_str()).collect();
-        assert_eq!((log.len(), log[0], log[9]), (10, "m29", "m20"), "newest first, ten at most");
+        assert_eq!((log.len(), log[0], log[29]), (30, "m29", "m0"), "newest first, and none is lost");
+        assert_eq!((b.pages(10), b.pages(7), Inbox::default().pages(10)), (3, 5, 1));
     }
 
     #[test]
@@ -333,6 +362,25 @@ mod tests {
         b.receive(&r, 20.0, "c".into(), Some(1));
         b.receive(&r, 23.0, "d".into(), Some(1));
         assert_eq!(b.picture(), Some(Picture { speaker: Some(1), from: 20.0, until: 28.0 }));
+    }
+
+    #[test]
+    fn with_a_turn_the_next_speaker_does_not_wait_for_the_whole_time() {
+        let (r, mut b) = (MessageRules { turn: Some(2.0), ..rules() }, Inbox::default());
+        b.receive(&r, 0.0, "a".into(), Some(0));
+        b.receive(&r, 1.0, "b".into(), Some(1));
+        assert_eq!((b.row_speaker(0), b.row_speaker(1)), (Some(0), Some(1)));
+        run(&mut b, &r, 1.0, 1.9);
+        assert_eq!(b.picture().unwrap().speaker, Some(0));
+        run(&mut b, &r, 2.0, 6.9);
+        assert_eq!(b.picture().unwrap().speaker, Some(1), "and has its five seconds");
+        // Nobody is cut short while a clip of theirs plays.
+        b.speak(&r, 7.0, Some(2), Some(4.0));
+        b.receive(&r, 7.5, "c".into(), Some(0));
+        run(&mut b, &r, 7.5, 11.4);
+        assert_eq!(b.picture().unwrap().speaker, Some(2));
+        run(&mut b, &r, 11.5, 12.0);
+        assert_eq!(b.picture().unwrap().speaker, Some(0));
     }
 
     #[test]
@@ -371,13 +419,22 @@ mod tests {
     fn the_list_closes_by_itself_or_by_its_key() {
         let mut l = LogBox::default();
         assert_eq!(l.since(5.0, 10.0), None);
-        l.toggle(5.0, 10.0);
+        l.toggle(5.0, 10.0, 1);
         assert_eq!(l.since(8.0, 10.0), Some(3.0));
         assert_eq!(l.since(15.0, 10.0), None, "ten seconds are over");
-        l.toggle(16.0, 10.0);
+        l.toggle(16.0, 10.0, 1);
         assert_eq!(l.since(16.0, 10.0), Some(0.0), "the key opens it again at once");
-        l.toggle(17.0, 10.0);
+        l.toggle(17.0, 10.0, 1);
         assert_eq!(l.since(17.0, 10.0), None);
+        // With more than one page the key goes through them first.
+        for (at, page) in [(18.0, 0), (19.0, 1), (20.0, 2)] {
+            l.toggle(at, 10.0, 3);
+            assert_eq!((l.since(at, 10.0), l.page()), (Some(0.0), page));
+        }
+        l.toggle(21.0, 10.0, 3);
+        assert_eq!(l.since(21.0, 10.0), None);
+        l.toggle(22.0, 10.0, 3);
+        assert_eq!(l.page(), 0, "from the newest again");
     }
 
     #[test]

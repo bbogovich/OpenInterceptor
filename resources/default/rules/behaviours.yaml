@@ -403,6 +403,10 @@ behaviours:
     skill:
       aim: {per_level: [0.3, 0.45, 0.58, 0.7]}
       reaction: {per_level: [1.3s, 1s, 0.8s, 0.6s]}
+  # Gunners aboard the pirates' frigate: a ship first, and a rocket when there is no ship.
+  raider_gunner:
+    inherit: station_turret
+    prefer: {capital: 2.5, station: 1.5, fighter: 1}
 
   # --- The visitors ---------------------------------------------------------------------
   # They hang in space and slide round whoever they fight, facing where they like. Triangles and

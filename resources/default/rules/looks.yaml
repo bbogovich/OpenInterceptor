@@ -523,6 +523,34 @@ debris:
     speed: [5, 30]
     spin: [10, 60]
     life: 25s
+  senate_carrier:
+    pieces: [models/senate_carrier_debris1.obj, models/senate_carrier_debris2.obj, models/senate_carrier_debris3.obj, models/senate_carrier_debris4.obj, models/senate_carrier_debris5.obj, models/senate_carrier_debris6.obj]
+    pick: [5, 6]
+    speed: [5, 25]
+    spin: [2, 15]
+    life: 40s
+    chunks: {models: [models/chunk1.obj, models/chunk2.obj, models/chunk3.obj], count: 16, speed: [20, 80]}
+  pirate_frigate:
+    pieces: [models/pirate_frigate_debris1.obj, models/pirate_frigate_debris2.obj, models/pirate_frigate_debris3.obj, models/pirate_frigate_debris4.obj, models/pirate_frigate_debris5.obj, models/pirate_frigate_debris6.obj]
+    pick: [5, 6]
+    speed: [10, 45]
+    spin: [10, 60]
+    life: 25s
+    chunks: {models: [models/chunk2.obj, models/chunk3.obj], count: 12, speed: [30, 100]}
+  senate_turret:
+    pieces: [models/senate_turret_debris1.obj, models/senate_turret_debris2.obj, models/senate_turret_debris3.obj]
+    pick: [2, 3]
+    speed: [10, 40]
+    spin: [30, 120]
+    life: 15s
+    chunks: {models: [models/chunk2.obj, models/chunk3.obj], count: 3, speed: [30, 80]}
+  raider_turret:
+    pieces: [models/raider_turret_debris1.obj, models/raider_turret_debris2.obj, models/raider_turret_debris3.obj]
+    pick: [2, 3]
+    speed: [10, 40]
+    spin: [30, 120]
+    life: 15s
+    chunks: {models: [models/chunk2.obj, models/chunk3.obj], count: 3, speed: [30, 80]}
   senate_courier:
     pieces: [models/senate_courier_debris1.obj, models/senate_courier_debris2.obj, models/senate_courier_debris3.obj, models/senate_courier_debris4.obj, models/senate_courier_debris5.obj]
     pick: [4, 5]
@@ -1226,6 +1254,38 @@ modelsets:
       - {below: 33%, textures: {guard_hull: textures/guard_hull_burnt.png}}
     debris: science_station
     destroyed_effect: explosion_station
+  senate_carrier:
+    intact: models/senate_carrier.obj
+    damage:
+      - {below: 66%, textures: {senate_hull: textures/senate_hull_scorched.png}}
+      - {below: 33%, textures: {senate_hull: textures/senate_hull_burnt.png}}
+    debris: senate_carrier
+    destroyed_effect: explosion_station
+  pirate_frigate:
+    intact: models/pirate_frigate.obj
+    damage:
+      - {below: 66%, textures: {bailiff_hull: textures/bailiff_hull_scorched.png}}
+      - {below: 33%, textures: {bailiff_hull: textures/bailiff_hull_burnt.png}}
+    debris: pirate_frigate
+    destroyed_effect: explosion_large
+  senate_turret:
+    intact: models/senate_turret.obj
+    damage:
+      - {below: 66%, textures: {senate_turret: textures/senate_turret_scorched.png}}
+      - {below: 33%, textures: {senate_turret: textures/senate_turret_burnt.png}}
+    states:
+      destroyed: {textures: {senate_turret: textures/senate_turret_wrecked.png}}
+    debris: senate_turret
+    destroyed_effect: explosion_small
+  raider_turret:
+    intact: models/raider_turret.obj
+    damage:
+      - {below: 66%, textures: {raider_turret: textures/raider_turret_scorched.png}}
+      - {below: 33%, textures: {raider_turret: textures/raider_turret_burnt.png}}
+    states:
+      destroyed: {textures: {raider_turret: textures/raider_turret_wrecked.png}}
+    debris: raider_turret
+    destroyed_effect: explosion_small
   senate_courier:
     intact: models/senate_courier.obj
     damage:

@@ -27,6 +27,18 @@ beams:
     range: 3.8km
     look:
       width: [1.4, 3.2]
+  # The pirates' answer to big ships: they turned the coils of a heavy heat ray up until the bolt
+  # came out fat and slow. A rocket that keeps moving is seldom where it arrives; a ship always is.
+  broadside_ray:
+    inherit: heavy_heat_ray
+    name: "@beam.broadside_ray.name"
+    damage: 150
+    knock: 3
+    energy_cost: 20
+    rate_of_fire: 1.2
+    speed: 1500
+    look:
+      width: [2.2, 4.6]
   # A mine's battery is small: one mine stings, and a field of them wears a rocket down.
   mine_laser:
     inherit: paralyzer_ray
@@ -180,6 +192,17 @@ objects:
   raider_shuttle_gun:
     inherit: guard_shuttle_gun
     faction: raiders
+  # A Guard turret that was not paid for, with one barrel instead of two: the other went into the
+  # coils (broadside_ray). Its gunner would sooner shoot at something large.
+  raider_turret:
+    inherit: guard_turret
+    name: "@object.raider_turret.name"
+    model_set: raider_turret
+    faction: raiders
+    hit_points: 800
+    armor: 240
+    beams: [broadside_ray]
+    behaviour: raider_gunner
   # The gun under a Dominion courier's belly.
   courier_gun:
     inherit: dominion_turret_pod

@@ -110,7 +110,7 @@ pub(super) fn voice_sets(
             .as_map()
             .unwrap_or(&[])
             .iter()
-            .filter(|(line, _)| !matches!(line.as_str(), "name" | "face" | "answers"))
+            .filter(|(line, _)| !matches!(line.as_str(), "name" | "face" | "answers" | "color"))
             .map(|(line, v)| {
                 let refs: Vec<String> = match (v.as_seq(), v.as_str()) {
                     (Some(s), _) => s.iter().filter_map(|x| x.as_str().map(str::to_string)).collect(),
@@ -134,6 +134,7 @@ pub(super) fn voice_sets(
             lines,
             name: g.str("name").map(str::to_string),
             face: g.str("face").map(str::to_string),
+            color: g.nums("color").and_then(|c| <[f32; 3]>::try_from(c).ok()),
             answers: g.list("answers"),
             pack: e.pack,
         });

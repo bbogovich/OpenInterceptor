@@ -26,7 +26,7 @@ import os
 import random
 import zlib
 
-from common import (Model, Part, Face, lathe, torus, sphere, cylinder_between, prism, box, frame, icosphere, frame_from_z,
+from common import (Model, Part, Face, lathe, torus, sphere, cylinder_between, prism, box, oriented_box, frame, icosphere, frame_from_z,
                     Z_TO_Y, IDENTITY, rot_x, rot_y, rot_z, scale_m, mat_apply, add, sub, mul, dot, cross, norm, length,
                     validate_model, write_model, make_debris, signed_volume, PACK)
 
@@ -2744,6 +2744,168 @@ def gateway_base():
     return m
 
 
+def repainted_turret(name, texture, **paint):
+    """The Guard's turret in another service's colours. Only the material table changes: the parts
+    keep asking for "red" and "teal", and the table says what those look like aboard this ship."""
+    m = guard_turret()
+    m.name = name
+    m.materials = dict(GUARD, hull=((1, 1, 1), texture), **{k: (rgb, None) for k, rgb in paint.items()})
+    return m
+
+
+def senate_turret():
+    return repainted_turret("senate_turret", "senate_turret.png", red=(0.10, 0.14, 0.38), chrome=(0.95, 0.74, 0.25),
+                            teal=(0.70, 0.85, 1.0))
+
+
+def raider_turret():
+    return repainted_turret("raider_turret", "raider_turret.png", red=(1.0, 0.42, 0.06), teal=(1.0, 0.75, 0.25))
+
+
+def senate_carrier():
+    """Solar Senate carrier, ~310 m: a parliament with engines. A white needle with a gold spear for
+    a nose, a broad flight deck through its waist, a colonnaded hangar under that, and on top a
+    temple with a gold dome, in which the captain sits."""
+    m = Model("senate_carrier", dict(SENATE, chrome=(CHROME, None), lights=((1.0, 0.92, 0.55), None), **SLOT), CAPITAL)
+    prof = [(-165, 0.0, "gold"), (-150, 1.3, "gold"), (-143, 2.2, "gold")] + ogive(-143, -90, 21, 7, "white")[1:] + [
+        (-89, 23, "gold"), (-84, 23, "gold"), (-83, 21.6, "hull"), (-20, 25, "hull"), (56, 25, "hull"), (57, 27, "gold"),
+        (63, 27, "gold"), (64, 24.6, "navy"), (100, 18.5, "navy"), (118, 13.5, "gold"), (122, 13, "gold")]
+    m.add(lathe("body", prof, "hull", 24, uv=(0, 1, 0, 1)))
+
+    # The flight deck: a slab right through the hull, wider toward the stern, with a gold edge. The
+    # navy runways and their lamps lie a little proud of it, so that no two faces share a plane.
+    edge = [(-36, -66), (36, -66), (62, -14), (62, 74), (-62, 74), (-62, -14)]
+    m.add(prism("deck", edge, 4.0, "white", (0, -16, 0), (1, 0, 0), (0, 0, 1), side_mat="gold"))
+    for s in (-1, 1):
+        runway = [(s * 33, -50), (s * 50, -14), (s * 56, -14), (s * 56, 70), (s * 33, 70)]
+        m.add(prism("runway", runway, 4.8, "navy", (0, -16, 0), (1, 0, 0), (0, 0, 1)))
+        for z in range(-2, 70, 20):
+            m.add(box("runway_light", s * 44.5 - 0.9, s * 44.5 + 0.9, -13.8, -13.2, z, z + 8, "lights"))
+
+    # The hangar under the deck: a navy hall between two rows of columns on a gold plinth, and the
+    # lit mouth in front, between two more of them.
+    m.add(box("hall", -21, 21, -41, -17.5, -46, 62, "navy"))
+    m.add(box("mouth", -18, 18, -39, -20, -46.8, -45.5, "exhaust"))
+    m.add(box("plinth", -33, 33, -45, -41, -54, 68, "white"))
+    m.add(box("plinth_edge", -34, 34, -46.5, -44.5, -55, 69, "gold"))
+    for s in (-1, 1):
+        for k in range(6):
+            z = -48 + k * 21.6
+            m.add(cylinder_between("column", (s * 29, -41.5, z), (s * 29, -17.5, z), 2.3, "white", 6, radius_b=1.9))
+
+    # The temple: steps, two rows of columns round a navy hall with lit windows, and a gabled roof.
+    m.add(box("steps", -16, 16, 18, 26, -40, 46, "white"))
+    m.add(box("floor", -14, 14, 25.5, 28, -37, 43, "gold"))
+    m.add(box("court", -6.5, 6.5, 27.5, 41, -28, 36, "navy"))
+    m.add(box("windows", -6.9, 6.9, 32, 37, -24, 32, "lights"))
+    for k in range(6):
+        for s in (-1, 1):
+            z = -33 + k * 14.4
+            m.add(cylinder_between("column", (s * 11, 27.6, z), (s * 11, 41.5, z), 1.7, "white", 6, radius_b=1.4))
+    for s in (-1, 1):
+        m.add(cylinder_between("column", (s * 4, 27.6, -33), (s * 4, 41.5, -33), 1.7, "white", 6, radius_b=1.4))
+    m.add(box("architrave", -14, 14, 41, 44, -37, 43, "gold"))
+    m.add(prism("roof", [(-14.6, 43.8), (14.6, 43.8), (0, 51)], 82, "white", (0, 0, 3), (1, 0, 0), (0, 1, 0)))
+    # The Senate's sun over the front door.
+    m.add(prism("sun", [((3.0 if k % 2 == 0 else 1.5) * math.sin(k * math.pi / 8),
+                         (3.0 if k % 2 == 0 else 1.5) * math.cos(k * math.pi / 8)) for k in range(16)],
+                1.2, "gold", (0, 46.9, -38.3), (1, 0, 0), (0, 1, 0)))
+
+    # The dome: a drum with the bridge's windows all round, and a lantern that is always lit.
+    drum = [(44, 13.2, "white"), (51, 13.2, "gold"), (52.5, 13.2, "glass"), (57, 12.4, "gold"), (58.5, 13.0, "gold")]
+    for i in range(7):
+        a = i / 6 * math.pi / 2
+        drum.append((59 + 13 * math.sin(a), 2.2 + 9.9 * math.cos(a), "gold"))
+    drum += [(75, 2.2, "lights"), (78, 2.0, "navy"), (80, 1.0, "gold"), (92, 0.0, "gold")]
+    m.add(upright(lathe("dome", drum, "gold", 20), z=3.0))
+
+    for a in (0, 135, 225):
+        m.add(fin(f"fin{a}", a, [(20, 72), (15, 116), (48, 144), (52, 140), (52, 128)], "navy", 3.4, 1.4))
+    for s in (-1, 1):
+        x = s * 49
+        nacelle = ogive(44, 60, 8, 5, "gold") + [(61, 8.2, "white"), (100, 8.2, "gold"), (103, 8.6, "gold"), (108, 6.5, "gold")]
+        m.add(lathe("nacelle", nacelle, "white", 14).transformed(IDENTITY, (x, -16, 0)))
+        m.add(bell("engine", 107, 15, 4.6, 7.6, 12, "gold", "dark", "exhaust").transformed(IDENTITY, (x, -16, 0)))
+        m.add(cylinder_between("spar", (s * 14, -8, 90), (s * 45, -15, 90), 2.2, "gold", 8))
+    m.add(bell("engine", 120, 21, 8, 12.5, 16, "gold", "dark", "exhaust"))
+
+    for k, (at, normal) in enumerate([((0, 23.0, -62), (0, 1, 0)), ((0, -46.5, 6), (0, -1, 0)), ((61.8, -16, 30), (1, 0, 0)),
+                                      ((-61.8, -16, 30), (-1, 0, 0))], start=1):
+        m.add(slot(f"slot_gun{k}", at, normal, 3.0))
+    m.add(slot("slot_hangar", (0, -29.5, -47.5), (0, 0, -1), 2.0))
+    return m
+
+
+BAILIFF = dict(PATCHES, hull=((1, 1, 1), "bailiff_hull.png"), cream=((0.96, 0.91, 0.76), None), violet=((0.42, 0.16, 0.62), None),
+               felt=((0.13, 0.12, 0.14), None), white=((0.95, 0.95, 0.93), None))
+
+
+def pirate_frigate():
+    """The Bailiff, the Black Comet's frigate, ~118 m: a fat hot-rod with a grinning face painted
+    on its prow and a bowler hat for a bridge. One engine came off a Guard ship and the other off
+    a scrap heap, and every plate on it was somebody's."""
+    m = Model("pirate_frigate", dict(BAILIFF, **SLOT), CAPITAL)
+    # The head, the neck and the body; the face is in the texture (bailiff_hull).
+    prof = ogive(-60, -44, 13, 6, "hull", power=0.62) + [
+        (-36, 13.4, "hull"), (-27, 11.4, "chrome"), (-25, 11.4, "chrome"), (-24, 10.0, "hull"), (12, 11.6, "hull"),
+        (12.5, 12.6, "chrome"), (16, 12.6, "chrome"), (16.5, 11.4, "hull"), (38, 8.6, "chrome"), (42, 7.6, "chrome")]
+    m.add(lathe("body", prof, "hull", 20, uv=(0, 1, 0, 1)))
+    m.add(sphere("nose", 2.3, "red", 8, 4).transformed(IDENTITY, (0, 0, -61)))
+
+    # The hat. Its band is the bridge's window; it sits askew, as it should.
+    hat = [(-0.6, 0.0, "felt"), (-0.6, 8.0, "felt"), (0.5, 10.6, "felt"), (1.3, 10.6, "felt"), (0.7, 7.4, "glass"),
+           (3.2, 7.2, "felt"), (6.2, 6.6, "felt"), (8.6, 5.0, "felt"), (9.9, 2.6, "felt"), (10.3, 0.0, "felt")]
+    m.add(upright(lathe("hat", hat, "felt", 14)).transformed(rot_z(-11), (1.2, 12.2, -40)))
+
+    # Plates that were bolted on where something had been let in: (angle, z, width, length, skew, colour).
+    for a, z, w, l, skew, mat in ((62, -14, 7, 9, 12, "grey_green"), (300, -8, 8, 7, -9, "rust"), (28, 6, 6, 8, -14, "buff"),
+                                  (128, -6, 8, 11, 8, "tin"), (238, 2, 7, 8, 15, "slate"), (318, 27, 6, 9, 6, "cream"),
+                                  (205, -15, 7, 6, -7, "violet")):
+        r = math.radians(a)
+        out, side = (math.sin(r), math.cos(r), 0.0), (math.cos(r), -math.sin(r), 0.0)
+        c, k = math.cos(math.radians(skew)), math.sin(math.radians(skew))
+        u, v = add(mul(side, c), (0, 0, k)), add(mul(side, -k), (0, 0, c))
+        m.add(oriented_box("patch", mul(out, radius_at(prof, z) - 0.15), (u, out, v), (w / 2, 0.9, l / 2), mat))
+
+    # Two engines that never met before: a Guard ship's on the left, a boiler on the right.
+    left = ogive(-8, 0, 4.6, 4, "chrome") + [(1, 4.8, "red"), (5, 4.8, "cream"), (30, 4.8, "red"), (33, 4.0, "chrome"), (35, 3.4, "chrome")]
+    right = ogive(-4, 1, 5.4, 3, "rust") + [(12, 5.6, "brass"), (14, 5.6, "slate"), (28, 5.6, "brass"), (30, 5.6, "flame"), (37, 4.0, "flame")]
+    for x, pod, end in ((-20, left, 34.5), (20, right, 36.5)):
+        m.add(lathe("pod", pod, "tin", 12).transformed(IDENTITY, (x, -2, 0)))
+        m.add(bell("engine", end, 8, 2.8, 4.9, 10, "chrome" if x < 0 else "bell", "dark", "exhaust").transformed(IDENTITY, (x, -2, 0)))
+        for z in (6, 26):
+            m.add(cylinder_between("girder", (x * 0.4, 0, z), (x * 0.82, -2, z), 1.2, "slate", 4))
+    m.add(bell("engine", 40, 17, 6.4, 11.0, 16, "chrome", "dark", "exhaust"))
+
+    # Chromed pipes out of the hull's shoulders, along its side and past the stern.
+    for k in range(2):
+        z, y = -19 + k * 8, 6.4 - k * 3.6
+        knee, end = (13.2 + k * 0.9, y + 1.6, z + 9), (14.6 + k * 0.9, y + 3.4, 38)
+        for p in (cylinder_between("pipe", (7.6 + k, y, z), knee, 1.25, "chrome", 6),
+                  sphere("pipe_knee", 1.5, "chrome", 6, 3).transformed(IDENTITY, knee),
+                  cylinder_between("pipe", knee, end, 1.25, "chrome", 6),
+                  bell("pipe_tip", 0, 5, 1.25, 2.3, 6, "chrome", "dark", "exhaust").transformed(IDENTITY, sub(end, (0, 0, 0.5)))):
+            m.add_mirrored_x(p)
+
+    m.add(curved_fin("fin_top", 0, (8.0, 14, 36), (25, 42, 53), "flame", 2.6, 0.9, steps=3))
+    m.add(curved_fin("fin125", 125, (8.0, 14, 36), (22, 42, 53), "red", 2.6, 0.9, steps=3))
+    m.add(curved_fin("fin235", 235, (8.0, 14, 36), (22, 42, 53), "grey_green", 2.6, 0.9, steps=3))
+
+    # The flag, for anybody who has still not understood.
+    m.add(cylinder_between("mast", (0, 9, 5), (0, 30, 9), 0.45, "brass", 6))
+    m.add(prism("flag", [(10, 20.5), (21, 21.5), (21.5, 29), (9, 29)], 0.5, "black", (0, 0, 0), (0, 0, 1), (0, 1, 0)))
+    m.add(prism("skull", [(15 + 1.9 * math.sin(k * math.pi / 4), 26.1 + 1.9 * math.cos(k * math.pi / 4)) for k in range(8)], 0.9,
+                "white", (0, 0, 0), (0, 0, 1), (0, 1, 0)))
+    for d in (-1, 1):
+        bone = [(11.6, 23 - d * 1.1 - 0.35), (18.4, 23 + d * 1.1 - 0.35), (18.4, 23 + d * 1.1 + 0.35), (11.6, 23 - d * 1.1 + 0.35)]
+        m.add(prism("bone", bone, 0.8 if d > 0 else 1.0, "white", (0, 0, 0), (0, 0, 1), (0, 1, 0)))
+
+    m.add(slot("slot_gun1", (0, 10.9, -7), (0, 1, 0), 2.0))
+    m.add(slot("slot_gun2", (-24.8, -2, 16), (-1, 0, 0), 2.0))
+    m.add(slot("slot_gun3", (25.6, -2, 20), (1, 0, 0), 2.0))
+    return m
+
+
 SHIPS = [
     (comet, 4), (meteor, 4), (thunderbolt, 4), (victory, 5),
     (scout_saucer, 4), (raider_saucer, 4), (dreadnought, 5), (robot_sentinel, 3), (grappler, 4), (cargo_orb, 4),
@@ -2795,6 +2957,8 @@ SHIPS = [
     (guard_grappler, 3),
     # What the crew of a lost capital ship leaves in, in each side's colours.
     (guard_escape_pod, 2), (dominion_escape_pod, 2), (raider_escape_pod, 2),
+    # The Senate's carrier and the pirates' frigate, and the turrets in their colours.
+    (senate_carrier, 6), (pirate_frigate, 6), (senate_turret, 3), (raider_turret, 3),
 ]
 
 

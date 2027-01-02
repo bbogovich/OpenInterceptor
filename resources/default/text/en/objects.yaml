@@ -38,6 +38,7 @@ text:
   object.flak_generator.desc: "The power house of a flak battery. Without it the battery is so much scrap."
   object.crashed_saucer.name: "Derelict"
   object.crashed_saucer.desc: "A great Dominion saucer that came down in the hills and never rose again."
+  object.raider_turret.name: "Borrowed turret"
   object.naval_turret.name: "Naval turret"
   object.guard_radar.name: "Radar emplacement"
   object.guard_depot.name: "Supply depot"

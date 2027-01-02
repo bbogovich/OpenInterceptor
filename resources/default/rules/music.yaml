@@ -1,6 +1,6 @@
 # yaml-language-server: $schema=../../../schemas/rules.schema.json
 # The default campaign's interactive music (Stage 6.4), synthesised by
-# tools/default_assets/music.py: seamless segments per state, and two stingers.
+# tools/default_assets/music.py: seamless segments per state, and stingers.
 
 music:
   serial:
@@ -17,7 +17,19 @@ music:
     # Whole tunes, not pieces of one: in a new order every time round.
     shuffle: [strategy, strategy_contacts]
     # good and bad news on the strategy map reuse the battle's two stingers.
-    stingers: {victory: music/victory.wav, death: music/death.wav, good: music/victory.wav, bad: music/death.wav}
+    stingers:
+      victory: music/victory.wav
+      death: music/death.wav
+      good: music/victory.wav
+      bad: music/death.wav
+      # Short cues over the running music: who has arrived, and who is lost.
+      arrival_enemy: music/cue_arrival_enemy.wav
+      arrival_big: music/cue_arrival_big.wav
+      arrival_friend: music/cue_arrival_friend.wav
+      arrival_raiders: music/cue_arrival_pirate.wav
+      kill: music/cue_kill.wav
+      wingman_lost: music/cue_wingman_lost.wav
+      setback: music/cue_setback.wav
     threat_range: 10km
     battle_range: 3500m
     volume: 55%
@@ -28,7 +40,38 @@ music:
       cruise: [music/strange_cruise1.wav, music/strange_cruise2.wav]
       threat: [music/strange_threat1.wav, music/strange_threat2.wav]
       battle: [music/strange_battle1.wav, music/strange_battle2.wav]
-    stingers: {victory: music/victory.wav, death: music/death.wav}
+    stingers:
+      victory: music/victory.wav
+      death: music/death.wav
+      # Short cues over the running music: who has arrived, and who is lost.
+      arrival_enemy: music/cue_arrival_enemy.wav
+      arrival_big: music/cue_arrival_big.wav
+      arrival_friend: music/cue_arrival_friend.wav
+      arrival_raiders: music/cue_arrival_pirate.wav
+      kill: music/cue_kill.wav
+      wingman_lost: music/cue_wingman_lost.wav
+      setback: music/cue_setback.wav
     threat_range: 10km
     battle_range: 3500m
     volume: 60%
+  # Kept for battles with the raiders: one shanty, swayed, hummed and danced, with ray guns.
+  pirates:
+    factions: [raiders]
+    states:
+      cruise: [music/pirate_cruise1.wav, music/pirate_cruise2.wav]
+      threat: [music/pirate_threat1.wav, music/pirate_threat2.wav]
+      battle: [music/pirate_battle1.wav, music/pirate_battle2.wav]
+    stingers:
+      victory: music/victory.wav
+      death: music/death.wav
+      # Short cues over the running music: who has arrived, and who is lost.
+      arrival_enemy: music/cue_arrival_enemy.wav
+      arrival_big: music/cue_arrival_big.wav
+      arrival_friend: music/cue_arrival_friend.wav
+      arrival_raiders: music/cue_arrival_pirate.wav
+      kill: music/cue_kill.wav
+      wingman_lost: music/cue_wingman_lost.wav
+      setback: music/cue_setback.wav
+    threat_range: 10km
+    battle_range: 3500m
+    volume: 55%

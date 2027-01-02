@@ -33,6 +33,11 @@ impl MissionRun {
                     // (`arm` does nothing for one that is charging already.)
                     self.roles[i].members.iter().for_each(|m| superweapon::arm(w, *m, s.target));
                 }
+                if s.closes_to.is_some() {
+                    let ours = &self.roles[i].members;
+                    let own = w.superweapons.iter_mut().filter(|c| ours.contains(&c.firer));
+                    own.for_each(|c| c.closes_to = s.closes_to);
+                }
                 if let Some(fires) = &s.fires {
                     let held = !self.holds(w, fires);
                     let ours = &self.roles[i].members;
@@ -104,6 +109,21 @@ mod tests {
         assert!(lines.contains(&"Done".to_string()));
         assert!(w.get(m.roles[0].members[0]).is_none(), "whatever it held out against");
         assert_eq!(m.evaluate(&w, "time_to_fire(ring)", &[]).unwrap(), "0");
+    }
+
+    #[test]
+    fn it_comes_closer_while_it_charges() {
+        let gun = GUN.replace("target: prey, when", "target: prey, closes_to: 1km, when");
+        let (mut w, mut m) = start(&format!("{gun}objectives: {{lose: time > 1h}}\n")).unwrap();
+        run(&mut w, &mut m, 0.5);
+        let (prey, ring) = (m.roles[0].members[0], m.roles[1].members[0]);
+        let gap = |w: &World| w.get(prey).unwrap().position.distance(w.get(ring).unwrap().position);
+        let first = gap(&w);
+        assert!(first > 5000.0, "{first}");
+        run(&mut w, &mut m, 1.5); // it charges from 1 s on, for two
+        assert!((gap(&w) - (first + 1000.0) * 0.5).abs() < 150.0, "half way: {}", gap(&w));
+        run(&mut w, &mut m, 0.99);
+        assert!((gap(&w) - 1000.0).abs() < 100.0, "there as it fires: {}", gap(&w));
     }
 
     #[test]

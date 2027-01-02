@@ -88,6 +88,9 @@ pub struct FlightRules {
     /// A battle whose result is in goes on while enemy craft are left to fight, until the
     /// last is gone or the player leaves by a jump point (`flight: {stay_for_enemies: yes}`).
     pub stay_for_enemies: bool,
+    /// Seconds after the loss of the player's craft until the player goes on in a wingman's
+    /// (`flight: {take_over: 3s}`); `None`: the battle is lost with the craft.
+    pub take_over: Option<f32>,
     /// Craft whose engines ordinary damage has broken burn (`breakdown:`).
     pub breakdown: Option<Breakdown>,
     /// How the player is shown what others say on the radio (`flight: {messages: {…}}`).
@@ -944,6 +947,7 @@ pub(super) fn flight_rules(node: Option<&Node>, errors: &mut Vec<String>) -> Fli
         messages: fl.and_then(|g| g.node("messages")).map(|n| MessageRules::parse(Get(n))).unwrap_or_default(),
         calls_first: fl.and_then(|g| g.bool("calls_first")).unwrap_or(false),
         target_facing: fl.and_then(|g| g.bool("target_facing")).unwrap_or(false),
+        take_over: fl.and_then(|g| g.qty("take_over", Unit::Time)).map(|t| t.max(0.0)),
         stay_for_enemies: fl.and_then(|g| g.bool("stay_for_enemies")).unwrap_or(false),
         docking: fl.and_then(|g| g.bool("docking")).unwrap_or(false).then_some(()),
         jump_points: fl.and_then(|g| g.node("jump_points")).map(|n| JumpRules::parse(Get(n))),

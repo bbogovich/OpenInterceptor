@@ -9,6 +9,9 @@ use super::*;
 pub struct MessageRules {
     /// Seconds the speaker's picture shows on the MFD for each message.
     pub picture: f32,
+    /// Seconds after which it makes room for another speaker who waits (`None`: not before its
+    /// time is over). Otherwise the words of one would show under the face of another.
+    pub turn: Option<f32>,
     /// Seconds the words stay; nothing takes them away sooner.
     pub text: f32,
     /// How many messages show at a time, one to a row.
@@ -61,6 +64,7 @@ impl Default for MessageRules {
     fn default() -> Self {
         MessageRules {
             picture: 5.0,
+            turn: None,
             text: 10.0,
             rows: 2,
             backlog: 4,
@@ -79,6 +83,7 @@ impl MessageRules {
         let count = |g: Get, k: &str, d: usize, most: f32| g.num(k).map_or(d, |v| v.clamp(0.0, most) as usize);
         MessageRules {
             picture: g.qty("picture", Unit::Time).unwrap_or(d.picture).max(0.0),
+            turn: g.qty("turn", Unit::Time).map(|t| t.max(0.5)),
             text: g.qty("text", Unit::Time).unwrap_or(d.text).max(1.0),
             rows: count(g, "rows", d.rows, 5.0).max(1),
             backlog: count(g, "backlog", d.backlog, 20.0),
@@ -93,6 +98,11 @@ impl MessageRules {
         use crate::content::schema::{f, Ty};
         vec![
             f("picture", Ty::Qty(Unit::Time), "how long the speaker's picture shows on the MFD for each message (5s)"),
+            f(
+                "turn",
+                Ty::Qty(Unit::Time),
+                "after this long it makes room for another speaker who waits (not before its time is over)",
+            ),
             f("text", Ty::Qty(Unit::Time), "how long the words of a message stay; nothing removes them sooner (10s)"),
             f("rows", Ty::Num, "how many messages show at a time, 1 to 5 (2)"),
             f(

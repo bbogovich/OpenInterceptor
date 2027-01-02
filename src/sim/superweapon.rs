@@ -34,6 +34,9 @@ pub struct Charge {
     pub clock: f32,
     /// It is not to fire yet, even when it is charged (the mission's `superweapon.fires:`).
     pub held: bool,
+    /// It moves towards its target while it charges, so as to be this far from it, metres, when
+    /// it is charged (the mission's `superweapon.closes_to:`).
+    pub closes_to: Option<f32>,
     pub shot: Option<Shot>,
     /// The beam has ended and the firer has paid for it. The entry stays: the mission asks.
     pub spent: bool,
@@ -61,7 +64,15 @@ fn gun(w: &World, id: ShipId) -> Option<&Superweapon> {
 /// has none, or if it is charging already.
 pub fn arm(w: &mut World, id: ShipId, group: usize) {
     if gun(w, id).is_some() && !w.superweapons.iter().any(|c| c.firer == id) {
-        w.superweapons.push(Charge { firer: id, group, clock: 0.0, held: false, shot: None, spent: false });
+        w.superweapons.push(Charge {
+            firer: id,
+            group,
+            clock: 0.0,
+            held: false,
+            closes_to: None,
+            shot: None,
+            spent: false,
+        });
     }
 }
 
@@ -97,6 +108,9 @@ pub fn step(w: &mut World, dt: f32) {
         match &mut c.shot {
             None => {
                 if !w.ships[c.firer.index as usize].disabled {
+                    if let Some(near) = c.closes_to {
+                        approach(w, c, near, g.charge_time() - c.clock, dt);
+                    }
                     c.clock += dt;
                 }
                 if c.clock >= g.charge_time() && !c.held {
@@ -114,6 +128,22 @@ pub fn step(w: &mut World, dt: f32) {
         }
     }
     w.superweapons = list;
+}
+
+/// Moves the firer towards its target, just fast enough to be `near` metres from it in `left`
+/// seconds. It is far too large for engines and steering: it comes on in a straight line, and
+/// nothing that shoots at it changes its pace.
+fn approach(w: &mut World, c: &Charge, near: f32, left: f32, dt: f32) {
+    let from = w.ships[c.firer.index as usize].position;
+    let there = w.groups.get(c.group).map_or(&[][..], |m| m.as_slice());
+    let places = there.iter().filter_map(|m| Some(w.get(*m)?.position));
+    let Some(to) = places.min_by(|a, b| a.distance_squared(from).total_cmp(&b.distance_squared(from))) else { return };
+    let way = from.distance(to) - near;
+    if way > 0.0 {
+        // (In the last tick all that is left of the way, never beyond.)
+        let step = way * (dt / left.max(dt)).min(1.0);
+        w.ships[c.firer.index as usize].position += (to - from).normalize_or_zero() * step;
+    }
 }
 
 /// The beam starts: at the nearest member of the group, or straight ahead with none left.

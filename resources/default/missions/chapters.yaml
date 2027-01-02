@@ -720,10 +720,20 @@ missions:
         arrive: "time >= 45s"
         at: {jump_point: 2, from: station}
         # It waits for the gate to close: what it takes its power from is the collapse.
-        superweapon: {target: station, fires: gone(coils)}
+        # While it charges it drifts in from its jump point, and is this close when it fires.
+        superweapon: {target: station, fires: gone(coils), closes_to: 1.5km}
         holds_out: {hull: 80%, while: not fired(ring)}
         # The wingmen leave it alone until there is something to be done about it.
         spare: "not fired(ring)"
+      # Its own guard of robots: they stay with it and see to whoever comes near.
+      wardens:
+        class: [gateway_screened, gateway_sentinel]
+        in_turn: yes
+        goal: {guard: ring, respond: 1.5km, leash: 2.5km}
+        count: {per_level: [3, 4, 5, 6]}
+        arrive: "time >= 45s"
+        at: {jump_point: 2, from: station, spread: 260m}
+        change: {when: "hull(ring) < 50% or destroyed(ring)", behaviour: heads_home}
       # The Black Comet went after the fleet as soon as it was clear where that was going, through
       # the same hole in space. They get here 20 s after the ring (a craft appears 15 s after its
       # `arrive`), when the fight is well under way. One of everything they fly.
@@ -734,10 +744,22 @@ missions:
         ai: enemy
         surprise: true
         flight: true
-        goal: {attack: [frigates, dreadnought, carrier], respond: 1km}
+        # They have come for the big ships and let nobody distract them.
+        goal: {attack: [carrier, frigates, dreadnought], respond: 500m}
         count: 5
         arrive: "time >= 65s"
         at: {jump_point: 1, from: station, spread: 300m}
+      # Two frigates of their own (nobody knew that they had any) go straight for the carrier.
+      pirate_frigates:
+        class: pirate_frigate
+        ai: enemy
+        surprise: true
+        count: 2
+        orders:
+          - {do: attack, of: carrier}
+          - {when: gone(carrier), do: attack, of: [frigates, dreadnought]}
+        arrive: "time >= 65s"
+        at: {jump_point: 1, from: station, spread: 800m}
       # Their big ones have come for the people on the quays (and for the spoons).
       boats:
         class: [raider_shuttle, hijack_shuttle, comet_boarder]
@@ -768,6 +790,25 @@ missions:
         orders: [{do: stand_off, of: frigates}]
         arrive: "time_to_fire(ring) <= 45s"
         at: {jump_point: 3, from: carrier, spread: 500m}
+      # At three minutes the gate opens once more, and the last that ever comes through it is the
+      # Senate's only carrier, behind her two escorts.
+      senate_escort:
+        class: [senate_heavy, senate_patrol]
+        in_turn: yes
+        ai: enemy
+        flight: true
+        goal: {attack: [carrier, frigates, dreadnought], respond: 1km}
+        count: 2
+        arrive: "time >= 176s"
+        at: {portal: station}
+      senate_carrier:
+        class: senate_carrier
+        ai: enemy
+        orders:
+          - {do: attack, of: carrier}
+          - {when: gone(carrier), do: attack, of: [frigates, dreadnought]}
+        arrive: "time >= 180s"
+        at: {portal: station}
     waves:
       - {role: shuttles, when: "time >= 50s"}
       - {role: shuttles, when: "time >= 80s"}
@@ -782,7 +823,8 @@ missions:
       # engine does not keep everybody here).
       lose: >-
         destroyed(ring) and active(carrier) + active(frigates) == 0 and active(raiders) + active(robots)
-        + active(dreadnought) + active(train) + active(catchers) + active(grapplers) + active(scholar) <= 1
+        + active(dreadnought) + active(train) + active(catchers) + active(grapplers) + active(scholar)
+        + active(wardens) <= 1
     timer: {after: 10min, then: lose}
     secondary:
       shuttles_away: {each: escaped(shuttles), of: members(shuttles), text: "@task.shuttles_away", reward: ["money(25000)"]}
@@ -794,7 +836,8 @@ missions:
       - {when: "time > 2s", line: "@chat.gateway_hello", speaker: gateway_control}
       - {when: arrived(carrier), line: "@chat.gateway_fleet", speaker: guard_pilot}
       - {when: arrived(rods), after: 1s, line: "@chat.gateway_pirates", speaker: raider_pilot}
-      - {when: arrived(boats), after: 6s, line: "@chat.gateway_boats", speaker: raider_pilot}
+      - {when: arrived(pirate_frigates), after: 9s, line: "@chat.gateway_broadside", speaker: raider_pilot}
+      - {when: arrived(boats), after: 10s, line: "@chat.gateway_boats", speaker: raider_pilot}
       - {when: "hull(coil_outer) < 80%", line: "@chat.gateway_coils", speaker: gateway_control}
       - {when: destroyed(coil_outer), line: "@chat.gateway_coil_1", speaker: gateway_control}
       - {when: destroyed(coil_middle), line: "@chat.gateway_coil_2", speaker: gateway_control}
@@ -807,10 +850,12 @@ missions:
       - {when: "escaped(shuttles) > 0", line: "@chat.gateway_away", speaker: civilian_ship}
       - {when: "time >= 48s", line: "@chat.gateway_hum", speaker: guard_pilot}
       - {when: arrived(ring), after: 2s, line: "@chat.gateway_ring"}
+      - {when: arrived(ring), after: 45s, line: "@chat.gateway_closer", speaker: guard_pilot}
       - {when: "time_to_fire(ring) <= 139s", line: "@chat.gateway_fire", speaker: gateway_control}
       - {when: "time_to_fire(ring) <= 89s", line: "@chat.gateway_sparks", speaker: guard_pilot}
       - {when: "time_to_fire(ring) <= 60s", line: "@chat.gateway_faster", speaker: gateway_control}
       - {when: arrived(patrols), line: "@chat.gateway_senate", speaker: senate_patrol}
+      - {when: arrived(senate_carrier), after: 1s, line: "@chat.gateway_flagship", speaker: senate_patrol}
       - {when: "time_to_fire(ring) <= 10s", line: "@chat.gateway_last", speaker: gateway_control}
       # From here on there is only one order.
       - {when: fired(ring), after: 4s, line: "@chat.gateway_order"}

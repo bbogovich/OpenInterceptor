@@ -425,6 +425,7 @@ fn ship() -> Ty {
             "what its pilots come in instead once their faction's rating is high enough (hostile ones, in a campaign)",
         ),
         f("mass", Ty::Num, "hull mass in kg, before shields, missiles and systems (flight.drive)"),
+        f("missiles_kill", Ty::Bool, "any missile that harms it destroys it, whatever it has left (no)"),
         f("steady", Ty::Bool, "too massive to be shoved or spun by shots and missiles until it is disabled (no)"),
         f("thrust", Ty::Num, "engine thrust in kN (flight.drive; or fitted: {engine: …})"),
         f(
@@ -864,6 +865,7 @@ fn mission_fields() -> Vec<Field> {
             f("from", name(), "a role to place it relative to (default: the player's start)"),
             f("each", Ty::Bool, "with from: each member is placed by one member of that role, in turn, not all by their middle"),
             f("spread", dist(), "how far apart the members are (default 120m)"),
+            f("portal", name(), "it comes out of the hyperspace portal of this role's station, for as long as that is open"),
             f("hangar", name(), "it comes out of the hangar of this role's ship, instead of the rest"),
             f(
                 "jump_point",
@@ -1585,6 +1587,11 @@ fn flight() -> Ty {
             "the battle runs on this long after the result before the debrief; 30s",
         ),
         f(
+            "take_over",
+            Ty::Qty(Unit::Time),
+            "this long after the player's craft is lost the player goes on in the next wingman's (without the key: the battle is over)",
+        ),
+        f(
             "stay_for_enemies",
             Ty::Bool,
             "after the result the battle goes on while enemy craft are left to fight; until then the player leaves by a jump point only (no)",
@@ -1964,8 +1971,11 @@ pub fn rules_sections() -> Vec<Field> {
         f("missions", dict(mission()), "mission types by id"),
         f(
             "voices",
-            dict(Ty::Dict(Box::new(Ty::Either(Box::new(Ty::List(Box::new(Ty::Asset))), Box::new(Ty::Asset))))),
-            "radio voice sets: line (acknowledge, status, down, engaging, kill, taunt1..., answer): clip or clips; name: the speaker; answers: texts shown with an answer to a taunt; face: a picture or Smacker clip for the cockpit's display",
+            dict(Ty::Dict(Box::new(Ty::Either(
+                Box::new(rgb()),
+                Box::new(Ty::Either(Box::new(Ty::List(Box::new(Ty::Asset))), Box::new(Ty::Asset))),
+            )))),
+            "radio voice sets: line (acknowledge, status, down, engaging, kill, taunt1..., answer): clip or clips; name: the speaker; answers: texts shown with an answer to a taunt; face: a picture or Smacker clip for the cockpit's display; color: of its messages, 0..1",
         ),
         f("environments", dict(super::environment::environment_schema()), "battle environments by id"),
         f("formations", dict(super::formation::formation_schema()), "formations wingmen (and cutscenes) fly in"),
