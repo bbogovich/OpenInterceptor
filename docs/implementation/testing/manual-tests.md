@@ -5592,3 +5592,21 @@ Replaced by MT-6-167: since app 0.22.115 fuel, not a number of systems, decides.
 | **Preconditions** | App 0.22.175 or later, default campaign, sound on |
 | **Steps** | 1. Stay in the cockpit for the first minute. 2. Look outside and back during a message and after it. 3. Pause while the screen moves. |
 | **Expected** | At first only the weapons, throttle and speed hang from the top of the window. The screen slides down smoothly when somebody calls, stays while more messages wait, and goes up after the last. The letters stay on the console while it moves. Paused, it stops where it is. |
+
+### MT-6-442 — The ECM, LOCK and BURN lamps
+
+| | |
+|---|---|
+| **Scenario** | Any battle of the default campaign against craft with missiles, with an ECM unit fitted |
+| **Preconditions** | App 0.22.176 or later, default campaign |
+| **Steps** | 1. Use the afterburner until its energy runs out. 2. Switch the ECM on and off. 3. Let an enemy lock a missile on you and fire it. |
+| **Expected** | BURN is bright red with bold white letters while the afterburner is on, flickers when the energy runs out, and is dark red with black letters otherwise. ECM is lit while the jammer runs. LOCK flashes while the enemy locks on, is steady once locked, and goes dark when the lock and the missile are gone. None of the three words is also in the throttle line. |
+
+### MT-6-443 — The missile sign and the guns
+
+| | |
+|---|---|
+| **Scenario** | Any battle of the default campaign against craft with missiles |
+| **Preconditions** | App 0.22.176 or later, default campaign |
+| **Steps** | 1. Let an enemy fire a missile at you. 2. Switch the gun link off and fire single shots. 3. Link the guns again. 4. Switch the tractor beam on, if you have one. 5. Lose a gun. |
+| **Expected** | The missile in the left box is dim, blinks white on red while a missile is on its way and is dim again after it. Unlinked, one arrow is lit, and it changes sides with every shot. Linked, both are lit. With the tractor beam on both are dim, and a lost gun's arrow stays dim. |

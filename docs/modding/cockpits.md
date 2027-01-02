@@ -117,6 +117,9 @@ Gauge 3 is still an instrument: a cockpit that wants the needle as well can plac
 | Instrument | Shows |
 |---|---|
 | `power` | Columns: `B-<level>` and `S-<level>` (beam and shield charge setting, A–E, one cell lit per level), `E<per cent>` with a bar for what is left for the engines (app 0.22.155; only with `power.engines` or `flight.drive`), then `F` and `A` bars for the fore and aft shields as a fraction of their balanced capacity (red below 25 %; the favoured facing's label is white). Without the engines' bar, when the power budget is fully used, `used/budget` appears in yellow. |
+| `jammer`, `lock_warning`, `burn` | App 0.22.176: lamps with *ECM*, *LOCK* and *BURN* across them, dark with black letters and bright with white ones. They light while the jammer runs, while an enemy locks a missile on you (flashing until the lock holds) and while the afterburner burns. The `status` line leaves out what has a lamp. |
+| `incoming` | App 0.22.176: a missile with *MSL* under it, dim until a missile homes on you, then blinking. Use it in place of `enemy_lock`. |
+| `guns` | App 0.22.176: an upright arrow for each gun, from left to right. Lit are those that fire with the next shot: all that are linked, or the one whose turn it is. A broken gun is dim, and all are while the craft cannot fire. Use it in place of `link`. |
 | `status` | The throttle, speed and drive/system flags line (`THR 20%  -274 m/s  BURN …`), fitted to the rectangle and clipped with `..` when long. |
 | strips | In a strip, `power` reads `B-<level> S-<level>  F<fore %> A<aft %>` (red when a facing is below 25 %), and `systems` lists only the systems that are not plain OK in their lamp colours, or `SYSTEMS OK`. The `interceptor` cockpits put `status`, `power` and `systems` in the two strips of the top display bar. |
 | `systems` | One lamp per fitted system with a three-letter label (`ENG`, `MAN`, `SEN`, `SHD`, `HYP`, `VCT`, `TRC`, `CLK`, `ECM`, `DCC`): green working, bright cyan switched on, amber damaged, red knocked out (blinking while being repaired), dark destroyed. |
@@ -155,7 +158,7 @@ linked) and `beam_charge` (the beams' charge bar).
 the engine. A picture that cannot be loaded is reported and left out.
 
 ```yaml
-# resources/default/rules/cockpits.yaml (shortened)
+# an example
 cockpits:
   guard:
     gauges: [speed, beam_power, shield_power, engine_power]
@@ -235,7 +238,7 @@ Give the faces that should show an instrument a material named `instrument_` and
 instrument's name. The engine draws the instrument as a picture and lays it on those faces by
 their UV map, like any texture.
 
-- **Names:** `radar_front`, `radar_rear`, `gauge1` – `gauge4`, `mfd`, `message`, `power`, `systems`, `status`, `ship_status`, `speed`, `enemy_lock`, `missile`, `beam`, `link`, `beam_charge`, `comms` (app 0.22.174). Capitals do not matter, and the number Blender adds to a
+- **Names:** `radar_front`, `radar_rear`, `gauge1` – `gauge4`, `mfd`, `message`, `power`, `systems`, `status`, `ship_status`, `speed`, `enemy_lock`, `missile`, `beam`, `link`, `beam_charge`, `comms` (app 0.22.174), `jammer`, `lock_warning`, `burn`, `incoming`, `guns` (app 0.22.176). Capitals do not matter, and the number Blender adds to a
   second material of the same name (`instrument_mfd.001`) is ignored.
 - **UV map:** 0 to 1 across is the whole instrument, with its top at the top (v = 1) and its left at
   the left (u = 0). A radar or gauge is the largest circle that fits, so its square of UV space

@@ -122,6 +122,14 @@ engines.
   `JUMP n`. Over a planet it adds `ALT` (height above the ground) and `VS` (vertical speed). With realistic
   physics it also shows the drift (`X+45 Y-12`: sideways and vertical slide in m/s). In the default campaign's cockpit this line and
   the weapons are on the console above the window (app 0.22.174).
+- **Lamps** beside it in the default campaign's cockpit (app 0.22.176), dark until they light:
+    - **ECM** (green): your jammer is running.
+    - **LOCK** (amber): flashing while an enemy is locking a missile on you, steady once it has the lock or a missile is on its way.
+    - **BURN** (red): the afterburner is on. It flickers when the energy for it runs out.
+- **The boxes at both ends** (app 0.22.176):
+    - **MSL**, left: a dim missile that blinks brightly while one is on its way to you.
+    - **The guns**, right: an arrow for each gun. Lit arrows fire with the next shot: all linked guns, or with the link off the one whose turn it is. A
+      gun that is shot away is dim, and all are dim while you cannot fire, for example with the tractor beam on.
 - **Message line**: the newest message, for a few seconds.
 - In a battle, a **comms panel** at the top left shows who is speaking on the radio (app 0.13.1).
 

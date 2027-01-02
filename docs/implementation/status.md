@@ -1352,7 +1352,7 @@ them. Tested with the real data (`soak/recovery.rs`); by hand: MT-6-393 to 395. 
 (`player_damage`), and a faction that becomes an ally for good (`relations.pacts`). Tests: `soak/summit.rs`, `campaign/relations/tests.rs`. Manual tests MT-6-430 to
 MT-6-434.
 
-**The overhead console** (app 0.22.174; since 0.22.175 its screen comes down only for a message, `tuck` and `slide`): radio messages on a screen of their own (`flight.messages.tv`, `text_waiting`, the instrument `comms`), a second cockpit model (`overhead`), and the weapons and engine line beneath it.
+**The overhead console** (app 0.22.174; since 0.22.175 its screen comes down only for a message, `tuck` and `slide`; lamps for the jammer, an enemy's lock and the afterburner, a missile sign and the guns that fire next in 0.22.176): radio messages on a screen of their own (`flight.messages.tv`, `text_waiting`, the instrument `comms`), a second cockpit model (`overhead`), and the weapons and engine line beneath it.
 
 **All In** (app 0.22.173): chapter 17, `all_in`, the attack on the Dominion's Citadel and the Regent's escape; cutscenes before and after missions; the condition `shields()`; docked craft leave with the
 ship that holds them. Tests: `soak/all_in.rs`. Manual tests MT-6-435, MT-6-436.
