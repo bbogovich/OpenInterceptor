@@ -117,7 +117,7 @@ Gauge 3 is still an instrument: a cockpit that wants the needle as well can plac
 | Instrument | Shows |
 |---|---|
 | `power` | Columns: `B-<level>` and `S-<level>` (beam and shield charge setting, A–E, one cell lit per level), `E<per cent>` with a bar for what is left for the engines (app 0.22.155; only with `power.engines` or `flight.drive`), then `F` and `A` bars for the fore and aft shields as a fraction of their balanced capacity (red below 25 %; the favoured facing's label is white). Without the engines' bar, when the power budget is fully used, `used/budget` appears in yellow. |
-| `status` | The throttle, speed and drive/system flags line (`THR 20%  -274 m/s  VCT  BURN …`), fitted to the rectangle and clipped with `..` when long. |
+| `status` | The throttle, speed and drive/system flags line (`THR 20%  -274 m/s  BURN …`), fitted to the rectangle and clipped with `..` when long. |
 | strips | In a strip, `power` reads `B-<level> S-<level>  F<fore %> A<aft %>` (red when a facing is below 25 %), and `systems` lists only the systems that are not plain OK in their lamp colours, or `SYSTEMS OK`. The `interceptor` cockpits put `status`, `power` and `systems` in the two strips of the top display bar. |
 | `systems` | One lamp per fitted system with a three-letter label (`ENG`, `MAN`, `SEN`, `SHD`, `HYP`, `VCT`, `TRC`, `CLK`, `ECM`, `DCC`): green working, bright cyan switched on, amber damaged, red knocked out (blinking while being repaired), dark destroyed. |
 
@@ -235,7 +235,7 @@ Give the faces that should show an instrument a material named `instrument_` and
 instrument's name. The engine draws the instrument as a picture and lays it on those faces by
 their UV map, like any texture.
 
-- **Names:** `radar_front`, `radar_rear`, `gauge1` – `gauge4`, `mfd`, `message`, `power`, `systems`, `status`, `ship_status`, `speed`, `enemy_lock`, `missile`, `beam`, `link`, `beam_charge`. Capitals do not matter, and the number Blender adds to a
+- **Names:** `radar_front`, `radar_rear`, `gauge1` – `gauge4`, `mfd`, `message`, `power`, `systems`, `status`, `ship_status`, `speed`, `enemy_lock`, `missile`, `beam`, `link`, `beam_charge`, `comms` (app 0.22.174). Capitals do not matter, and the number Blender adds to a
   second material of the same name (`instrument_mfd.001`) is ignored.
 - **UV map:** 0 to 1 across is the whole instrument, with its top at the top (v = 1) and its left at
   the left (u = 0). A radar or gauge is the largest circle that fits, so its square of UV space
@@ -339,6 +339,38 @@ Open a model straight in the viewer: `openinterceptor --model <ship id or mesh n
 viewer, **W** cycles solid / solid + wireframe / wireframe, **[ ]** select faces (Shift: ten at
 a time) and show each face's number, corner count, texture, flags, overlay layer and UVs, **I**
 labels every face towards the camera, and **O** hides overlay-flagged faces.
+
+## The radio's screen and the overhead console { #radio-screen }
+
+*App 0.22.174.* In the default campaign radio messages appear on a wide, old-fashioned screen above the window: the speaker's
+face with the name under it, the words beside it. Two settings make it:
+
+```yaml
+# rules/flight.yaml
+flight:
+  messages:
+    text: 10s
+    text_waiting: 6s                          # when another message waits
+    tv: {panel: [0.27, 0.07, 0.46, 0.13]}     # outside the cockpit: left, top, width, height
+
+# rules/cockpits.yaml
+cockpits:
+  comet:
+    overhead: {model: models/guard_console.obj}
+```
+
+- **`flight.messages.tv`** turns the screen on. One message shows at a time; words that do not fit go on a second page. The glow takes
+  the speaker's `color`, and the letters a much lighter tint of it, so even a dark colour can be read.
+- **The instrument `comms`** is the screen in a cockpit: a material `instrument_comms`, an anchor or a rectangle, like any other
+  instrument. When nobody speaks it shows damaged systems and what the craft is doing. The `message` strip then shows only short
+  notices, such as a new target.
+- **`overhead.model`** is a second model, placed and scaled like the cockpit's own. Its `instrument_<name>` materials work in the same
+  way. The engine tilts it so that it stays at the top of the window on screens of different shapes; `rise` says how far it may go
+  (see the [reference](reference.md)).
+- **`breaks: {comms: [70%, 45%, 25%]}`** cracks the glass in steps and adds bursts of interference. Unlike the other instruments it never
+  goes dark: messages can still be read through the cracks.
+
+A cockpit without `comms` and a campaign without `tv` work as before.
 
 ## Hits and damage in the cockpit
 

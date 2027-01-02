@@ -43,7 +43,7 @@ traditional space fighter games can choose **Simple** physics instead:
   missile fired while you drift sideways drifts too until its motor has taken over.
 - Simple is offered only on the campaign's **first three difficulty levels**. At higher levels
   the launcher shows *Physics: Realistic (always, at this level)* and P does nothing.
-- In flight, the HUD's status line shows **SIMPLE** while it is in use.
+- In flight, the **Escape** screen says which one is in use: *Physics: Simple* or *Physics: Realistic* (app 0.22.174).
 
 
 

@@ -51,8 +51,13 @@ speed is on the first instrument), and the round ship display shows shields outs
 ## Messages
 
 *App 0.22.138.* When somebody calls you, you hear a short burst of static and the speaker appears on the MFD for five seconds; then
-the page you had returns. The words stay on the message display for **ten seconds**, and nothing removes them sooner. Two messages can
-show at once; more wait their turn.
+the page you had returns. The words stay for **ten seconds**, and nothing removes them sooner.
+
+*App 0.22.174, default campaign:* messages have a **screen of their own**, in the console above the window. It shows the speaker's face, the name
+under it and the words, in the colour of their side. One message shows at a time, for ten seconds, or six when another waits; a long one goes
+on a second page. When nobody speaks the screen reports on your craft, for example a damaged system. Its glass cracks as your hull fails, and
+interference crosses it, but you can always read it. In the outside views the same screen is a flat panel. In the X-COM campaign two messages can show at
+once on the message display; more wait their turn.
 
 - **Shift+M** opens the list of this mission's messages: the ten newest, newest first, each with the mission time at which it came. Long
   lines move sideways. Press the key again for the ten before those (`2/3` above the list says where you are); after the last page it closes, and
@@ -112,9 +117,10 @@ engines.
 
 ## The status line and messages
 
-- **Status line**: throttle, forward speed and drift (`THR 60%  312 m/s  X+45 Y-12`: sideways and
-  vertical slide in m/s), then flags such as `BURN`, `BRAKE`, `HOLD n`, `VCT`, `CLOAKED`, `ECM`,
-  `JUMP n`. Over a planet it adds `ALT` (height above the ground) and `VS` (vertical speed).
+- **Status line**: throttle and forward speed (`THR 60%  312 m/s`), then flags such as `BURN`, `BRAKE`, `HOLD n`, `CLOAKED`, `ECM`,
+  `JUMP n`. Over a planet it adds `ALT` (height above the ground) and `VS` (vertical speed). With realistic
+  physics it also shows the drift (`X+45 Y-12`: sideways and vertical slide in m/s). In the default campaign's cockpit this line and
+  the weapons are on the console above the window (app 0.22.174).
 - **Message line**: the newest message, for a few seconds.
 - In a battle, a **comms panel** at the top left shows who is speaking on the radio (app 0.13.1).
 

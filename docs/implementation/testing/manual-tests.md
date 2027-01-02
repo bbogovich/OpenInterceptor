@@ -5547,3 +5547,39 @@ Replaced by MT-6-167: since app 0.22.115 fuel, not a number of systems, decides.
 | **Preconditions** | App 0.22.173 or later, default campaign, sound on |
 | **Steps** | 1. Watch the whole scene with the sound on. 2. Play it again and skip it with Esc. 3. Win *All In* and watch the scene; do it again and skip it. 4. Fly it once more and lose or leave. |
 | **Expected** | The Regent's ship comes out of hyperspace and joins the Engine among capital ships and wings of saucers. The lens crackles green, the beam strikes, and the station and its five ships blow up in the same moment and go on burning. The captions can be read in time, and the music and the explosions fit. After *All In* the scene comes once, ahead of the debriefing; skipped or not, the result counts once. Lost or left, there is no scene. |
+
+### MT-6-437 — Messages on the overhead screen
+
+| | |
+|---|---|
+| **Scenario** | `--no-original --campaign default --mission all_in` |
+| **Preconditions** | App 0.22.174 or later, default campaign, sound on |
+| **Steps** | 1. Stay in the cockpit for the first minute and read every message. 2. Change targets while somebody speaks. 3. Look from outside (F2) during a message. 4. Press Shift+M. |
+| **Expected** | Each message shows alone, with the speaker's face, the name under it and the words, in the colour of their side; the Regent's purple is easy to read. It stays ten seconds, or six when another waits. The face is on the MFD too. The new target is named on the dashboard strip and disturbs nothing. Outside, the same screen is a flat panel. |
+
+### MT-6-438 — The overhead console in flight
+
+| | |
+|---|---|
+| **Scenario** | Any battle of the default campaign, on your own screen |
+| **Preconditions** | App 0.22.174 or later, Simple physics, then Realistic |
+| **Steps** | 1. Fly, change weapons, link the guns, use the afterburner. 2. Look whether the console hides what you need to see. 3. Press Escape. 4. Repeat with Realistic physics, and over a planet. |
+| **Expected** | Weapons, throttle and speed are under the screen, and nothing is left at the top left of the window. The console meets the canopy on your screen's shape. Escape says which physics is in use. The sideways drift shows only with Realistic, the height only over a planet. |
+
+### MT-6-439 — A cracked screen
+
+| | |
+|---|---|
+| **Scenario** | Scenario `cockpit-damage`, then a battle in which your hull fails |
+| **Preconditions** | App 0.22.174 or later, default campaign |
+| **Steps** | 1. Look at the screen while nobody speaks. 2. Take more damage and read a message. |
+| **Expected** | The glass cracks in three steps like a broken phone's, with short bursts of interference. Damaged systems are listed while nobody speaks. Every message can still be read. |
+
+### MT-6-440 — The X-COM cockpit is unchanged
+
+| | |
+|---|---|
+| **Scenario** | Any X-COM battle |
+| **Preconditions** | App 0.22.174 or later, your own X-COM data |
+| **Steps** | 1. Fly a battle with messages. |
+| **Expected** | No console and no screen: messages and weapons are where they were. |

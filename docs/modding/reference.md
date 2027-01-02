@@ -441,6 +441,7 @@ Built-in values per kind: [Rulesets](rulesets.md#ship-systems-and-equipment).
 | `model` | asset | none | 3D cockpit model around the pilot's eye. |
 | `model_offset` | 3 numbers | 0, 0, 0 | Metres from the eye: x right, y up, −z ahead. |
 | `model_scale` | number | 1 | Model units to metres. |
+| `overhead` | `{model, rise}` | none | App 0.22.174: a second model, hung from the top of the window, with instruments of its own ([Cockpits › The radio's screen](cockpits.md#radio-screen)). |
 | `instruments` | mapping name: `[x, y, w, h]` | — | Instrument rectangles in the design space. Names: `message`, `radar_front`, `radar_rear`, `mfd`, `gauge1`–`gauge4`, `power`, `systems`, `status`, and since app 0.15.1 `ship_status` (the craft from above with its shield bands, [Cockpits › The ship status display](cockpits.md#the-ship-status-display)). |
 | `anchors` | mapping name: `{at, normal, size}` | none | 3D cockpits: instruments drawn in perspective on the model's surface (below). |
 | `wide` | `{blackout, color, from, left, right}` | none | Wide screens: the bands left and right of narrower 2D cockpit art. `blackout: true` fills them with `color` (default black), hiding the 3D view there; `from` (design-space y, default 0) starts them lower, e.g. at the dashboard's top so space still shows beside the canopy; `left`/`right` are your own images stretched over each band ([R-HUD-013](../specification/requirements/cockpit-hud.md#r-hud-013-wide-screen-side-bands)). |
@@ -848,6 +849,8 @@ are not messages: they use a free row for a short time.
 | `picture` | `5s` | How long the speaker's picture shows for each message. |
 | `turn` | none (`default`: `2s`) | App 0.22.171: after this long a picture makes room for another speaker who waits, so that the words of one do not stand under the face of another. Without the key it has its whole time. A voice clip is never cut short. |
 | `text` | `10s` | How long the words stay; nothing removes them sooner. |
+| `text_waiting` | none (`default`: `6s`) | App 0.22.174: how long the words stay when another message waits. Without the key it is `text`. |
+| `tv` | none (`default`: `{panel: [0.27, 0.07, 0.46, 0.13]}`) | App 0.22.174: messages appear on a screen of their own, one at a time (`rows` is then 1), with the speaker's face and name. In a cockpit it is the instrument `comms`; elsewhere a flat panel at `panel` (left, top, width, height, as shares of the window). See [Cockpits › The radio's screen](cockpits.md#radio-screen). |
 | `rows` | `2` | Messages shown at once (1-5). |
 | `backlog` | `4` | Messages that may wait (0-20); beyond that the oldest is only in the list, which keeps them all. |
 | `burst_gap` | `1.5s` | Messages closer together share one burst of static. |
